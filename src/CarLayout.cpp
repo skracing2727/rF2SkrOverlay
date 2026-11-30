@@ -48,6 +48,9 @@ namespace
         { "EngineTemps", "CenterXFraction", &g_engineTempsConfig.centerXFraction },
         { "EngineTemps", "CenterYFraction", &g_engineTempsConfig.centerYFraction },
         { "EngineTemps", "Scale", &g_engineTempsConfig.scale },
+        { "BrakeTemps", "CenterXFraction", &g_brakeTempsConfig.centerXFraction },
+        { "BrakeTemps", "CenterYFraction", &g_brakeTempsConfig.centerYFraction },
+        { "BrakeTemps", "Scale", &g_brakeTempsConfig.scale },
         { "Benchmark", "CenterXFraction", &g_benchmarkConfig.centerXFraction },
         { "Benchmark", "CenterYFraction", &g_benchmarkConfig.centerYFraction },
         { "Benchmark", "Scale", &g_benchmarkConfig.scale },
@@ -122,6 +125,11 @@ namespace
         { "CoverBox", "Box4HeightPixels", &g_coverBoxConfig.heightPx[3] },
         { "CoverBox", "Grey", &g_coverBoxConfig.grey },
         { "CoverBox", "Alpha", &g_coverBoxConfig.a },
+        // Strategy targets are per car too (user, 2026-11-28): a car change
+        // brings back that car's stint length, tyre time and tyre wear.
+        { "FuelSave", "StintMinutes", &g_fuelSaveConfig.stintMinutes },
+        { "TyreSave", "TargetMinutes", &g_tyreSaveConfig.targetMinutes },
+        { "TyreSave", "TargetWearPercent", &g_tyreSaveConfig.targetWearPercent },
     };
     const int kFloatCount = static_cast<int>(sizeof(kFloats) / sizeof(kFloats[0]));
     // Whole-number settings, saved alongside as numbers.

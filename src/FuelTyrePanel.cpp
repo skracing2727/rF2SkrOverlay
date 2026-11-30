@@ -8,6 +8,7 @@
 #include "Shortcuts.h"
 #include "RenderThrottle.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <tuple>
@@ -237,7 +238,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             stint.alert = false;
 
             Row& left = fuelRows[fuelRowCount++];
-            strcpy_s(left.label, "Fuel Left");
+            strcpy_s(left.label, "Fuel Remaining");
             if (minsFromFuel >= 0.0 && lapsFromFuel >= 0.0)
                 sprintf_s(left.value, "%.0f min / %.1f laps", minsFromFuel, lapsFromFuel);
             else
@@ -263,7 +264,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             load.alert = false;
 
             Row& time = fuelRows[fuelRowCount++];
-            strcpy_s(time.label, "Fuel Time Left");
+            strcpy_s(time.label, "Time Remaining");
             FormatTimeLeft(fuel.timeLeftSeconds, time.value, sizeof(time.value));
             time.alert = false;
             // Only a TIMED race has a race-minutes figure to compare
@@ -285,7 +286,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             if (lapsFromFuel >= 0.0)
             {
                 Row& lapsLeft = fuelRows[fuelRowCount++];
-                strcpy_s(lapsLeft.label, "Fuel Laps Left");
+                strcpy_s(lapsLeft.label, "Laps Remaining");
                 sprintf_s(lapsLeft.value, "%.1f laps", lapsFromFuel);
                 lapsLeft.alert = false;
                 // A lap race is compared against its exact remaining laps
@@ -315,7 +316,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 if (fuelTier > s_lastFuelTier)
                 {
                     char msg[128];
-                    sprintf_s(msg, "FUEL %s -- %.0f min / %.1f laps left",
+                    sprintf_s(msg, "FUEL %s -- %.0f min / %.1f laps remain",
                               fuelTier == 2 ? "SHORT" : "MARGINAL", minsFromFuel, lapsFromFuel);
                     Shortcuts::ShowMessage(msg, 3.0);
                 }
@@ -492,24 +493,52 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // ---- Setup group: brake balance. Front/rear anti-roll bar was also
     // requested, but rFactor2's Internals Plugin API exposes no such field
     // anywhere -- there's genuinely nothing to read it from. ----
-    Row setupRows[1];
+    Row setupRows[2];
     int setupRowCount = 0;
     if (setup.valid)
     {
+        // "BB 55.0F/45.0R" (front share, the way rF2's garage gives it; the
+        // SDK reports the rear share). Second row (user, 2026-11-29): for 5 s
+        // after a click "Moved forward"/"Moved back", otherwise the total
+        // change since the garage, e.g. "Total 1.0% forward".
         Row& brake = setupRows[setupRowCount++];
-        strcpy_s(brake.label, "Brake Bias");
-        // The live value, plus how far it has been moved from the value the
-        // car left the garage on. A bare percentage doesn't say whether it
-        // has been touched this session; the delta does.
-        // Shown as the FRONT share, the way rFactor 2's garage and most cars'
-        // dashes give it (e.g. 56.0 = 56:44); the SDK reports the rear share.
         const double front = 100.0 - setup.rearBrakeBiasPercent;
-        const double biasDelta = setup.garageRearBrakeBiasPercent - setup.rearBrakeBiasPercent; // front moved by
-        if (setup.garageRearBrakeBiasPercent >= 0.0 && (biasDelta > 0.05 || biasDelta < -0.05))
-            sprintf_s(brake.value, "%.1f%% Front (%+.1f)", front, biasDelta);
+        strcpy_s(brake.label, "BB");
+        if (fabs(front * 2.0 - floor(front * 2.0 + 0.5)) < 0.01 && fabs(front - floor(front + 0.5)) < 0.01)
+            sprintf_s(brake.value, "%.0fF/%.0fR", front, 100.0 - front);
         else
-            sprintf_s(brake.value, "%.1f%% Front", front);
+            sprintf_s(brake.value, "%.1fF/%.1fR", front, 100.0 - front);
         brake.alert = false;
+
+        static double s_lastFront = -1.0;
+        static ULONGLONG s_movedMs = 0;
+        static int s_movedDir = 0;
+        const ULONGLONG nowMs = GetTickCount64();
+        if (s_lastFront >= 0.0 && fabs(front - s_lastFront) > 0.05)
+        {
+            s_movedDir = front > s_lastFront ? 1 : -1;
+            s_movedMs = nowMs;
+        }
+        s_lastFront = front;
+        const double biasDelta = setup.garageRearBrakeBiasPercent - setup.rearBrakeBiasPercent; // front moved by
+        Row& info = setupRows[setupRowCount];
+        info.value[0] = 0;
+        info.status = RowStatus::Plain;
+        info.alert = false;
+        if (s_movedMs && nowMs - s_movedMs < 10000)
+        {
+            info.label[0] = 0;
+            strcpy_s(info.value, s_movedDir > 0 ? "Moved fwd" : "Moved back");
+            info.status = s_movedDir > 0 ? RowStatus::Good : RowStatus::Short;   // green fwd, red back
+            ++setupRowCount;
+        }
+        else if (setup.garageRearBrakeBiasPercent >= 0.0 && fabs(biasDelta) > 0.05)
+        {
+            info.label[0] = 0;
+            sprintf_s(info.value, "%.1f%% %s", fabs(biasDelta), biasDelta > 0 ? "fwd" : "back");
+            info.status = biasDelta > 0 ? RowStatus::Good : RowStatus::Short;
+            ++setupRowCount;
+        }
     }
 
     // ---- Fuel group geometry: label column + value column, measured at

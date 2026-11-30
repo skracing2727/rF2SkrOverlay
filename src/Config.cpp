@@ -35,6 +35,7 @@ FuelTyrePanelConfig g_fuelTyrePanelConfig;
 FuelSaveConfig g_fuelSaveConfig;
 TyreSaveConfig g_tyreSaveConfig;
 EngineTempsConfig g_engineTempsConfig;
+BrakeTempsConfig g_brakeTempsConfig;
 BenchmarkConfig g_benchmarkConfig;
 FfbLevelConfig g_ffbLevelConfig;
 ConditionsConfig g_conditionsConfig;
@@ -73,7 +74,7 @@ namespace
 "; boundary is approached from outside, not modelled as a hard circle -- it's\n"
 "; an ellipse using these three values.\n"
 "RangeForwardMeters=10.0\n"
-"RangeRearMeters=10.0\n"
+"RangeRearMeters=25.0\n"
 "RangeSideMeters=20.0\n"
 "; Where the edge fade begins, as a fraction of the way to the boundary (0..1).\n"
 "FadeStartFraction=0.7\n"
@@ -750,8 +751,6 @@ namespace
 "; Seconds a car must stay slow before it is reported (and fast again\n"
 "; before the warning clears).\n"
 "DwellSeconds=1.0\n"
-"; Flashes inside this distance, metres.\n"
-"FlashWithinMeters=200\n"
 "; Yellow flag sector (needs local yellows on the server).\n"
 "ShowSectorYellow=1\n"
 "; \"PIT LIMIT 60 km/h\" above the speed box once a pit stop is requested.\n"
@@ -2079,6 +2078,19 @@ void Config::Load()
     et.centerXFraction = ReadFloat("EngineTemps", "CenterXFraction", et.centerXFraction);
     et.centerYFraction = ReadFloat("EngineTemps", "CenterYFraction", et.centerYFraction);
     et.scale = ReadFloat("EngineTemps", "Scale", et.scale);
+    BrakeTempsConfig& bt = g_brakeTempsConfig;
+    bt.enabled = ReadBool("BrakeTemps", "Enabled", bt.enabled);
+    bt.showNow = ReadBool("BrakeTemps", "ShowNow", bt.showNow);
+    bt.showMin = ReadBool("BrakeTemps", "ShowMin", bt.showMin);
+    bt.showMax = ReadBool("BrakeTemps", "ShowMax", bt.showMax);
+    bt.autoRanges = ReadBool("BrakeTemps", "AutoRanges", bt.autoRanges);
+    bt.coldC = ReadFloat("BrakeTemps", "ColdC", bt.coldC);
+    bt.goodFromC = ReadFloat("BrakeTemps", "GoodFromC", bt.goodFromC);
+    bt.goodToC = ReadFloat("BrakeTemps", "GoodToC", bt.goodToC);
+    bt.hotC = ReadFloat("BrakeTemps", "HotC", bt.hotC);
+    bt.centerXFraction = ReadFloat("BrakeTemps", "CenterXFraction", bt.centerXFraction);
+    bt.centerYFraction = ReadFloat("BrakeTemps", "CenterYFraction", bt.centerYFraction);
+    bt.scale = ReadFloat("BrakeTemps", "Scale", bt.scale);
     BenchmarkConfig& bm = g_benchmarkConfig;
     bm.enabled = ReadBool("Benchmark", "Enabled", bm.enabled);
     bm.gpuBusyWarnPercent = ReadFloat("Benchmark", "GpuBusyWarnPercent", bm.gpuBusyWarnPercent);

@@ -749,6 +749,7 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     }
     m_wasInPits = inPits;
     m_state.inPits = inPits;
+    m_state.inGarage = player->mInGarageStall != 0;
     m_state.pitStopsDone = player->mNumPitstops;
 
     // Before the green (gridwalk, formation lap) the stint keeps starting
@@ -865,6 +866,7 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     m_state.isTimedRace = useTime;
     m_state.lapsLeft = useLaps ? (std::max)(0.0, static_cast<double>(info.mMaxLaps) - static_cast<double>(player->mTotalLaps)) : -1.0;
     m_state.raceMinutesLeft = useTime ? secondsLeft / 60.0 : -1.0;
+    m_state.sessionSecondsLeft = secondsLeft;
     m_state.raceSecondsLeft = secondsLeft;
 
     m_state.fuelNeededForSession = (m_hasLearnedValue && myLapsLeft >= 0.0)

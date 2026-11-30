@@ -132,7 +132,20 @@ private:
 
     // Latest telemetry per car, keyed by mID; written by OnTelemetry and
     // read by Read(), both under m_lock (copy of a few fields only).
-    struct TelemEntry { long id; double x, z, heading; float speedMps; LONGLONG t; };
+    // A short history per car with each sample's sim time (mElapsedTime), so
+    // every car is drawn at the SAME sim time, interpolated inside whichever
+    // pair of samples brackets it (smooth radar, 2026-11-25/26).
+    static const int kHist = 8;
+    struct TelemEntry { long id; double x, z, heading; float speedMps; LONGLONG t; double et;
+                        double hx[kHist], hz[kHist], hh[kHist], het[kHist];
+                        int hn, head;          // samples held, index of the newest
+                        double dtAvg; };       // average sample spacing (s)
+    double m_telemLastET = -1.0;     // newest sim time seen on any car
+    LONGLONG m_telemLastQpc = 0;     // when it arrived
+    // Smoothed render clock: runs on wall time, eased toward the target so
+    // arrival jitter does not make the common time step back and forth.
+    double m_clockET = -1.0;
+    LONGLONG m_clockQpc = 0;
     TelemEntry m_telem[kMaxCars] = {};
     int m_telemCount = 0;
 };

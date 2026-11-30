@@ -668,18 +668,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     DrawTrace(renderer, samples, xs, s_keep[2], keepCount[2], yBottom, plotH, thickness,
               cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha, 2);
 
-    // Force feedback (replaced the steering line), bipolar (-1..1) across
-    // the full plot height with 0 at the vertical centre: up = the wheel
-    // being pushed right, down = left. Full height either way = 100%, so a
-    // line pinned to the top or bottom edge is clipping.
-    for (int i = 1; i < count; ++i)
-    {
-        const float x1 = xs[i - 1];
-        const float x2 = xs[i];
-        const float y1 = yBottom - (samples[i - 1].ffb * 0.5f + 0.5f) * plotH;
-        const float y2 = yBottom - (samples[i].ffb * 0.5f + 0.5f) * plotH;
-        renderer.AddLineSmooth(x1, y1, x2, y2, thickness, cfg.steeringR, cfg.steeringG, cfg.steeringB, s_displayAlpha);
-    }
+    // The FFB line was removed (user, 2026-11-27): pedals only.
 
     return true;
 }

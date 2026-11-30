@@ -61,6 +61,7 @@ public:
         bool playerFinished = false;     // you have taken the flag (mFinishStatus != 0)
         long telemLapNumber = -1;
         bool inPits = false;
+        bool inGarage = false;           // in the garage stall: the next run is a new stint (user, 2026-11-28)
         char profilePath[MAX_PATH] = ""; // per car+track fuel-use profile file (FuelSave)
         // The same car+track under the old per-class key ("" = same file):
         // FuelSave/TyreSave read it once when profilePath does not exist yet.
@@ -89,6 +90,8 @@ public:
         double lapsLeft = -1.0;          // lap limit minus your completed laps
         bool isTimedRace = false;
         double raceMinutesLeft = -1.0;
+        // Session clock left in ANY session with a time limit (s); -1 = none (2026-11-28).
+        double sessionSecondsLeft = -1.0;
         // Session time left whenever there is a time limit (even in a lap
         // race with a time limit too), never below 0. -1 = no time limit.
         double raceSecondsLeft = -1.0;

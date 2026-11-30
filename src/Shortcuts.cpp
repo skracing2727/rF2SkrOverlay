@@ -139,6 +139,7 @@ namespace
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
             1028, 1027, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
+            1031, 1032, 1033, 1034,
         -4, 1021, 1022, Shortcuts::FfbGraph,
         -5, Shortcuts::TrackMap, 1023, 1024,
         -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029,
@@ -307,7 +308,7 @@ namespace
     enum { kKnobAbs, kKnobBias, kKnobFrontArb, kKnobRearArb,
            kKnobTcLevel, kKnobTcCut, kKnobTcSlip, kKnobMixture, kKnobShiftTarget,
            kKnobFuelStint, kKnobFuelBox, kKnobRequiredStops, kKnobTyreWear, kKnobTyreTime,
-           kKnobPitLimit, kKnobMapColour,
+           kKnobPitLimit, kKnobMapColour, kKnobRadarRange,
            kKnobCoverOpacity, kKnobCoverShade,
            kKnobFov, kKnobSeatX, kKnobSeatY,
            kKnobHeadlights, kKnobSettingCount };
@@ -315,7 +316,7 @@ namespace
         "ABS", "Brake bias", "Front anti-roll bar", "Rear anti-roll bar",
         "Traction control", "TC power cut", "TC slip", "Engine mixture", "Shift point",
         "Fuel stint length", "Fuel box", "Required stops", "Tyre max wear", "Tyre target time",
-        "Pit lane limit", "Track map colour",
+        "Pit lane limit", "Track map colour", "Radar range",
         "Cover box opacity", "Cover box shade",
         "Field of view", "Seat fore/aft", "Seat height",
         "Headlights" };
@@ -323,8 +324,8 @@ namespace
     const int kKnobGroup[kKnobSettingCount] = {
         kGroupChassis, kGroupChassis, kGroupChassis, kGroupChassis,
         kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine,
-        kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy,
-        kGroupHud, kGroupHud,
+        kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy,
+        kGroupHud, kGroupHud, kGroupHud,
         kGroupCover, kGroupCover,
         kGroupSeat, kGroupSeat, kGroupSeat,
         kGroupLights };
@@ -365,6 +366,7 @@ namespace
         case kKnobTyreTime: return IcTyreTime;
         case kKnobPitLimit: return IcPitLimit;
         case kKnobMapColour: return IcMap;
+        case kKnobRadarRange: return IcMap;
         case kKnobCoverOpacity: return IcCoverOpacity;
         case kKnobCoverShade: return IcCoverShade;
         case kKnobFov: return IcFov;
@@ -437,7 +439,7 @@ namespace
                              frame(0, 0, 0.9f, 0.75f); line(-0.6f, -0.3f, 0.6f, -0.3f); line(-0.6f, 0.05f, 0.6f, 0.05f);
                              box(-0.25f, 0.45f, 0.35f, 0.12f, 1.0f); break;
         case IcTyreWear:     tyre(0, -0.15f, 0.7f); box(0, 0.8f, 0.85f, 0.08f, 1.0f); break;
-        case IcTyreTime:     ring(0, 0, 0.9f); line(0, 0, 0, -0.6f); line(0, 0, 0.45f, 0.15f); break;
+        case IcTyreTime:     tyre(0, 0, 0.9f); line(0, 0, 0, -0.42f); line(0, 0, 0.32f, 0.1f); break;   // tyre with clock hands
         case IcPitLimit:     ring(0, 0, 0.95f); label("P", 1.15f); break;
         case IcWarning:      { const float t[] = { 0.0f, -0.9f, 0.95f, 0.8f, -0.95f, 0.8f }; poly(t, 3, true); }
                              line(0, -0.35f, 0, 0.25f); dot(0, 0.5f, 0.1f); break;
@@ -615,6 +617,7 @@ namespace
         case kKnobTyreTime:     return g_tyreSaveConfig.enabled;
         case kKnobPitLimit:     return g_entries[Shortcuts::Gear].visible;
         case kKnobMapColour:    return EntryVisible(Shortcuts::TrackMap);
+        case kKnobRadarRange:   return EntryVisible(Shortcuts::Radar);
         case kKnobCoverOpacity:
         case kKnobCoverShade:   return EntryVisible(Shortcuts::CoverBoxes);
         default:                return true;
@@ -798,6 +801,7 @@ namespace
         switch (setting)
         {
         case kKnobMapColour:    strcpy_s(out, outSize, MapModeName(g_trackMapConfig.deltaColourMode)); break;
+        case kKnobRadarRange:   sprintf_s(out, outSize, "%.0f m ahead/behind", g_radarConfig.rangeRearM > g_radarConfig.rangeForwardM ? g_radarConfig.rangeRearM : g_radarConfig.rangeForwardM); break;
         case kKnobCoverOpacity: sprintf_s(out, outSize, "%d%%", static_cast<int>(g_coverBoxConfig.a * 100.0f + 0.5f)); break;
         case kKnobCoverShade:   sprintf_s(out, outSize, "%d%% white", static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f)); break;
         case kKnobFov:          steps(kKeyFov); break;
@@ -1474,6 +1478,10 @@ namespace
         case 28: return "Gap box (2 ahead, 2 behind)";
         case 29: return "Update check (GitHub, at game start)";
         case 30: return "Benchmark (FPS per lap)";
+        case 31: return "Brake temps (front / rear)";
+        case 32: return "  Brake temps: now";
+        case 33: return "  Brake temps: last lap min";
+        case 34: return "  Brake temps: last lap max";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -1493,6 +1501,10 @@ namespace
         case 28: return g_relativeTimingConfig.showGapBox;
         case 29: return g_updateCheckConfig.enabled;
         case 30: return g_benchmarkConfig.enabled;
+        case 31: return g_brakeTempsConfig.enabled;
+        case 32: return g_brakeTempsConfig.showNow;
+        case 33: return g_brakeTempsConfig.showMin;
+        case 34: return g_brakeTempsConfig.showMax;
         default: return true;
         }
     }
@@ -1545,6 +1557,22 @@ namespace
             break;
         case 26:
             g_resetTimingRequested = true;
+            break;
+        case 31:
+            g_brakeTempsConfig.enabled = !g_brakeTempsConfig.enabled;
+            Config::WriteBool("BrakeTemps", "Enabled", g_brakeTempsConfig.enabled);
+            break;
+        case 32:
+            g_brakeTempsConfig.showNow = !g_brakeTempsConfig.showNow;
+            Config::WriteBool("BrakeTemps", "ShowNow", g_brakeTempsConfig.showNow);
+            break;
+        case 33:
+            g_brakeTempsConfig.showMin = !g_brakeTempsConfig.showMin;
+            Config::WriteBool("BrakeTemps", "ShowMin", g_brakeTempsConfig.showMin);
+            break;
+        case 34:
+            g_brakeTempsConfig.showMax = !g_brakeTempsConfig.showMax;
+            Config::WriteBool("BrakeTemps", "ShowMax", g_brakeTempsConfig.showMax);
             break;
         case 30:
             g_benchmarkConfig.enabled = !g_benchmarkConfig.enabled;
@@ -1764,9 +1792,9 @@ void Shortcuts::Poll()
     const int elemSteps = g_elemSteps.exchange(0) * (knobsLive ? 1 : 0);
     const int elemToggles = g_elemToggles.exchange(0) * (knobsLive ? 1 : 0);
     if (elemSteps != 0)
-        // Sign flipped: counter-clockwise (and "up" keys) move the highlight
-        // UP the list, clockwise DOWN, matching how the list is drawn.
-        g_elemIndex = StepListOrder(g_elemIndex, -elemSteps);
+        // Clockwise (and "down" keys) move the highlight DOWN the list,
+        // counter-clockwise UP (re-flipped 2026-11-25, user).
+        g_elemIndex = StepListOrder(g_elemIndex, elemSteps);
     bool closeList = false;
     // The on/off button acts only on a list that is on screen: a press
     // while it is hidden just brings it up (review F198). After ESC the
@@ -1800,13 +1828,27 @@ void Shortcuts::Poll()
             g_activeSlot = slot;
         if (!KnobAvailable(g_knobSetting))
             g_knobSetting = StepKnob(g_knobSetting, 1);
-        // Flipped like the on/off list: counter-clockwise up, clockwise down.
-        for (int i = 0; i < selSteps; ++i) g_knobSetting = StepKnob(g_knobSetting, -1);
-        for (int i = 0; i > selSteps; --i) g_knobSetting = StepKnob(g_knobSetting, 1);
+        // Like the on/off list: clockwise down, counter-clockwise up.
+        for (int i = 0; i < selSteps; ++i) g_knobSetting = StepKnob(g_knobSetting, 1);
+        for (int i = 0; i > selSteps; --i) g_knobSetting = StepKnob(g_knobSetting, -1);
         if (adjSteps != 0)
         {
             switch (g_knobSetting)
             {
+            case kKnobRadarRange:
+            {
+                // 10/15/20/25 m ahead and behind, stepping round (user, 2026-11-27). Side range unchanged.
+                static const float kR[] = { 10.0f, 15.0f, 20.0f, 25.0f };
+                const float cur = g_radarConfig.rangeRearM > g_radarConfig.rangeForwardM ? g_radarConfig.rangeRearM : g_radarConfig.rangeForwardM;
+                int idx = 0;
+                for (int r = 0; r < 4; ++r) if (cur >= kR[r] - 0.5f) idx = r;
+                idx = ((idx + adjSteps) % 4 + 4) % 4;
+                g_radarConfig.rangeForwardM = kR[idx];
+                g_radarConfig.rangeRearM = kR[idx];
+                Config::WriteFloat("Radar", "RangeForwardMeters", kR[idx]);
+                Config::WriteFloat("Radar", "RangeRearMeters", kR[idx]);
+                break;
+            }
             case kKnobMapColour:
                 tmc.deltaColourMode = (((tmc.deltaColourMode + adjSteps) % 4) + 4) % 4;
                 Config::WriteFloat("TrackMap", "DeltaColourMode", static_cast<float>(tmc.deltaColourMode));
@@ -2031,12 +2073,8 @@ bool Shortcuts::Visible(Element e)
     // INI could leave an element permanently hidden with no way back.
     if (!g_shortcutConfig.enabled)
         return true;
-    // Layout mode needs every panel visible to be draggable/resizeable,
-    // regardless of whatever it was individually toggled to -- a panel you
-    // deliberately hid (the clock, say) is still one you might want to
-    // reposition before ever turning it back on.
-    if (Layout::Active())
-        return true;
+    // Layout mode shows only the boxes that are on (user, 2026-11-27); it
+    // used to force every box visible.
     return g_entries[e].visible;
 }
 
@@ -2251,13 +2289,37 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
 
         // Every panel and on/off option, in groups (kListOrder, shared with
         // the centre rotary).
+        // Cover boxes: how many (each placed and sized in layout mode), and
+        // their one shared shade -- right under the cover boxes' own on/off
+        // row (user, 2026-11-25), added in the loop below.
+        int coverGreyRow = -1;
+        char coverGreyLabel[48];
+        int coverAlphaRow = -1;
+        char coverAlphaLabel[48];
+        char coverLine[96];
+        auto addCoverRows = [&]()
+        {
+            sprintf_s(coverLine, "  Cover boxes: %d  (click for %s)", g_coverBoxConfig.count,
+                      g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes ? "one more" : "just one");
+            const int before = n;
+            addActionRow(0, coverLine);
+            if (n > before) { strcpy_s(keyPart[n - 1], "Click"); rowCustom[n - 1] = 16; }
+            coverGreyRow = n;
+            sprintf_s(coverGreyLabel, "  Cover box shade (%d%% white)",
+                      static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f));
+            addInfo(coverGreyLabel);
+            coverAlphaRow = n;
+            sprintf_s(coverAlphaLabel, "  Cover box opacity (%d%%)",
+                      static_cast<int>(g_coverBoxConfig.a * 100.0f + 0.5f));
+            addInfo(coverAlphaLabel);
+        };
         int curGroup = -1;
         for (int code : kListOrder)
         {
             if (code == kCloseEntry) continue;   // rotary only
             const int before = n;
             if (code < 0) { curGroup = -1 - code; addInfo(kGroupName[curGroup]); }
-            else if (code < 1000) addElement(code);
+            else if (code < 1000) { addElement(code); if (code == Shortcuts::CoverBoxes) addCoverRows(); }
             else
             {
                 const int id = code - 1000;
@@ -2337,26 +2399,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             sprintf_s(beepDropLabel, "Brake beep: only stops losing %.0f+ km/h", g_brakeCueConfig.minSpeedDropKmh);
         addInfo(beepDropLabel);
 
-        // Cover boxes: how many (each placed and sized in layout mode), and
-        // their one shared shade.
-        int coverGreyRow = -1;
-        char coverGreyLabel[48];
-        int coverAlphaRow = -1;
-        char coverAlphaLabel[48];
-        {
-            char coverLine[96];
-            sprintf_s(coverLine, "Cover boxes: %d  (click for %s)", g_coverBoxConfig.count,
-                      g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes ? "one more" : "just one");
-            addSettingRow(16, coverLine);
-            coverGreyRow = n;
-            sprintf_s(coverGreyLabel, "Cover box shade (%d%% white)",
-                      static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f));
-            addInfo(coverGreyLabel);
-            coverAlphaRow = n;
-            sprintf_s(coverAlphaLabel, "Cover box opacity (%d%%)",
-                      static_cast<int>(g_coverBoxConfig.a * 100.0f + 0.5f));
-            addInfo(coverAlphaLabel);
-        }
         // Text font and weight, each cycled by clicking.
         {
             char fontLine[96];
@@ -3109,6 +3151,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
+            case 30: case 31: case 32: case 33: case 34:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:

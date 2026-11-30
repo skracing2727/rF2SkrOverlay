@@ -246,9 +246,28 @@ void CarStateStore::OnTelemetry(const TelemInfoV01& info)
     }
     if (e)
     {
+        const double et = info.mElapsedTime;
+        const bool same = e->id == info.mID && e->t != 0 && now.QuadPart - e->t <= staleTicks
+                          && et > e->et && et - e->et < 0.5;
+        if (e->id == info.mID && e->t != 0 && et == e->et) { e->t = now.QuadPart; LeaveCriticalSection(&m_lock); return; }   // repeat (pause): still fresh, no new pair
+        if (same)
+        {
+            const double dt = et - e->et;
+            e->dtAvg = e->dtAvg > 0.0 ? e->dtAvg * 0.9 + dt * 0.1 : dt;
+            e->head = (e->head + 1) % kHist;
+            if (e->hn < kHist) ++e->hn;
+        }
+        else { e->head = 0; e->hn = 1; e->dtAvg = 0.0; }   // new car or a gap: start over
+        e->hx[e->head] = x; e->hz[e->head] = z; e->hh[e->head] = heading; e->het[e->head] = et;
         e->id = info.mID;
         e->x = x; e->z = z; e->heading = heading; e->speedMps = speed;
         e->t = now.QuadPart;
+        e->et = et;
+        if (et > m_telemLastET || now.QuadPart - m_telemLastQpc > staleTicks)
+        {
+            m_telemLastET = et;
+            m_telemLastQpc = now.QuadPart;
+        }
     }
     LeaveCriticalSection(&m_lock);
 }
@@ -317,6 +336,40 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
     LARGE_INTEGER nowQpc;
     QueryPerformanceCounter(&nowQpc);
     const LONGLONG telemFresh = m_freq.QuadPart / 2;   // 0.5 s
+    // One common sim time for every car: the newest sample's time, run on
+    // by wall time, minus a small delay so it falls between each car's last
+    // two samples. Drawing each car's raw latest sample instead made cars
+    // jump: the samples (~50 Hz) arrive at slightly different moments for
+    // the player and the others, so their gap flickered (user, 2026-11-25).
+    // The delay follows the slowest car's sample spacing: opponents' telemetry
+    // comes slower than the player's, and a fixed 40 ms left their render time
+    // outside their last pair, so they held then jumped (user, 2026-11-26).
+    double maxDt = 0.0;
+    for (int k = 0; k < m_telemCount; ++k)
+        if (nowQpc.QuadPart - m_telem[k].t <= telemFresh && m_telem[k].dtAvg > maxDt)
+            maxDt = m_telem[k].dtAvg;
+    double telemDelay = maxDt * 1.5 + 0.01;
+    if (telemDelay < 0.04) telemDelay = 0.04;
+    if (telemDelay > 0.3) telemDelay = 0.3;
+    double renderET = -1.0;
+    if (m_telemLastET >= 0.0)
+    {
+        double since = static_cast<double>(nowQpc.QuadPart - m_telemLastQpc) / static_cast<double>(m_freq.QuadPart);
+        if (since < 0.0) since = 0.0;
+        if (since > 0.1) since = 0.1;   // stream stalled (pause): hold, do not run on
+        const double target = m_telemLastET + since - telemDelay;
+        double wall = m_clockQpc ? static_cast<double>(nowQpc.QuadPart - m_clockQpc) / static_cast<double>(m_freq.QuadPart) : 0.0;
+        if (wall < 0.0) wall = 0.0;
+        if (m_clockET < 0.0 || fabs(target - m_clockET) > 0.25)
+            m_clockET = target;                       // first frame, restart or long stall: snap
+        else
+        {
+            m_clockET += wall;                        // run on smoothly...
+            m_clockET += (target - m_clockET) * 0.1;  // ...and ease toward the target
+        }
+        m_clockQpc = nowQpc.QuadPart;
+        renderET = m_clockET;
+    }
 
     const CarEntry* curCars = m_cars[m_cur];
     const CarEntry* prevCars = m_cars[m_prev];
@@ -349,9 +402,28 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
             if (t.id != cur.id) continue;
             if (nowQpc.QuadPart - t.t <= telemFresh)
             {
-                out[i].x = t.x;
-                out[i].z = t.z;
-                out[i].heading = t.heading;
+                // Newest sample by default; otherwise the pair that brackets renderET.
+                int a = t.head, b = t.head;
+                double f = 0.0;
+                if (renderET >= 0.0 && t.hn > 1 && renderET < t.het[t.head])
+                {
+                    for (int s = 1; s < t.hn; ++s)
+                    {
+                        const int older = (t.head - s + kHist) % kHist;
+                        const int newer = (older + 1) % kHist;
+                        a = older; b = newer;
+                        if (renderET >= t.het[older])
+                        {
+                            const double span = t.het[newer] - t.het[older];
+                            f = span > 0.0 ? (renderET - t.het[older]) / span : 1.0;
+                            break;
+                        }
+                        f = 0.0;   // older than the whole history: hold the oldest
+                    }
+                }
+                out[i].x = t.hx[a] + (t.hx[b] - t.hx[a]) * f;
+                out[i].z = t.hz[a] + (t.hz[b] - t.hz[a]) * f;
+                out[i].heading = LerpAngle(t.hh[a], t.hh[b], f);
                 telemSpeed = t.speedMps;
             }
             break;
@@ -387,5 +459,9 @@ void CarStateStore::Clear()
     m_prevET = -1.0;
     m_hasPlayer = false;
     m_telemCount = 0;
+    m_telemLastET = -1.0;
+    m_telemLastQpc = 0;
+    m_clockET = -1.0;
+    m_clockQpc = 0;
     LeaveCriticalSection(&m_lock);
 }

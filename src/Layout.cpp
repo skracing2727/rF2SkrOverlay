@@ -37,6 +37,7 @@ namespace
         const char* wKey;
         const char* hKey;
         bool seenThisFrame;
+        ULONGLONG lastSeenMs = 0;   // last frame it drew (GetTickCount64)
         // The screen the offsets were measured on. A resolution change
         // invalidates a pixel offset, so a stale one is dropped rather than
         // drawn in the wrong place.
@@ -189,6 +190,10 @@ namespace
     }
 }
 
+// Edit mode only shows and grabs boxes that are on: drawn within the last
+// 1.5 s (throttled or auto-hiding boxes skip frames). User, 2026-11-27.
+static bool PanelOn(const Panel& p) { return GetTickCount64() - p.lastSeenMs < 1500; }
+
 void Layout::BeginFrame(int screenWidth, int screenHeight)
 {
     g_lastScreenW = screenWidth;
@@ -283,6 +288,7 @@ void Layout::Register(const char* name,
     p->wKey = nullptr;
     p->hKey = nullptr;
     p->seenThisFrame = true;
+    p->lastSeenMs = GetTickCount64();
     p->screenW = g_lastScreenW;
     p->screenH = g_lastScreenH;
     // The box relative to the anchor, which is the whole point -- an
@@ -445,7 +451,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         for (int i = 0; i < g_panelCount; ++i)
         {
             Panel& p = g_panels[i];
-            if ((!p.scale && !p.boxW) || p.screenW != bbW || p.screenH != bbH) continue;
+            if ((!p.scale && !p.boxW) || p.screenW != bbW || p.screenH != bbH || !PanelOn(p)) continue;
             float pcx, pcy;
             PanelBox(p, bbW, bbH, pcx, pcy);
             // Any corner resizes; the opposite one stays put.
@@ -522,7 +528,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         for (int i = 0; i < g_panelCount; ++i)
         {
             Panel& p = g_panels[i];
-            if (p.screenW != bbW || p.screenH != bbH) continue; // measured at another resolution
+            if (p.screenW != bbW || p.screenH != bbH || !PanelOn(p)) continue; // other resolution, or off
             float pcx, pcy;
             PanelBox(p, bbW, bbH, pcx, pcy);
             if (cx < pcx - p.halfW || cx > pcx + p.halfW) continue;
@@ -718,8 +724,8 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
     for (int i = 0; i < g_panelCount; ++i)
     {
         const Panel& p = g_panels[i];
-        if (p.screenW != screenWidth || p.screenH != screenHeight)
-            continue; // box was measured at a different resolution
+        if (p.screenW != screenWidth || p.screenH != screenHeight || !PanelOn(p))
+            continue; // other resolution, or the box is off
 
         float cx, cy;
         PanelBox(p, screenWidth, screenHeight, cx, cy);

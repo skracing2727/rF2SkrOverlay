@@ -195,6 +195,7 @@ public:
         // zeroed at the start of the current stint (the last pit exit, or
         // session start if there hasn't been one yet).
         double stintLapsFractional = 0.0;
+        double stintSeconds = 0.0;   // time since the stint started (pit exit)
         double totalLapsFractional = 0.0;
 
         // Fastest lap of the session by anyone (from every car's best lap),
@@ -324,6 +325,7 @@ private:
     // so the stint counter looked stuck. mInPits toggles on the pit-lane
     // boundary itself and needs no such completion.
     double m_stintStartTotalLaps = 0.0;
+    double m_stintStartET = 0.0;
     bool m_havePitState = false; // false = not yet observed, so the very first sample just anchors rather than firing a spurious reset
     bool m_wasInPits = false;
 

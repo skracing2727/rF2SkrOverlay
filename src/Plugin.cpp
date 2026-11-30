@@ -43,6 +43,7 @@
 #include "Profiler.h"
 #include "TrackMap.h"
 #include "EngineTemps.h"
+#include "BrakeTemps.h"
 #include "Benchmark.h"
 #include "FfbLevel.h"
 #include "Conditions.h"
@@ -315,6 +316,7 @@ public:
         g_fuelStore.Clear();
         g_tyreWear.Clear();
         EngineTemps::Reset();
+        BrakeTemps::Reset();
         Benchmark::Reset();
         Conditions::Reset();
         Weather::Reset();
@@ -516,6 +518,7 @@ public:
         { PROF("Fuel"); g_fuelStore.OnTelemetry(info); }
         { PROF("Tyre wear"); g_tyreWear.OnTelemetry(info); }
         { PROF("Engine temps"); EngineTemps::OnTelemetry(info); }
+        { PROF("Brake temps"); BrakeTemps::OnTelemetry(info); }
         { PROF("Benchmark"); Benchmark::OnTelemetry(info); }
         { PROF("Brake bias"); g_setupInfo.OnTelemetry(info); }
         { PROF("DRS"); g_drsCue.OnTelemetry(info); }

@@ -21,6 +21,7 @@
 #include "FuelSave.h"
 #include "TyreSave.h"
 #include "EngineTemps.h"
+#include "BrakeTemps.h"
 #include "Benchmark.h"
 #include "FfbLevel.h"
 #include "Conditions.h"
@@ -1504,6 +1505,7 @@ namespace BoxStats
                 { DRAWN("Fuel save"); FuelSave::Draw(g_renderer, sw, sh); }
                 { DRAWN("Tyre target"); TyreSave::Draw(g_renderer, sw, sh); }
                 { DRAWN("Engine temps"); EngineTemps::Draw(g_renderer, sw, sh); }
+                { DRAWN("Brake temps"); BrakeTemps::Draw(g_renderer, sw, sh); }
                 { DRAWN("FFB strength"); FfbLevel::Draw(g_renderer, sw, sh); }
                 { DRAWN("Track conditions"); Conditions::Draw(g_renderer, sw, sh); }
                 if (Shortcuts::Visible(Shortcuts::BrakeCue))

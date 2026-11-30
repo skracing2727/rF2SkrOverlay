@@ -1,0 +1,1812 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rF2SkrOverlayPublic ガイド</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1f22; --muted: #5f646b; --line: #dcdcd8;
+    --accent: #e8642a; --hud: #1c1d20; --hud2: #2a2c30; --hudink: #e6e6e6; --hudmuted: #8d9097;
+    --code: #efefec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141518; --panel: #1c1e22; --ink: #e7e7e5; --muted: #9a9ea6; --line: #2e3137;
+      --code: #26292e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141518; --panel: #1c1e22; --ink: #e7e7e5; --muted: #9a9ea6; --line: #2e3137; --code: #26292e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 64px; }
+  header { padding: 40px 0 8px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+        padding: 10px 0; margin: 20px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92rem; }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  h2 { font-size: 1.45rem; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+  h3 { font-size: 1.1rem; margin: 26px 0 6px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  code, kbd { background: var(--code); border-radius: 4px; padding: 1px 6px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.9em; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; }
+  .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .feature + .feature { margin-top: 8px; }
+  @media (max-width: 760px) { .feature { grid-template-columns: 1fr; } }
+  figure { margin: 6px 0 0; }
+  figure svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #3b4048; }
+  figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+          border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+  .swatch { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; vertical-align: -0.1em; margin-right: 4px; }
+  ol li, ul li { margin: 3px 0; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 16px; }
+  .langs { display:flex; flex-wrap:wrap; gap:4px 12px; margin:10px 0 0; font-size:0.9rem; }
+  .langs a { color: var(--muted); text-decoration:none; } .langs a { display:inline-flex; align-items:center; gap:5px; } .langs .flag { width:21px; height:14px; border-radius:2px; box-shadow:0 0 0 1px var(--line); flex:none; } .langs a[aria-current] { color: var(--accent); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>rF2SkrOverlayPublic</h1>
+  <p class="sub">rFactor 2 用の車載ドライビング HUD &middot; バージョン 26.11.30.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+<p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
+</header>
+
+<nav>
+  <a href="#why">ゲーム内描画の理由</a>
+  <a href="#install">インストール</a>
+  <a href="#controls">操作</a>
+  <a href="#radar">レーダー</a>
+  <a href="#gear">ギア &amp; 速度</a>
+  <a href="#warnings">警告</a>
+  <a href="#pedals">ペダルトレース</a>
+  <a href="#delta">ラップデルタ</a>
+  <a href="#relative">リラティブ</a>
+  <a href="#fueltyre">燃料 &amp; タイヤ</a>
+  <a href="#stint">スティント目標</a>
+  <a href="#temps">タイヤ温度</a>
+  <a href="#brakes">ブレーキ温度</a>
+  <a href="#engine">エンジン温度</a>
+  <a href="#ffb">フォースフィードバック</a>
+  <a href="#conditions">路面状況</a>
+  <a href="#map">トラックマップ</a>
+  <a href="#cues">サウンド &amp; キュー</a>
+  <a href="#cover">カバーボックス</a>
+  <a href="#perf">フレーム統計 &amp; ベンチマーク</a>
+  <a href="#settings">設定 &amp; ファイル</a>
+  <a href="#changes">変更履歴</a>
+  <a href="#licence">ライセンス</a>
+</nav>
+
+<p>rF2SkrOverlayPublic は、rFactor 2 の画面に直接ドライビング HUD を描画するプラグインです。レーダー、ギアと速度、
+ペダルトレース、ラップデルタ、リラティブタイム、燃料とタイヤのデータ、タイヤ温度、俯瞰のトラック
+マップ、FFB 周波数グラフ、いくつかの音声キューを表示します。あなた自身の走り（燃料消費、ピットレーン速度制限、
+シフトポイント、ベストラップ）から学習し、車とコースごとに保存します。</p>
+<p>すべてのパネルはゲーム内で表示／非表示、移動、サイズ変更ができ、レイアウトは車ごとに個別に記憶されます。
+以下の図はレイアウトと配色を示すために描いた図であり、スクリーンショットではありません。</p>
+
+<!-- ============================================================ -->
+<h2 id="why">ゲーム内に描画する理由</h2>
+<p>多くのシムレーシング用オーバーレイ（SimHub のダッシュボード、Discord、MSI Afterburner の OSD、多くの HUD アプリ）は、
+ゲームの上に重ねた独立した透明ウィンドウです。これは見た目以上にコストがかかります。</p>
+<p>Windows がゲームのフレームを画面に届ける方法は 2 つあります。<strong>Independent Flip</strong> では、完成した各
+フレームがそのままディスプレイへ送られ、G-Sync/FreeSync モニターはフレームが用意できた瞬間にリフレッシュできます。
+<strong>Composed Flip</strong> では、すべてのフレームがまず Windows のデスクトップコンポジター（DWM）を通り、
+画面上の他のものと重ね合わされます。ゲームの上に別のウィンドウが 1 枚でもあると、たとえ何も描かない完全に透明な
+クリック透過ウィンドウでも、そのウィンドウがある間は Windows はすべてのフレームで Composed Flip を使わざるを得ません。
+これにより遅延が増え、可変リフレッシュへの直接の受け渡しも失われます。透明オーバーレイがカクつきや入力遅延の原因と
+言われるのはこのためです。</p>
+<p>rF2SkrOverlayPublic はウィンドウを一切使いません。rFactor 2 自身の DirectX 11 出力をフックし、ゲームが Windows に
+フレームを渡す直前に HUD を各フレームへ描き込むため、ゲームは直接経路を保てます。それでも毎フレーム少しの描画処理は
+発生します。<a href="#perf">フレームタイム統計</a>パネルで、そのコストを確認できます。</p>
+<p><strong>ヒント:</strong> フレームレートはモニターのリフレッシュレートより数 FPS 低く制限してください（rFactor 2 自身の
+リミッターまたは RTSS）。リフレッシュレートを超えたフレームは表示されず、テアリングの原因となり、G-Sync/FreeSync
+モニターを可変リフレッシュの範囲外へ押し出してしまいます。</p>
+
+<!-- ============================================================ -->
+<h2 id="install">インストール</h2>
+<ol>
+  <li>rFactor 2 を終了します。</li>
+  <li><code>rF2SkrOverlayPublic.dll</code> を <code>&lt;Steam&gt;\steamapps\common\rFactor 2\Bin64\Plugins\</code> にコピーします。</li>
+  <li>rFactor 2 を起動します。HUD が表示されない場合は <em>Settings &rarr; Gameplay &rarr; Plugins</em>（設定 → ゲームプレイ → プラグイン）で
+      rF2SkrOverlayPublic をオンにし、ゲームを再起動します。</li>
+</ol>
+<p>初回起動時に、設定ファイル <code>rF2SkrOverlayPublic.ini</code> が DLL と同じ場所に作成されます。</p>
+<p>メインメニューでは何も表示されません。プラグインはセッション（ガレージ）に入ってから描画を始めるため、ゲームが
+起動中や画面モード設定中にグラフィックスへ触れることはありません。</p>
+<p><strong>動作要件:</strong> DirectX 11 で動作する 64 ビット版 rFactor 2 と、Microsoft Visual C++ 2015&ndash;2022 x64
+ランタイム（ほとんどのシム用 PC には導入済み）。Le Mans Ultimate では動作しません。LMU はプラグインを別プロセスで
+実行するため、ゲーム画面に描画できないからです。</p>
+
+<h3>アップデート</h3>
+<p>rFactor 2 を終了し、DLL を置き換えてください。<code>rF2SkrOverlayPublic.ini</code> とプラグインが学習した内容はすべて
+保持されます。以前のリリース <code>rF2SkrOverlay.dll</code> や <code>rF2RadarOverlay.dll</code> が残っている場合は
+削除してください。残っていると両方が動作し、重なって描画されます。このリリースは専用の
+<code>rF2SkrOverlayPublic.ini</code> で新しい設定から始まりますが、学習済みの燃料、ピット速度制限、シフトポイント、
+ベストラップのデータは以前のリリースと共有され、引き継がれます。</p>
+
+<h3>バージョン番号</h3>
+<p>バージョンはビルドした日付とビルド回数です: <strong>年.月.日.ビルド</strong>。たとえば
+<code>26.11.11.2</code> は 2026 年 11 月 11 日の 2 回目のビルドです。数字が大きいほど常に新しいバージョンです。
+バージョンはこのガイドの冒頭と、ゲーム内ショートカット一覧の下部に表示されます。</p>
+
+<h3>アンインストール</h3>
+<p>rFactor 2 を終了し、<code>Bin64\Plugins</code> から <code>rF2SkrOverlayPublic.dll</code> と <code>rF2SkrOverlayPublic.ini</code> を
+削除します。<a href="#settings">設定 &amp; ファイル</a>に記載の学習データフォルダーも
+削除してかまいません。</p>
+
+<!-- ============================================================ -->
+<h2 id="controls">操作</h2>
+<figure>
+  <svg viewBox="0 0 640 360" role="img" aria-label="画面上の各パネルの位置">
+    <rect width="640" height="360" fill="#3b4048"/>
+    <path d="M220 360 L300 150 L340 150 L420 360 Z" fill="#4a505a"/>
+    <rect x="12" y="12" width="150" height="92" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="87.0" y="62.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">リラティブ</text>
+    <rect x="478" y="12" width="150" height="110" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="553.0" y="71.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">トラックマップ</text>
+    <rect x="478" y="130" width="150" height="44" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="553.0" y="156.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">路面状況</text>
+    <rect x="230" y="14" width="180" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="29.0" fill="#3ccf4e" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">ラップデルタバー</text>
+    <rect x="230" y="40" width="180" height="14" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="51.0" fill="#cfd2d6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">速度ストリップ</text>
+    <rect x="270" y="96" width="100" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="111.0" fill="#ffbf26" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">警告／アラート</text>
+    <rect x="282" y="124" width="76" height="48" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="152.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">レーダー</text>
+    <rect x="262" y="232" width="116" height="52" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="262.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">ギア + 速度</text>
+    <rect x="384" y="238" width="80" height="40" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="424.0" y="262.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">ペダル</text>
+    <rect x="12" y="236" width="130" height="50" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="77.0" y="265.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">燃料／タイヤ</text>
+    <rect x="12" y="292" width="130" height="30" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="77.0" y="311.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">タイヤ温度</text>
+    <rect x="498" y="236" width="130" height="50" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="563.0" y="265.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">スティント目標</text>
+    <rect x="498" y="292" width="130" height="30" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="563.0" y="311.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">エンジン／FFB</text>
+    <rect x="150" y="300" width="100" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="200.0" y="315.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">フレーム統計</text>
+    <rect x="6" y="128" width="8" height="90" rx="2" fill="#73b8ff"/><rect x="626" y="180" width="8" height="40" rx="2" fill="#73b8ff"/>
+    <text x="20" y="176" fill="#73b8ff" font-size="10" font-family="Segoe UI, sans-serif">ロータリー一覧</text>
+    <text x="320" y="352" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">全ボックスはレイアウトモード (Ctrl+Shift+2) で移動・サイズ変更、ショートカット一覧 (Ctrl+Shift+1) で切替。</text>
+  </svg>
+  <figcaption>HUD の全体像: 各パネルの初期位置のおおよその目安です。自分のレイアウトは車ごとに保存されます。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:34%">キー</th><th>機能</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd></td><td>ショートカット一覧を開きます。すべてのパネルと、ギアボックス、トラックマップ、カバーボックスの設定が並びます。行をクリックすると切り替わります。一覧のタイトルをドラッグすると移動、角の四角をドラッグするとサイズ変更できます。タイトル行の S / M / L ボックスで文字サイズを設定します。</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>2</kbd></td><td>レイアウトモード。パネルをドラッグして移動し、4 隅のハンドルのどれかをドラッグしてサイズを変更します（反対側の角は固定されます）。この間パネルはフルサイズで表示され（順位表はダミー行で埋まります）、フルレース時の見た目で配置できます。位置は車を降りると自動で保存されます。</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>HUD 常時表示: 運転していないときも HUD を描画します。たとえば共有車をチームメイトが運転している間に同乗観戦するときなどです。もう一度押すと通常に戻ります。</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></td><td>オーバーレイ全体をオフ／オンします。</td></tr>
+</table>
+<div class="note"><strong>マウスカーソル:</strong> ショートカット一覧の行のクリックや、レイアウトモードでのパネルのドラッグには、
+画面上にマウスカーソルが必要です。rFactor 2 は走行中カーソルを隠し、プラグイン側では表示できません。これは
+rFactor 2 自身の <em>Toggle Cursor</em>（カーソル切替）操作です。初期状態では未割り当てなので、まず rFactor 2 の
+設定でキーかボタンを割り当て、押してカーソルの表示／非表示を切り替えてください。レイアウトモードのバナーには割り当て中のキー、
+または "not bound"（未割り当て）が表示されます。</div>
+<p>各パネルには INI の <code>[Shortcuts]</code> セクションに専用のホットキー枠もあります（英字、数字、または
+<code>F1</code>&ndash;<code>F12</code> で、常に <kbd>Ctrl</kbd>+<kbd>Shift</kbd> と組み合わせます。<code>Unassigned</code> または
+空欄 = キーなし）。初回起動時に作成される INI にはこれらのキーがすでに入っており、ショートカット一覧では各
+行の横にキーが表示されます:</p>
+<table>
+  <tr><th style="width:34%">Ctrl+Shift+</th><th>機能</th></tr>
+  <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar（レーダー） / Side proximity bars（サイド接近バー）</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>Pedal trace（ペダルトレース）</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>Frametime stats（フレームタイム統計）</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>Gear + speed（ギア + 速度）</td></tr>
+  <tr><td><kbd>F5</kbd> / <kbd>F6</kbd></td><td>Delta bar (session)（デルタバー: セッション） / Delta bar (best)（デルタバー: ベスト）</td></tr>
+  <tr><td><kbd>F7</kbd></td><td>Delta-speed strip（デルタ速度ストリップ）</td></tr>
+  <tr><td><kbd>F8</kbd></td><td>Relative timing（リラティブタイム）</td></tr>
+  <tr><td><kbd>F11</kbd></td><td>Brake cue + beep（ブレーキキュー + ビープ）</td></tr>
+  <tr><td><kbd>D</kbd></td><td>DRS sign + beep（DRS サイン + ビープ）</td></tr>
+  <tr><td><kbd>3</kbd></td><td>Clock（時計）</td></tr>
+  <tr><td><kbd>N</kbd> / <kbd>Y</kbd> / <kbd>K</kbd></td><td>Fuel box（燃料ボックス） / Tyres box（タイヤボックス） / Brake bias box（ブレーキバイアスボックス）</td></tr>
+  <tr><td><kbd>L</kbd> / <kbd>V</kbd></td><td>Tyre lockup box（タイヤロックボックス） / Shift stats（シフト統計）</td></tr>
+  <tr><td><kbd>5</kbd></td><td>Reset session best（セッションベストをリセット）</td></tr>
+  <tr><td><kbd>6</kbd></td><td>Delete personal best（自己ベストを削除）: 4 秒以内に 2 回押します（<code>ResetConfirmSeconds</code>）。1 回目で "Delete personal best (&lt;car&gt;)? Press Ctrl+Shift+6 again"（自己ベストを削除しますか？ もう一度 Ctrl+Shift+6 を押してください）と確認されます。</td></tr>
+</table>
+<p>F9 は意図的に空けてあります。rFactor 2 が自身の Toggle Cursor 操作に使うためです。表にキーのないパネル
+（トラックマップ、FFB スペクトル、DLL コスト、カバーボックス、タイヤ温度）は <code>TrackMap=</code>、
+<code>FfbGraph=</code>、<code>DllCost=</code>、<code>CoverBoxes=</code>、<code>TyreTemps=</code> でキーを割り当てられます。
+<code>FuelTyre</code> キーは現在使われていません（燃料とタイヤの 3 つのボックスにはそれぞれ専用キーがあります）。</p>
+<h3>画面メッセージ</h3>
+<p>何かが変わると、画面中央に短いメッセージが数秒間表示されます:</p>
+<ul>
+  <li>走行開始時に <em>Ctrl+Shift+1 for shortcuts, Ctrl+Shift+2 to edit layout</em>（Ctrl+Shift+1 でショートカット、Ctrl+Shift+2 でレイアウト編集）
+    （<code>StartupHintSeconds</code> の間、既定 6）。</li>
+  <li>ホットキーや一覧でパネルを切り替えたときの <em>Radar shown</em>（レーダー表示） / <em>Radar hidden</em>（レーダー非表示）など。
+    <em>Overlay on</em>（オーバーレイ オン） / <em>off</em>（オフ）。<em>HUD always on: ON</em> / <em>OFF</em>（HUD 常時表示: オン／オフ）。</li>
+  <li><em>Layout mode ON -- enable the mouse cursor to drag (Toggle Cursor: &lt;key&gt;)</em>（レイアウトモード オン — ドラッグするにはマウスカーソルを有効に）と <em>Layout mode off</em>（レイアウトモード オフ）。</li>
+  <li><em>Session best cleared</em>（セッションベストを消去）、<em>Personal best DELETED</em>（自己ベストを削除）、<em>Timing tower reset</em>（タイミングタワーをリセット）、
+    <em>Track map colour: &lt;mode&gt;</em>（トラックマップの配色）。</li>
+  <li>車に乗ったときの <em>Car detected</em>（車を検出）、<em>Car changed</em>（車が変更）、<em>New car detected</em>（新しい車を検出）（
+    <a href="#settings">車ごとのレイアウト</a>を参照）。</li>
+  <li>燃料とタイヤの警告（<em>FUEL MARGINAL</em>（燃料ぎりぎり）、<em>FUEL SHORT</em>（燃料不足）、<em>TYRE WEAR LOW</em>（タイヤ摩耗 少）、<em>TYRE WEAR
+    CRITICAL</em>（タイヤ摩耗 危険）。<a href="#fueltyre">燃料、タイヤ、ブレーキバイアス</a>を参照）。</li>
+  <li>INI に書き込めない場合（読み取り専用ファイルなど）の <em>Could not save to rF2SkrOverlayPublic.ini -- toggles will not persist</em>（保存できず、切替は保持されません）や <em>Settings could not be
+    saved -- check the INI is writable</em>（設定を保存できません — INI が書き込み可能か確認してください）。</li>
+</ul>
+<p>メッセージボックスはレイアウトモードでドラッグできます。サイズは <code>MessageScale</code> です。</p>
+<h3>レイアウトモード</h3>
+<p>レイアウトモード中は、上部のバナーに <em>LAYOUT MODE -- drag a panel to move it, a corner square to
+resize. Ctrl+Shift+2 to exit.</em>（レイアウトモード — パネルをドラッグで移動、角の四角でサイズ変更。Ctrl+Shift+2 で終了）と表示され、2 行目にマウスカーソルの案内が出ます。車内では rFactor 2 の
+<em>Toggle Cursor</em> がどのキーか、車外では <em>Not in the car -- these are remembered positions. Layout mode works best
+while driving.</em>（車外です — 記憶された位置です。レイアウトモードは走行中が最適です）。バナー自体もドラッグしてどかせます。パネルの背後にはグリッドが描かれ
+（<code>[Layout] GridEnabled</code>）、画面の中心線が最も明るく表示されます。サイズ変更中のパネルには <em>1.25x</em> のように
+倍率が表示されます。パネルサイズは 0.5x から 2.5x までです。</p>
+
+<h3>ショートカット一覧</h3>
+<table>
+  <tr><th style="width:34%">行</th><th>機能</th></tr>
+  <tr><td>パネルごとに 1 行</td><td>そのパネルを表示／非表示にします。選択は再起動後も記憶されます。一覧を開いている間、オンのパネルはすべてフルサイズで表示され、データがまだない所にはダミー内容が入るので、各行が何を操作するのか確認できます。</td></tr>
+  <tr><td>Reset session best</td><td>デルタバーの比較対象であるセッションベストラップを消去します。</td></tr>
+  <tr><td>Delete personal best</td><td>この車とコースで保存された歴代ベストを消去します。確認のため 2 回押します。</td></tr>
+  <tr><td>Relative timing: cars shown（リラティブ: 表示台数）</td><td>リラティブ表に何台表示するかのスライダーです。</td></tr>
+  <tr><td>ABS / TC indicator（ABS / TC インジケーター）</td><td>ギア数字の横の小さなボックスを点灯させるものを選びます。<a href="#gear">ギア &amp; 速度</a>を参照。</td></tr>
+  <tr><td>トラックマップの行</td><td>配色モード、ミニセクター数、現在のサーキットの回転、反転、再記録。<a href="#map">トラックマップ</a>を参照。</td></tr>
+  <tr><td>カバーボックスの行</td><td>カバーボックスの数、色合い、不透明度。<a href="#cover">カバーボックス</a>を参照。</td></tr>
+  <tr><td>グループ</td><td>すべてのパネルとオン／オフ項目が 1 回ずつ並び、Driving（走行）、Timing（タイム）、Fuel/tyres/brakes（燃料／タイヤ／ブレーキ）、
+    Car &amp; FFB（車 &amp; FFB）、Track &amp; weather（コース &amp; 天候）、Screen（画面）にグループ分けされています。燃料消費デルタバー、タイヤ摩耗目標、水温／油温、
+    FFB 強度、路面状況、実際の天気予報、ギャップボックス、順位表のオプションも含まれます。各グループには固有の色（見出し、左端のストライプ、キーの文字）があり、各行には小さなアイコンが付きます。行にマウスを乗せると、一覧の隅の小さな画面マップにそのパネルの位置が表示されます。</td></tr>
+  <tr><td>ブレーキビープのスライダー</td><td>どのブレーキングポイントでビープを鳴らすかを、失う速度で選びます。<a href="#brakebeep">ブレーキングポイントのビープ</a>を参照。</td></tr>
+</table>
+<p>一覧の内容を上から順に、画面表示どおりに示します。オフのパネルは名前の後に
+<em>(hidden)</em>（非表示）が付きます（アップデート確認は <em>(off)</em>）。行をクリックすると切り替わります。</p>
+<table>
+  <tr><th style="width:34%">一覧の部分</th><th>行</th></tr>
+  <tr><td>タイトル行</td><td><em>Overlay shortcuts</em>（オーバーレイ ショートカット）と S / M / L の文字サイズボックス。</td></tr>
+  <tr><td>上部の行</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>（下の行をクリックで切替、要マウスカーソル）、<em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>（マウスカーソルを有効に）、続いてキー付きの操作: <em>This list</em>（この一覧）、<em>Layout mode -- drag / resize panels</em>（レイアウトモード — パネルの移動／サイズ変更）、<em>Overlay on/off (everything)</em>（オーバーレイ オン／オフ、全体）、<em>HUD always on (also not driving): ON / off</em>（HUD 常時表示、走行外も）、<em>Reset session best</em>、<em>Delete personal best (press twice)</em>（2 回押す）、そしてスライダー <em>Relative timing: cars shown (6)</em>（3 〜 12）。</td></tr>
+  <tr><td>DRIVING（走行）</td><td><em>Radar</em>、<em>Side proximity bars</em>、<em>Gear + speed</em>、<em>Shift stats</em>、<em>Tyre lockup box</em>、<em>DRS sign + beep</em>、<em>Brake cue + beep</em>、<em>Pedal trace</em>。</td></tr>
+  <tr><td>TIMING（タイム）</td><td><em>Delta bar (session)</em>、<em>Delta bar (best)</em>、<em>Delta-speed strip</em>、<em>Relative timing</em>、<em>Gap box (2 ahead, 2 behind)</em>（ギャップボックス、前 2 台・後ろ 2 台）、<em>Car numbers (standings)</em>（カーナンバー、順位表）、<em>Laps since pit (standings)</em>（ピット後周回数、順位表）、<em>&gt;&gt; Reset timing tower (gaps return after one lap)</em>（タイミングタワーをリセット、ギャップは 1 周後に復帰）。</td></tr>
+  <tr><td>FUEL, TYRES &amp; BRAKES（燃料、タイヤ &amp; ブレーキ）</td><td><em>Fuel box</em>、<em>Fuel use delta bar (fuel save)</em>（燃料消費デルタバー、燃料セーブ）、<em>Tyres box</em>、<em>Tyre wear target</em>（タイヤ摩耗目標）、<em>Tyre temps (corner)</em>（タイヤ温度、コーナー）、<em>Brake bias box</em>、<em>Brake temps (front / rear)</em>（ブレーキ温度、前／後）と、その 3 つの列の行 <em>Brake temps: now</em>（現在）、<em>Brake temps: last lap min</em>（前周最低）、<em>Brake temps: last lap max</em>（前周最高）。</td></tr>
+  <tr><td>CAR &amp; FFB（車 &amp; FFB）</td><td><em>Water / oil temps</em>（水温／油温）、<em>FFB strength</em>（FFB 強度）、<em>FFB spectrum</em>（FFB スペクトル）。</td></tr>
+  <tr><td>TRACK &amp; WEATHER（コース &amp; 天候）</td><td><em>Track map</em>（トラックマップ）、<em>Track conditions</em>（路面状況）、<em>Real weather forecast</em>（実際の天気予報）。</td></tr>
+  <tr><td>SCREEN（画面）</td><td><em>Clock</em>、<em>Cover boxes</em>（カバーボックス）（その下に <em>Cover boxes: 2 (click for one more)</em>（クリックで 1 つ追加）、<em>Cover box shade (0% white)</em>（色合い、白 0%）、<em>Cover box opacity (100%)</em>（不透明度））、<em>Frametime stats</em>、<em>Benchmark (FPS per lap)</em>（ベンチマーク、周回ごとの FPS）、<em>DLL cost (by module)</em>（DLL コスト、モジュール別）、<em>Update check (GitHub, at game start)</em>（アップデート確認、ゲーム起動時に GitHub）。</td></tr>
+  <tr><td>ロータリーのヘルプ</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>（ロータリー: Home/End でオン／オフ一覧、Insert/Delete で左の設定、PgUp/PgDn で右の設定）、続いて割り当て済みのホイールボタン（または "Bind keys in the INI"（INI でキーを割り当てて）の案内）。</td></tr>
+  <tr><td>オプション</td><td><em>[x] ABS indicator (gear box)</em>（ABS インジケーター、ギアボックス）、<em>[x] TC indicator (gear box)</em>（TC インジケーター）、<em>Track map colour: &lt;mode&gt; (click to change)</em>（トラックマップの配色、クリックで変更）、スライダー <em>Track map mini-sectors (80 per lap)</em>（ミニセクター、1 周 80）、現在のサーキット用の <em>Track map rotation (0 deg, this circuit)</em>（回転、このサーキット）、<em>[ ] Track map mirrored</em>（反転）、<em>&gt;&gt; Re-record this track map</em>（このマップを再記録）（クリック後は <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em>（次のクリーンラップで再記録、クリックで取消）と表示）、スライダー <em>Brake beep: only stops losing 50+ km/h</em>（ブレーキビープ: 50 km/h 以上減速する所のみ）（または <em>every braking point</em>（全ブレーキングポイント））、<em>Text font: Auto (Consolas) (click to change)</em>（文字フォント）、<em>Text weight: Light (click to change)</em>（文字の太さ）、<em>[ ] Box rate + cost labels (Hz, ms per frame)</em>（ボックスの更新頻度 + コスト表示）。</td></tr>
+  <tr><td>下部</td><td>バージョン（<em>ver. 26.11.30.2</em>）、作者と謝辞の行。</td></tr>
+</table>
+<p><strong>Reset timing tower</strong> は順位表のギャップと履歴を消去します（たとえばリスタートで狂った後など）。
+ギャップは 1 周後に戻ります。オン／オフのロータリー一覧では、この項目はオン／オフの代わりに <em>press to reset</em>（押してリセット）
+と表示されます。<strong>Car numbers (standings)</strong> は各車の順位の後にカーナンバー（<em>#7</em>）を追加し、
+<strong>Laps since pit (standings)</strong> は各車の最後のピットストップからの周回数の列を追加します
+（<em>L12</em>。ゲーム開始後にまだピットインしていない車は <em>L?</em>、ピット内ではグレー表示）。</p>
+<p>一覧を開いて行にマウスを乗せると、一覧の隅の小さな画面マップにそのパネルの位置が表示されるか、
+<em>last position (hidden)</em>（最後の位置、非表示）または <em>not on screen</em>（画面外）と表示されます。一覧が画面より
+縦に長い場合は、横のスクロールバーをドラッグしてください。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 250" role="img" aria-label="ショートカット一覧">
+    <rect width="400" height="250" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="230" rx="4" fill="#1e2126" stroke="#5a606a"/>
+    <text x="32" y="30" fill="#ffffff" font-size="13" font-weight="600" font-family="Segoe UI, sans-serif">Overlay shortcuts</text>
+    <rect x="300" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="308" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">S</text>
+    <rect x="320" y="18" width="16" height="16" rx="2" fill="#e8642a"/><text x="328" y="30" fill="#111" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">M</text>
+    <rect x="340" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="348" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">L</text>
+    <text x="32" y="56" fill="#ff7373" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">DRIVING</text>
+    <rect x="24" y="62" width="3" height="54" fill="#ff7373"/>
+    <text x="36" y="76" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Radar</text><text x="368" y="76" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F1</text>
+    <text x="36" y="93" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Side proximity bars</text><text x="368" y="93" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+S</text>
+    <text x="36" y="110" fill="#8d9097" font-size="11" font-family="Segoe UI, sans-serif">Brake cue + beep   (hidden)</text><text x="368" y="110" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F11</text>
+    <text x="32" y="136" fill="#73b8ff" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">TIMING</text>
+    <rect x="24" y="142" width="3" height="38" fill="#73b8ff"/>
+    <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
+    <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
+    <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.11.30.2</text>
+    <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
+    <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
+    <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">ホバー: パネルの位置</text>
+  </svg>
+  <figcaption>ショートカット一覧: 色分けされたグループ、右側に各行のキー、オフのパネルには "(hidden)"、ホバー中の行のパネルを示す小さな画面マップ。</figcaption>
+</figure>
+
+<h3 id="rotaries">ロータリーメニュー（キーボードまたはホイール）</h3>
+<figure>
+  <svg viewBox="0 0 640 230" role="img" aria-label="3 つのロータリーメニューの仕組み">
+    <rect width="640" height="230" fill="#3b4048"/>
+    <text x="110" y="26" fill="#ff7373" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">左の設定</text>
+    <text x="110" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Insert / Delete</text>
+    <rect x="20" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="32" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  Brake bias</text>
+    <rect x="24" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="32" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  ABS</text>
+    <text x="32" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Front ARB</text>
+    <text x="32" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  TC</text>
+    <text x="320" y="26" fill="#cfd2d6" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">オン／オフ一覧</text>
+    <text x="320" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Home / End  +  Enter</text>
+    <rect x="230" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="242" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  ESC</text>
+    <rect x="234" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="242" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  Radar</text>
+    <text x="242" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Track map</text>
+    <text x="242" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  Fuel box</text>
+    <text x="530" y="26" fill="#73f280" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">右の設定</text>
+    <text x="530" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Page Up / Page Down</text>
+    <rect x="440" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="452" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  Fuel stint</text>
+    <rect x="444" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="452" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  Pit limit</text>
+    <text x="452" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Map colour</text>
+    <text x="452" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  FOV</text>
+    <rect x="140" y="178" width="360" height="36" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="200.0" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">ノブボックス:  L = 左の設定値   |   R = 右の設定値</text>
+    <path d="M110 164 L200 178 M530 164 L440 178" stroke="#9aa0a6" stroke-dasharray="3 3"/>
+  </svg>
+  <figcaption>3 つのメニュー。回す（または上／下を押す）とハイライトが移動します。設定ボタンはハイライト中の値を変更し、切替ボタン（または Enter）はハイライト中のオン／オフ項目を切り替えます。</figcaption>
+</figure>
+<p>3 つの小さなメニューで、マウスを使わずに走行中に設定を変更できます。それぞれ「上」と「下」のキーがあり、
+ホイールのロータリーエンコーダーやボタンに割り当てることもできます。</p>
+<table>
+  <tr><th style="width:34%">キー</th><th>メニュー</th></tr>
+  <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td><strong>オン／オフ一覧</strong>: ショートカット一覧と同じパネルとオプションを
+    順にたどります。ホイールの切替ボタンでハイライト中の項目を切り替えます。</td></tr>
+  <tr><td><kbd>Insert</kbd> / <kbd>Delete</kbd></td><td><strong>左の設定</strong>: 左ノブで変更する設定を
+    選びます。</td></tr>
+  <tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td><strong>右の設定</strong>: 右ノブについて同様です。</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td><strong>オン／オフ</strong>: オン／オフ一覧でハイライト中の項目を切り替えます。ホイールのオン／オフボタンと同じです。</td></tr>
+</table>
+<p>操作中は画面の横に 10 行の一覧が表示されます。左ノブの一覧は左側、右ノブの一覧とオン／オフ一覧は右側です。
+各一覧はハイライト位置に関係なく同じ幅を保ち、左端に番号、右側にハイライト中の設定の値が表示されます。
+回したり押したりするとハイライトが移動し、上端または下端の最後の行に達すると、一覧が 5 行スライドしてハイライトが中央に戻ります。
+下部のボックスには両方のノブの設定が表示されます。左が <strong>L</strong>、右が <strong>R</strong> で、
+こちらも固定幅です（長い値は短縮されます）。各一覧の上の行には、その一覧に作用するホイールボタン
+（オン／オフ切替、または値の変更）が表示されます。設定は色分けされたグループで、次の順に並びます:
+<span style="color:#ff7373">ブレーキとシャシー</span>（ABS、ブレーキバイアス、フロントとリアのアンチロールバー）、
+<span style="color:#ff9e33">エンジンと TC</span>（トラクションコントロール、TC パワーカット、TC スリップ、エンジンミクスチャー、シフト
+ポイント）、
+<span style="color:#73f280">ストラテジー</span>（燃料スティント長、燃料ボックスのシンプル／アドバンスト、タイヤ最大摩耗、タイヤ目標時間）、
+<span style="color:#cc99ff">HUD</span>（ピットレーン速度制限、トラックマップの配色、レーダー範囲: 前後 10、15、20、25 m）、
+<span style="color:#bfbfbf">カバーボックス</span>（不透明度、色合い）、
+<span style="color:#73b8ff">ドライビングポジション</span>（視野角、シート前後、シート高さ）、
+<span style="color:#ffe659">ヘッドライト</span>。パネルがオフになっている設定はグレー表示になり
+"(panel off)"（パネル オフ）と表示され、ノブはそれを飛ばします。各設定の横には小さなアイコンがあります。ブレーキバイアスはテレメトリーから車の実際のフロント配分を表示し、rF2 のキーを押すその他の設定は
+送信したステップ数を数えます。オン／オフ一覧の先頭には <strong>ESC</strong> 項目があります。これを切り替えると rFactor 2 で Esc が押され、チャット欄（開いているとキーが文字入力として扱われます）を閉じたり、ガレージに戻ったりできます。「上」（または反時計回り）
+でハイライトが上へ、時計回りで下へ移動します。左右の設定一覧も同じです。</p>
+<p>各設定の表示内容と 1 クリックでの変化:</p>
+<table>
+  <tr><th style="width:30%">設定</th><th>表示値とステップ</th></tr>
+  <tr><td>ABS、フロントアンチロールバー、リアアンチロールバー、トラクションコントロール、TC パワーカット、TC スリップ、エンジンミクスチャー</td><td>1 クリックごとに rFactor 2 自身の上／下キーを 1 回押します。このセッションで送ったステップ数を <em>+2 steps</em>（+2 ステップ）のように表示し、INI にキーが割り当てられていなければ <em>no key set</em>（キー未設定）と表示します。</td></tr>
+  <tr><td>ブレーキバイアス</td><td>バイアスキーを押します。車の実際のフロント配分を <em>56.4% front</em>（フロント 56.4%）のように表示します（データがないときは <em>in the car only</em>（車内のみ））。</td></tr>
+  <tr><td>シフトポイント</td><td>1 クリックで最大回転数の 1%。例: <em>96% of max RPM</em>（最大回転数の 96%）。車ごとに保存。</td></tr>
+  <tr><td>燃料スティント長</td><td>1 クリックで 1 分、0 〜 240。0 で <em>off</em>（オフ）。</td></tr>
+  <tr><td>燃料ボックス</td><td><em>Simple</em>（シンプル）または <em>Advanced</em>（アドバンスト）。どちらにクリックしても切り替わります。</td></tr>
+  <tr><td>必要ピットストップ数</td><td>0 〜 9（0 で <em>none</em>（なし））。</td></tr>
+  <tr><td>タイヤ最大摩耗</td><td>1 クリックで 1%、5% 〜 100%。</td></tr>
+  <tr><td>タイヤ目標時間</td><td>1 クリックで 5 分、0 〜 600。0 で <em>off</em>（タイヤ摩耗目標ボックスを非表示）。</td></tr>
+  <tr><td>ピットレーン速度制限</td><td>1 クリックで 1 km/h（または mph）。<em>60 km/h (this track)</em>（このコース）、<em>off (learned ~59 km/h)</em>（オフ、学習値 約 59 km/h）、または <em>off</em>。オフからは上方向のクリックでのみオンになります。</td></tr>
+  <tr><td>トラックマップの配色</td><td><em>off</em>、<em>vs my personal best</em>（自己ベスト比）、<em>vs my session best</em>（セッションベスト比）、<em>vs session fastest (anyone)</em>（セッション最速比、全員）を順に切り替えます。</td></tr>
+  <tr><td>レーダー範囲</td><td>10、15、20、25 m を順に切り替えます（<em>25 m ahead/behind</em>（前後 25 m））。前方と後方の範囲を両方設定します。横方向の範囲は変わりません。</td></tr>
+  <tr><td>カバーボックスの不透明度／色合い</td><td>1 クリックで 5%、0% 〜 100%（色合いは <em>40% white</em>（白 40%）のように表示）。</td></tr>
+  <tr><td>視野角、シート前後、シート高さ</td><td>rFactor 2 のキーを押します。シャシー設定と同様にステップ数で表示。</td></tr>
+  <tr><td>ヘッドライト</td><td>どちらに回しても、1 回の回転ごとにヘッドライトキーを 1 回押します（ノブが 0.5 秒止まると 1 回の回転が終わります）。<em>on</em>（オン）、<em>off</em>、<em>turn to switch</em>（回して切替）、<em>no key set</em> を表示します。</td></tr>
+</table>
+<p>キー入力は車内にいて、rFactor 2 が最前面のウィンドウであるときだけ送信されるため、他のプログラムに
+文字が入力されることはありません。</p>
+<p><strong>ホイールボタンは自動では設定されません。</strong>ホイールごとにボタン番号の振り方が違うためです。
+ホイールを使うには、Windows でボタン番号を調べ（<kbd>Win</kbd>+<kbd>R</kbd> を押して <code>joy.cpl</code> と入力し、
+ホイールを選んで <em>Properties</em>（プロパティ）を開き、操作部を押したり回したりしてどの番号が光るか確認）、それを INI の
+<code>[Shortcuts]</code> セクションに記入します。0 は未使用です:</p>
+<table>
+  <tr><th style="width:44%">INI キー</th><th>機能</th></tr>
+  <tr><td><code>CentreKnobPrevButton</code> / <code>CentreKnobNextButton</code></td><td>オン／オフ一覧で上／下</td></tr>
+  <tr><td><code>ElementToggleButton</code></td><td>ハイライト中のオン／オフ項目を切り替え</td></tr>
+  <tr><td><code>LeftKnobPrevButton</code> / <code>LeftKnobNextButton</code></td><td>左の設定一覧で上／下</td></tr>
+  <tr><td><code>LeftSettingUpButton</code> / <code>LeftSettingDownButton</code></td><td>左の設定の値を変更</td></tr>
+  <tr><td><code>RightKnobPrevButton</code> / <code>RightKnobNextButton</code></td><td>右の設定一覧で上／下</td></tr>
+  <tr><td><code>RightSettingUpButton</code> / <code>RightSettingDownButton</code></td><td>右の設定の値を変更</td></tr>
+</table>
+<p><strong>Pit lane limit</strong>（ピットレーン速度制限）設定は、現在のコースのピットレーン速度制限を 1 クリック 1 km/h で
+設定します（<a href="#warnings">ダッシュボード上部の警告</a>を参照）。</p>
+<p><strong>Fuel box</strong>（燃料ボックス）設定は、燃料ボックスを <strong>Simple</strong> と
+<strong>Advanced</strong> で切り替えます（<a href="#stint">スティント目標</a>を参照）。</p>
+<p>一部の設定（エンジンミクスチャー、トラクションコントロール、ABS、アンチロールバー、視野角、シート、ヘッドライト）は、
+rFactor 2 自身の操作を代わりに押すことで動作します。これらを使うには、rFactor 2 でその操作にキーボードのキーを割り当て（例:
+<em>Increment Mixture</em>）、同じキーを INI でプラグインに DirectInput スキャンコードとして指定します
+（<code>MixtureUpKey</code>、<code>MixtureDownKey</code>、<code>TcUpKey</code> など。0 = 未使用）。</p>
+<p>レイアウトモードでは両方のロータリー一覧が表示されるので、好きな位置にドラッグしてサイズを変更できます（サイズは両方共通）。</p>
+<p>ホイールボタンを割り当てるまで、ノブボックスとロータリー一覧には案内が表示されます: <em>Bind keys in the INI
+[Shortcuts] -- rotary encoders on your rig work best</em>（INI の [Shortcuts] でキーを割り当ててください — リグのロータリーエンコーダーが最適です）。</p>
+
+<!-- ============================================================ -->
+<h2 id="radar">レーダーとサイドバー</h2>
+<div class="feature">
+  <div>
+    <p>自車の周囲を真上から見たレーダーです。他車はそのクラスの実際のサイズと向きで描かれます: GT3、GT4、
+    GTE、TCR、プロトタイプ、フォーミュラ、NASCAR、IndyCar、トラックなど。危険なほど近い車は
+    赤になります。</p>
+    <p><strong>Side proximity bars</strong>（サイド接近バー）は、車が真横にいる間、画面の左右の端に表示され、
+    周辺視野で把握できます。レーダーの点を赤くするのとまったく同じ条件で表示されます。車の近さはバーの濃さで
+    示されます。バーの形は、相手の車が自車のどちらの端寄りにいるかに傾きます。片側に 2 台並んでいると 1 台より強く表示されます。</p>
+    <p>位置は各車のライブテレメトリーから取得します。全車を同じ瞬間の位置で、直近 2 回の更新の間を滑らかに補間して
+    描くので、車は飛び飛びではなく滑らかに動きます。</p>
+    <p>位置は全車のライブテレメトリーから毎秒約 50 回取得するので、点は実車に遅れません。
+    0.5 秒間テレメトリーのない車は、より遅いタイミング情報に切り替わります。</p>
+    <p>各車の周囲に任意の安全マージンを <code>[Radar] FootprintBufferMeters</code> で設定できます。</p>
+    <p>レーダーの既定範囲は前方 10 m、後方 25 m、左右 20 m です
+    （<code>RangeForwardMeters</code>、<code>RangeRearMeters</code>、<code>RangeSideMeters</code>。
+    <strong>Radar range</strong>（レーダー範囲）ノブ設定で前後をまとめて設定します）。車は範囲に入るとフェードインします。
+    前方 4 m、後方 5 m、横 10 m 以内に入ると赤になります
+    （<code>DangerAheadMeters</code>、<code>DangerBehindMeters</code>、<code>DangerLateralMeters</code>）。ピットレーンの
+    車は薄く描かれ赤にはならず、ガレージ内の車は描かれません。
+    <code>UseRealCarSize=0</code> にすると全車が同じ箱で描かれます（<code>CarHalfWidthMeters</code>、
+    <code>CarHalfLengthMeters</code>）。<code>DangerFlashEnabled=1</code>（既定はオフ）にすると、赤ゾーンに車がいる間、
+    レーダー全体に薄い黄色の点滅が加わります。</p>
+    <p>サイドバーの詳細:</p>
+    <ul>
+      <li>自車よりはるかに速い、または遅い車（速度差 12 m/s 超、
+      <code>SideBarMaxClosingSpeedMps</code>）ではバーは出ません。並走ではなく一瞬で通り過ぎるだけだからです。真後ろ、
+      対向、横切る車でも出ず、ピットレーンでもバーは出ません。</li>
+      <li>バーは画面の端で最も強く、画面中央に向かって薄れます。</li>
+      <li>車がゾーンを離れると、バーは緑に変わりながらフェードアウトします
+      （<code>SideBarFadeToGreenEnabled</code>）。</li>
+      <li>車が横に非常に近い（既定 3 m、<code>SideBarTooCloseMeters</code>）と、その部分のバーが
+      点滅します（既定は毎秒 4 回、<code>SideBarTooCloseFlashHz</code>）。</li>
+      <li>レイアウトモードではバーの横に小さなスライダーが出ます: <em>Bar width</em>（バー幅、上下にドラッグ）、<em>Bar
+      opacity</em>（バー不透明度、左右にドラッグ）、<em>Too-close range</em>（接近しすぎ範囲、0 〜 5 m）、<em>Blink rate</em>（点滅速度、1 〜 10 Hz）。</li>
+    </ul>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="レーダーの図">
+      <rect x="0" y="0" width="400" height="260" fill="#3b4048"/>
+      <rect x="0" y="40" width="14" height="180" fill="#e53935" opacity="0.75"/>
+      <circle cx="200" cy="130" r="105" fill="#1c1d20" opacity="0.7"/>
+      <circle cx="200" cy="130" r="105" fill="none" stroke="#6b6f76" stroke-width="1.5"/>
+      <line x1="200" y1="25" x2="200" y2="235" stroke="#4a4d53"/>
+      <line x1="95" y1="130" x2="305" y2="130" stroke="#4a4d53"/>
+      <rect x="191" y="111" width="18" height="38" rx="4" fill="#e6e6e6"/>
+      <rect x="164" y="104" width="18" height="38" rx="4" fill="#e53935"/>
+      <rect x="215" y="45" width="18" height="40" rx="4" fill="#bfc3c9"/>
+      <rect x="182" y="185" width="17" height="34" rx="4" fill="#bfc3c9" transform="rotate(-8 190 202)"/>
+      <text x="320" y="70" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">前方の車</text>
+      <text x="22" y="34" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">サイドバー</text>
+      <text x="96" y="100" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">並走</text>
+    </svg>
+    <figcaption>左側に並走する車: その点が赤くなり、左端のバーが点灯します。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="gear">ギアと速度</h2>
+<div class="feature">
+  <div>
+    <p>暗いパネルにギアと速度を表示し、ギア数字の左には伝えることがあるときだけ現れる小さなボックスがあります。</p>
+    <h3>ギア数字</h3>
+    <p>数字はギアを示し、<strong>N</strong> はニュートラル、<strong>R</strong> はリバースです。ボックスの色が変わります
+    （数字自体は白のままです）:</p>
+    <ul>
+      <li><strong>青の点滅</strong>は「今シフト」の合図です。シフトする回転数は
+      <strong>Shift point</strong>（シフトポイント）ロータリー設定で選びます（1 クリックで最大回転数の 1%、車ごとに保存）。合図は
+      測定したあなたの反応時間の分だけ早く出ます。さらにギアごとに、合図に反応して行った全開シフトアップから
+      どれだけ早めるべきかを学習し、実際のシフトが目標に一致するようにします。トップギアでは表示されず、
+      スロットルを踏んでいる間（半分以上、<code>ShiftCueMinThrottle</code>）だけ表示されるので、シフトダウン時のブリッピングで点灯することはありません。
+      学習には全開シフトアップ（<code>GearLearnMinThrottle</code>、95%）だけを使い、目標から大きく外れたシフト
+      （ショートシフトやミスシフト）は除外されます。</li>
+      <li><span class="swatch" style="background:#9900cc"></span><strong>紫の点滅</strong>は回転数がレブリミッター
+      ぎりぎり（最大回転数の 99.5%、<code>TrueLimiterWarnFraction</code>）のときです。青の合図より優先されます。</li>
+      <li><span class="swatch" style="background:#ff0d0d"></span><strong>赤い背景</strong>はニュートラルに
+      0.2 秒以上留まったときです。シフトアップ時に一瞬ニュートラルを通過しても点灯しません
+      （<code>NeutralWarnEnabled</code>）。</li>
+      <li><span class="swatch" style="background:#ff7300"></span><strong>オレンジの背景</strong>は 1 速のとき
+      （既定でオン。<code>FirstGearWarnEnabled=0</code> でオフ）。</li>
+    </ul>
+    <p>速度は km/h です。<code>[GearDisplay] SpeedUnitsKmh=0</code> で速度（とピット速度制限）を mph に切り替えます。
+    ペダルトレースと同じく、ダッシュボード全体は停止してペダルから足を離して 2 秒たつとフェードアウトし
+    （<code>IdleFadeSeconds</code>）、動くかペダルを踏むとすぐに戻ります。</p>
+    <h3>速度ボックス</h3>
+    <p>ブレーキング中にホイールがロックしている間は<span class="swatch" style="background:#ffb300"></span>アンバー、
+    加速中にホイールが空転している間は<span class="swatch" style="background:#26c6da"></span>シアンに色が付きます。ロックは
+    最も悪いホイールで判定し、ブレーキを 20% 以上踏んでいるときだけです
+    （<code>SlipFeedbackBrakeInput</code>）。短いロックも見逃さないよう、色は最低 0.25 秒保持されます。
+    <code>SlipFeedbackEnabled=0</code> で色付けをオフにします。</p>
+    <h3>小さなボックス（ギアの左）</h3>
+    <ul>
+      <li>ピットリミッターがオンの間、<strong>PIT LIMITER ON</strong>（ピットリミッター オン）が点滅します:
+        ピットレーン速度制限以下では<span class="swatch" style="background:#26d940"></span>緑。超えるとボックスは
+        <span class="swatch" style="background:#f21f1a"></span>赤になり、<strong>OVER SPEED</strong>（速度超過）と表示され
+        2 倍の速さで点滅します。ギアと速度は通常どおり表示されたままです。制限値はそのコースに設定した値です（
+        <strong>Pit lane limit</strong> ノブ設定、<a href="#warnings">ダッシュボード上部の警告</a>を参照）。
+        未設定の場合は、初めてリミッターをオンにして走ったときに学習され、車とコースごとに保存されます。それまでボックスは
+        アンバーのままです。学習値はリミッターが車を抑える速度にすぎないので、車のリミッターがピットレーンより高い速度を許す場合は
+        実際の値を設定してください。<strong>OVER SPEED</strong> は、ピットレーン内（進入路ではなく）にいればリミッターが
+        オフでも表示されます。</li>
+      <li>車の ABS またはトラクションコントロールが作動している間、<strong>ABS</strong> はアンバー、<strong>TC</strong> はシアンで
+      点滅します。ペダルトレースのブレーキとスロットルと同じ色です。ABS は各ホイールのブレーキ圧から検出します。
+      両方が同時に作動すると <strong>ABS TC</strong> と表示されます。それぞれショートカット一覧（<em>ABS indicator (gear box)</em>、<em>TC indicator (gear box)</em>）で
+      オフにでき、ボックス全体は <code>AbsTcBoxEnabled=0</code> でオフにできます。</li>
+    </ul>
+    <p>別の小さなパネル <strong>Shift stats</strong>（シフト統計）は、実際のシフトを最大回転数に対する割合で示します:
+    <em>Target 96% | Avg 95.2% | 1% 93.8% | G3 95.5% | React 180ms | 170ms</em>（目標 | 平均 | 下位 1% | 現在ギアの平均 | 反応時間）: シフトポイント、平均シフト、
+    最も早いシフト（下位 1%）、現在のギアの平均、合図への反応時間
+    （平均、続いて直近）。最初の全開シフトアップまでは <em>Shift Avg -- | 1% --</em> と表示されます。
+    シフトしても幅が変わらないので、ギアチェンジのたびに表示が跳ねることはありません。</p>
+    <p><strong>任意の PIT ボックス</strong>（<code>[PitLimiter] Enabled=1</code>、既定はオフ）: リミッターがオンの間、速度ボックスの
+    右に追加のボックスが出て、<strong>PIT</strong>、制限値（<em>Limit 60</em>（制限 60））、
+    速度と制限値の差（<em>+3.5</em>。マイナスは制限以下）を表示します。制限以下では緑、超えるとオレンジ、さらに
+    赤になり、15 km/h 以上超えると点滅します（<code>OverLimitFarKmh</code>）。
+    <code>ShowLimitAndDelta=0</code> にすると PIT の文字だけになります。設定値も学習値もない場合は
+    <code>SpeedLimitKmh</code>（80）を使います。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 300" role="img" aria-label="ギアと速度の図">
+      <rect width="400" height="300" fill="#3b4048"/>
+      <!-- row 1: TC acting, wheelspin -->
+      <rect x="40" y="22" width="70" height="56" rx="8" fill="#26c6da"/>
+      <text x="75" y="57" fill="#111" font-size="20" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">TC</text>
+      <rect x="120" y="22" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="66" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="210" y="22" width="150" height="56" rx="8" fill="#26c6da" opacity="0.85"/>
+      <text x="285" y="62" fill="#111" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">96 km/h</text>
+      <text x="40" y="96" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">立ち上がりで TC 作動、ホイール空転（シアンの速度ボックス）</text>
+      <!-- row 2: PIT -->
+      <rect x="4" y="118" width="108" height="56" rx="8" fill="#26d940"/>
+      <text x="58" y="151" fill="#111" font-size="12" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMITER ON</text>
+      <rect x="120" y="118" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="162" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="210" y="118" width="150" height="56" rx="8" fill="#1c1d20"/>
+      <text x="285" y="158" fill="#e6e6e6" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">79 km/h</text>
+      <text x="40" y="192" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">ピットリミッター オン、学習した制限値以下</text>
+      <!-- row 3: ABS + lockup tint -->
+      <rect x="40" y="214" width="70" height="56" rx="8" fill="#ffb300"/>
+      <text x="75" y="249" fill="#111" font-size="20" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">ABS</text>
+      <rect x="120" y="214" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="258" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">3</text>
+      <rect x="210" y="214" width="150" height="56" rx="8" fill="#ffb300" opacity="0.85"/>
+      <text x="285" y="254" fill="#111" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">142 km/h</text>
+      <text x="40" y="290" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">ABS 作動、ホイールがロック（アンバーの速度ボックス）</text>
+    </svg>
+    <figcaption>3 つの場面: コーナー立ち上がり、ピットレーン内、ハードブレーキング。</figcaption>
+  </figure>
+</div>
+<div class="feature">
+  <div>
+    <h3>タイヤロックボックス</h3>
+    <p>速度表示の横にある 2&times;2 のボックスで、車の実際の配置どおりにホイールごとに 1 マスです。各マスは
+    そのホイールがブレーキングでロックしている間点灯し、ロックが強いほど明るくなります。各マスには、現在のブレーキングで
+    そのホイールが最もロックした割合もパーセントで表示され、ブレーキを踏むたびに 0 から数え直します。
+    ロックが終わるとマスは 5 秒かけてフェードアウトします（<code>TyreLockupFadeSeconds</code>）。レイアウトモードでは
+    単独で移動・サイズ変更できます。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="タイヤロックボックスの図">
+      <rect width="400" height="150" fill="#3b4048"/>
+      <rect x="150" y="20" width="100" height="110" rx="8" fill="#1c1d20"/>
+      <rect x="160" y="30" width="38" height="42" rx="4" fill="#ffb300"/>
+      <rect x="202" y="30" width="38" height="42" rx="4" fill="#ffb300" opacity="0.35"/>
+      <rect x="160" y="78" width="38" height="42" rx="4" fill="#2a2c30"/>
+      <rect x="202" y="78" width="38" height="42" rx="4" fill="#2a2c30"/>
+      <text x="262" y="56" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">左前が強くロック、</text>
+      <text x="262" y="72" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">右前が少しロック</text>
+    </svg>
+    <figcaption>タイヤロックボックス: 明るさ = そのホイールのロックの強さ。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="warnings">ダッシュボード上部の警告</h2>
+<div class="feature">
+  <div>
+    <p>ギアと速度のボックスのすぐ上に、警告すべきことがあるときだけ表示される行です。ギア／速度パネルを非表示にしていても
+    同じ場所に表示されます。</p>
+    <h3>前方の停止車両</h3>
+    <ul>
+      <li><strong>STOPPED 420 m</strong>（停止車両 420 m）は 40 km/h 未満の車に対して表示されます。レーシングコースでは停止同然だからです。
+        自分も低速で抜けるコーナー（ヘアピン）では、そこでの自己ベストラップ速度の 80% 未満の車だけが対象になるので、
+        ヘアピンでの通常の車列は報告されません。</li>
+      <li>互いに 150 m 以内の停止車両は 1 つのインシデントとして扱われます: <strong>STOPPED 420 m (3 cars)</strong>（3 台）。
+        距離は最初の 1 台までのものです。</li>
+      <li>その車（または多重クラッシュの全車）が走行路面ではなくコース外にいる場合は <strong>OFF TRACK</strong>（コース外）が
+        付きます。付いていなければ、少なくとも 1 台はコース上にいます。</li>
+      <li>距離は近づくにつれてカウントダウンします。行は点滅せず表示されたままです。</li>
+      <li>前方 1000 m 以内で最も近いインシデントだけが表示されます。車が 1 秒間低速のままでないと対象にならないので、
+        はみ出しただけの車は報告されません。ピットレーンの車、チェッカーを受けた車、グリーンフラッグ後の最初の
+        10 秒間、フルコースイエロー中は除外されます。</li>
+    </ul>
+    <h3>イエローフラッグ</h3>
+    <p><strong>YELLOW S2</strong>（イエロー S2）はローカルイエローが出ている各セクターを示します。サーバーでローカル
+    イエローが有効である必要があり、無効の場合は低速車の警告だけが機能します。</p>
+    <h3>フルコースイエロー、ブルーフラッグ、ペナルティ</h3>
+    <p>フルコースイエローには段階に応じた専用のアンバーの行があります: <strong>FCY PENDING</strong>（宣言済み、
+    セーフティカーはまだ出ていない）、<strong>FCY SC OUT</strong>（SC 出動）、<strong>FCY PITS OPEN (LEAD LAP)</strong>（ピットオープン、リードラップ車）、<strong>FCY PITS OPEN</strong>（ピットオープン）、
+    <strong>FCY LAST LAP</strong>（最終周）、<strong>RACE HALTED</strong>（レース中断）（ゲームが段階を示さない場合は単に <strong>FULL COURSE YELLOW</strong>（フルコースイエロー））。
+    レースが再開すると消えます。複数の警告が 1 行に並ぶこともあります。例:
+    <em>YELLOW S1 S3   STOPPED 420 m</em>。ブルーフラッグを提示されている間は青の
+    <strong>BLUE FLAG</strong>（ブルーフラッグ）行が表示され、ペナルティを受けると 5 秒間赤の <strong>PENALTY</strong>（ペナルティ）行
+    （複数なら <strong>PENALTY x2</strong>）が表示されます。その後は消化するまで、ギアボックスの角に小さな赤い <strong>P</strong>
+（<strong>P2</strong> など）タグが付きます。rFactor 2 はペナルティの種類を
+    知らせません。</p>
+    <h3>ピットレーン速度制限</h3>
+    <p>ピットストップを要求すると、ピットレーンに入るかリミッターをオンにするまで、速度ボックスのすぐ上に
+    <strong>PIT LIMIT 60 km/h</strong>（ピット制限 60 km/h）が表示されます。コースごとの制限値は <strong>Pit lane limit</strong>
+    ノブ設定で設定します（<a href="#rotaries">ロータリーメニュー</a>を参照）。1 クリックは 1 km/h で、最初のクリックは
+    学習値から始まり、20 未満まで回すとオフに戻ります。設定値がない場合、行には学習値が
+    前に "~" を付けて表示されます。</p>
+    <figure>
+      <svg viewBox="0 0 400 176" role="img" aria-label="コースアラートの行と色">
+        <rect width="400" height="176" fill="#3b4048"/>
+        <rect x="14" y="12" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
+        <text x="94" y="27" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">STOPPED CAR 180 m</text>
+        <text x="186" y="27" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">前方に低速／停止車両</text>
+        <rect x="14" y="39" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffe659"/>
+        <text x="94" y="54" fill="#ffe659" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2</text>
+        <text x="186" y="54" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">そのセクターでローカルイエロー</text>
+        <rect x="14" y="66" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
+        <text x="94" y="81" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">FCY SC OUT</text>
+        <text x="186" y="81" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">フルコースイエロー（段階別）</text>
+        <rect x="14" y="93" width="160" height="22" rx="3" fill="#1e2126" stroke="#4d99ff"/>
+        <text x="94" y="108" fill="#4d99ff" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">BLUE FLAG</text>
+        <text x="186" y="108" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">速い車に道を譲る</text>
+        <rect x="14" y="120" width="160" height="22" rx="3" fill="#1e2126" stroke="#e53935"/>
+        <text x="94" y="135" fill="#e53935" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PENALTY</text>
+        <text x="186" y="135" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">5 秒表示、その後ギアボックスに P タグ</text>
+        <rect x="14" y="147" width="160" height="22" rx="3" fill="#1e2126" stroke="#cfd2d6"/>
+        <text x="94" y="162" fill="#cfd2d6" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
+        <text x="186" y="162" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">ピット要求済み、リミッター オフ</text>
+      </svg>
+      <figcaption>ダッシュボード上部のアラート行と、各色の意味。</figcaption>
+    </figure>
+    <p>距離、範囲、色は INI の <code>[TrackAlerts]</code> セクションにあります。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="ダッシュボード上部の警告の図">
+      <rect width="400" height="230" fill="#3b4048"/>
+      <!-- slow car + sector yellow -->
+      <rect x="62" y="14" width="312" height="34" rx="8" fill="#1c1d20"/>
+      <text x="218" y="38" fill="#ffd91a" font-size="18" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2   STOPPED 420 m (2 cars)</text>
+      <!-- pit limit reminder over the speed box -->
+      <rect x="214" y="56" width="142" height="30" rx="8" fill="#1c1d20"/>
+      <text x="285" y="77" fill="#ffd91a" font-size="15" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
+      <!-- dashboard -->
+      <rect x="120" y="94" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="138" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">4</text>
+      <rect x="210" y="94" width="150" height="56" rx="8" fill="#1c1d20"/>
+      <text x="285" y="134" fill="#e6e6e6" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">188 km/h</text>
+      <text x="40" y="168" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">前方のイエローセクターに停止車両 2 台、ピットストップ要求済み</text>
+      <!-- over speed -->
+      <rect x="14" y="180" width="128" height="40" rx="8" fill="#f21f1a"/>
+      <text x="78" y="206" fill="#111" font-size="16" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">OVER SPEED</text>
+      <rect x="150" y="180" width="56" height="40" rx="8" fill="#1c1d20"/>
+      <text x="178" y="211" fill="#e6e6e6" font-size="28" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="212" y="180" width="110" height="40" rx="8" fill="#1c1d20"/>
+      <text x="267" y="207" fill="#e6e6e6" font-size="20" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">67 km/h</text>
+      <text x="330" y="205" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">制限 60</text>
+    </svg>
+    <figcaption>上: 警告の行。下: リミッターはオンだが、設定したピットレーン制限をまだ超えている状態。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="pedals">ペダルトレース</h2>
+<div class="feature">
+  <div>
+    <p>直近数秒の履歴がスクロール表示されます:</p>
+    <ul>
+      <li><span class="swatch" style="background:#26c6da"></span><strong>スロットル</strong>と
+      <span class="swatch" style="background:#ffb300"></span><strong>ブレーキ</strong>。メインの線は実際に
+      踏んだ量です。その下の同じ色の薄い線は車が実際に使った量を示します: ブレーキは ABS 介入後の
+      ホイールのブレーキ圧、スロットルはトラクションコントロール介入後に残った量です。何も介入しないときは
+      メインの線の下に隠れるので、薄い影が見えれば ABS または TC が働いているということです。</li>
+      <li>上部の 2 本の細いストリップは、ホイールがロックした所
+      （<span class="swatch" style="background:#ffb300"></span>アンバー、ブレーキング中）や空転した所
+      （<span class="swatch" style="background:#26c6da"></span>シアン、加速中）を示します。スリップが強いほど
+      マークは高く明るくなります。</li>
+    </ul>
+    <p>トレースは直近約 10 秒をカバーし、最新が右端です。停止してペダルから足を離して 2 秒たつとパネル全体が
+    フェードアウトし（<code>[PedalTrace] IdleFadeSeconds</code>）、動くかペダルを踏むと戻ります。レイアウトモードでは
+    フェードしません。どの程度のスリップを数えるかは <code>SlipDeadzone</code> /
+    <code>SlipFullScale</code>（ロック）と <code>SpinDeadzone</code> / <code>SpinFullScale</code>（ホイールスピン）で設定します。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 190" role="img" aria-label="ペダルトレースの図">
+      <rect width="400" height="190" fill="#3b4048"/>
+      <rect x="20" y="20" width="360" height="150" rx="8" fill="#1c1d20" opacity="0.85"/>
+      <line x1="30" y1="95" x2="370" y2="95" stroke="#4a4d53" stroke-dasharray="4 4"/>
+      <polyline fill="none" stroke="#26c6da" stroke-width="3" points="30,35 120,35 135,160 200,160 215,120 250,80 290,35 370,35"/>
+      <polyline fill="none" stroke="#ffb300" stroke-width="3" points="30,160 128,160 140,40 175,45 200,110 215,160 370,160"/>
+      <text x="300" y="185" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">時間 &rarr; 現在</text>
+    </svg>
+    <figcaption>ブレーキング、その後スロットルへ。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="delta">ラップデルタと速度ストリップ</h2>
+<div class="feature">
+  <div>
+    <p><strong>デルタバー</strong>は、コース上の同じ地点で比べて、2 つの基準に対してどれだけ先行／遅れているかを
+    示します:</p>
+    <ul>
+      <li><strong>セッションベスト:</strong> このセッションでの最速ラップ。</li>
+      <li><strong>ベスト:</strong> この車とコースでの歴代ベスト。再起動後も保存されます。</li>
+    </ul>
+    <p>各行は個別に表示／非表示にでき（ショートカット一覧の <em>Delta bar (session)</em> と <em>Delta bar (best)</em>）、
+    それぞれ独自の位置を持ちます。</p>
+    <ul>
+      <li>セッションの行は数字入りのバーです。例: <strong>SB -0.342</strong>。先行しているとバーは中心線の左へ、
+      遅れていると右へ伸びます。色は符号ではなく傾向を示します:
+      <span class="swatch" style="background:#43a047"></span>デルタが有利な方向に動いている間（タイムを稼いでいる）は緑、
+      <span class="swatch" style="background:#e53935"></span>不利な方向に動いている間は赤なので、リードを
+      失い始めるとすぐ赤になります。数字は常に白です。セッションベストができるまで（アウトラップと最初のフライングラップ）
+      行には <em>no session best set yet</em>（セッションベスト未設定）と表示されます。</li>
+      <li>ベストの行は数字だけで、<strong>PB +0.120</strong> のように表示され、歴代ベストより速ければ緑、遅ければ
+      赤です。まだベストがないときは、レイアウトモードで <em>PB --.---</em> と表示されます。</li>
+      <li>バーは 1 秒で最大になります。周回のデルタがそれを超えると、その周の残りの間、バーの範囲が 1 秒単位で
+      （最大 10 秒まで）広がり、次の周で 1 秒に戻ります（<code>MaxBarSeconds</code>、
+      <code>AutoBarWindowEnabled</code>、<code>BarWindowMaxSeconds</code>）。</li>
+      <li>コントロールラインを通過すると、走り終えた周のデルタが 3 秒間画面に残るので読み取れます
+      （<code>FreezeAfterLineSeconds</code>）。</li>
+      <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> でセッションベストを消去、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>6</kbd> を
+      2 回押すと、この車とコースの保存済み自己ベストを削除します。</li>
+    </ul>
+    <p>その上の<strong>速度ストリップ</strong>は 2 本のストリップで、それぞれ左から右へ 1 周分です。上が最後に
+    完了した周、下が走行中の周で、走るにつれて埋まっていきます。コースの各小区間は、基準ラップより速度を
+    多く保てていれば<span class="swatch" style="background:#43a047"></span>緑、少なければ
+    <span class="swatch" style="background:#e53935"></span>赤です。デルタバーは<em>どれだけ</em>タイムを稼いだかを、
+    ストリップは<em>どこで</em>稼いだかを教えてくれます。</p>
+    <p>ストリップ（ショートカット一覧の <em>Delta-speed strip</em>）は<strong>既定でオフ</strong>です。詳細:</p>
+    <ul>
+      <li>基準はセッションベストです（<code>[MiniSector] UseSessionReference=0</code> で歴代
+      ベストを使用）。基準ができるまでは <em>no session best set yet</em> と表示されます。</li>
+      <li>1 周を 200 の等しい区間に分けます（<code>SegmentCount</code>）。差の大小にかかわらず、各区間は単純な緑か赤です。
+      新しい区間は通過するとフェードインします。</li>
+      <li>各ストリップの下の細い線は、そこでのペダル操作を示します: スロットルを踏んでいた所は緑、
+      ブレーキングしていた所は赤、惰性走行中は何もなし（<code>AccelLineEnabled</code>）。</li>
+    </ul>
+    <p>DRS が使用可能になったときと開いている間は、小さな <strong>DRS サイン</strong>が表示されます。独立したパネルで、
+    移動するまではデルタバーのすぐ下にあり、デルタバーがオフでも表示され、サイズは
+    <code>[LapDelta] DrsScale</code> だけで設定します。DRS が許可されているがまだ開いていない間は
+    <strong>OPEN DRS</strong>（DRS を開け）が点滅し、開いている間は <strong>DRS ENGAGED</strong>（DRS 作動中）が点灯します。ショートカット一覧の <em>DRS sign + beep</em> でサインと
+    ビープをまとめて切り替えます。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 170" role="img" aria-label="デルタバーの図">
+      <rect width="400" height="170" fill="#3b4048"/>
+      <g>
+        <rect x="30" y="18" width="340" height="12" fill="#1c1d20"/>
+        <rect x="30" y="18" width="60" height="12" fill="#43a047"/><rect x="90" y="18" width="40" height="12" fill="#e53935"/>
+        <rect x="130" y="18" width="90" height="12" fill="#43a047" opacity="0.6"/><rect x="220" y="18" width="70" height="12" fill="#e53935" opacity="0.7"/>
+        <rect x="290" y="18" width="80" height="12" fill="#43a047"/>
+        <rect x="30" y="34" width="200" height="12" fill="#1c1d20"/>
+        <rect x="30" y="34" width="70" height="12" fill="#43a047"/><rect x="100" y="34" width="60" height="12" fill="#43a047" opacity="0.5"/>
+        <rect x="160" y="34" width="70" height="12" fill="#e53935"/>
+        <rect x="230" y="34" width="140" height="12" fill="#1c1d20" opacity="0.4"/>
+      </g>
+      <rect x="30" y="62" width="340" height="40" rx="6" fill="#1c1d20"/>
+      <rect x="200" y="70" width="95" height="24" fill="#43a047"/>
+      <line x1="200" y1="62" x2="200" y2="102" stroke="#e6e6e6" stroke-width="2"/>
+      <text x="200" y="128" fill="#e6e6e6" font-size="22" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">-0.34</text>
+      <text x="30" y="155" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">デルタバーの上の速度ストリップ（前周、今周）</text>
+    </svg>
+    <figcaption>基準より 0.34 秒速いが、今周の赤い区間で少し失っている。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="relative">リラティブタイム</h2>
+<div class="feature">
+  <div>
+    <p><strong>レース中:</strong> リーダーと、レース順位で自分のすぐ前後にいる車を表示します。表示台数は
+    ショートカット一覧のスライダーで設定します。<strong>練習走行と予選</strong>（およびコース順で表示するレース）では、
+    コース上で物理的に最も近い車を表示し、<strong>リーダーは常に最上段に固定</strong>されます。その行のギャップは
+    <em>自分から</em>リーダーまでのギャップです。リーダーがすぐ後ろにいて周回遅れにしようとしているときは、コース上の位置にも
+    もう一度表示されます。</p>
+    <p>ヘッダーには <strong>Stint</strong>（スティント）周回数と括弧内のスティント時間が表示されます。例: <code>Stint 5.3 (12:34)</code>
+    （どちらもピットアウトごとにリセット）。続いて周回数とレースの残りが表示されます。練習走行と予選では常にセッション時計を表示し、セッションに周回制限もあれば残り周回も表示します（例: <code>12:34 left, 1 lap</code>）。自分と同一周回の車のギャップは rFactor 2 自身のライブタイミングのギャップなので、ギャップボックスと一致します。</p>
+    <table>
+      <tr><th>列</th><th>意味</th></tr>
+      <tr><td>順位</td><td>レースでの順位。</td></tr>
+      <tr><td>カーナンバー</td><td><em>Car numbers (standings)</em> がオンのときのみ: <em>#7</em>。</td></tr>
+      <tr><td>+/-</td><td>前周に上げた（<span style="color:#3fd14a">緑</span>）または落とした（<span style="color:#ff4040">赤</span>）順位。</td></tr>
+      <tr><td>名前</td><td>14 文字に短縮されます。自分の行は <em>Name (you)</em>（名前（自分））と表示され、専用の色で背後に薄いバーが付きます。自分が周回遅れにした車は青、自分より 1 周以上先行している車は赤で表示されます。コース上の位置に 2 回目に表示される車は、名前の後に周回差が付きます。例: <em>M. Rossi +1L</em>。</td></tr>
+      <tr><td>ギャップ</td><td>その車までの秒数で、ギャップが縮まっているか広がっているかで色分けされます。自分の行は空欄、ピット内の車は <em>PIT</em>（ピット）。周回の異なる車は、自分の最近の典型的なラップタイムを使って秒に換算されます。</td></tr>
+      <tr><td>周回</td><td>周回の異なる車について、自分より何周先行（<em>+1</em>）または遅れ（<em>-1</em>）ているか。</td></tr>
+      <tr><td>前周タイム</td><td>相手の前周が自分より速ければ赤、自分の方が速ければ緑、セッション最速ラップなら<span style="color:#bf59ff">紫</span>。</td></tr>
+      <tr><td>タイヤ</td><td>既定でオフ（<code>[RelativeTiming] ShowTyre=1</code>）。F1 の色でコンパウンドの文字を表示: S 赤、M 黄、H 白、I 緑、W 青。その他のコンパウンドは頭文字をグレーで表示し、前後で異なるタイヤの車は両方（<em>S/M</em>）、<em>-</em> は不明を意味します。オンにすると rFactor 2 が全車のデータをプラグインに送るため、CPU 負荷が少し増えます。</td></tr>
+      <tr><td>ピット後周回数</td><td><em>Laps since pit (standings)</em> がオンのときのみ: <em>L12</em>。ピットインするまでは <em>L?</em>、ピット内ではグレー表示。</td></tr>
+    </table>
+    <p>車の順位が変わると、その行全体が薄い緑（上昇）または薄い赤（後退）に光ってからフェードアウトします。
+    ヘッダーの周回表示は、周回数レースでは <em>Lap 12.3 / 30</em>（周回 12.3 / 30）（総周回数が推定値なら <em>~30</em>）、
+    それ以外では <em>Total 12.3</em>（合計 12.3）となり、続いて残りが表示されます: <em>8 laps left</em>（残り 8 周）、<em>23:10 left</em>（残り 23:10）、
+    または <em>23:10 left, 1 lap</em>。表は既定で 6 台を表示し、スライダーで 3 〜 12 台にできます
+    （<code>VisibleCars</code>）。</p>
+    <p><strong>ギャップボックス:</strong> 2 つ目の小さな表で、レース順位で自分のすぐ前の 2 台、
+    自分、後ろの 2 台だけを、全参加車から選んで表示します（リタイア車は除外）。練習走行と予選ではギャップ
+    列に各車のベストラップと自分のベストラップの差を、レースではレース上の間隔を表示します。セッション最速ラップは
+    紫で表示されます。初期位置は順位表のすぐ下で、レイアウトモードでは単独で移動・サイズ変更でき、
+    ショートカット一覧に専用の行があります。</p>
+    <p><strong>同乗観戦:</strong> チームメイトが共有車を運転しているとき、rFactor 2 はどの車も自分の車として扱いません。
+    その場合 HUD は最後に自分が運転した車（<code>[Session] LastVehicle</code> として保存）を使うので、順位表、ギア、
+    速度、燃料はランダムな車ではなく自分の車に追従します。運転していない間に HUD を表示するには
+    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> を使います。</p>
+    <p>フッターにはセッション最速ラップとその記録者が紫で表示され、続いてこのセッションでの自分のベストラップ（PB）が表示されます。チェッカーフラッグが振られると、
+    表はその時点の状態で固定されます。リーダーがゴールした後はゲーム自身のギャップ値が意味をなさなくなるためです。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="リラティブタイムの図">
+      <rect width="400" height="250" fill="#3b4048"/>
+      <rect x="15" y="15" width="370" height="220" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <g font-family="Segoe UI, sans-serif" font-size="14" fill="#e6e6e6">
+        <text x="30" y="45">1</text><text x="60" y="45"></text><text x="90" y="45">M. Rossi</text><text x="250" y="45" text-anchor="end" fill="#ff7a7a">-24.6</text><text x="320" y="45" text-anchor="end" fill="#ff7a7a">1:46.9</text><text x="360" y="45" fill="#cfd2d6">M</text>
+        <text x="30" y="75">4</text><text x="56" y="75" fill="#3fd14a">+1</text><text x="90" y="75">J. Smith</text><text x="250" y="75" text-anchor="end" fill="#3fd14a">-1.8</text><text x="320" y="75" text-anchor="end" fill="#bf59ff">1:46.4</text><text x="360" y="75" fill="#cfd2d6">S</text>
+        <rect x="22" y="88" width="356" height="28" rx="4" fill="#3a3d44"/>
+        <text x="30" y="107" font-weight="700">5</text><text x="90" y="107" font-weight="700">You</text><text x="320" y="107" text-anchor="end" font-weight="700">1:47.2</text><text x="360" y="107" fill="#cfd2d6">M</text>
+        <text x="30" y="139">6</text><text x="56" y="139" fill="#ff4040">-1</text><text x="90" y="139">A. Novak</text><text x="250" y="139" text-anchor="end" fill="#ff7a7a">+0.9</text><text x="320" y="139" text-anchor="end" fill="#3fd14a">1:47.8</text><text x="360" y="139" fill="#cfd2d6">M</text>
+        <text x="30" y="171" fill="#6fa8ff">14</text><text x="90" y="171" fill="#6fa8ff">K. Lee</text><text x="250" y="171" text-anchor="end" fill="#6fa8ff">+3.2</text><text x="320" y="171" text-anchor="end" fill="#3fd14a">1:51.0</text><text x="360" y="171" fill="#cfd2d6">H</text>
+        <line x1="30" y1="190" x2="370" y2="190" stroke="#3a3d44"/>
+        <text x="30" y="216" fill="#bf59ff" font-size="13">Fastest lap  1:46.4  J. Smith</text>
+      </g>
+    </svg>
+    <figcaption>14 番の車を周回遅れにしています（青）。J. Smith が紫のファステストラップを持ち、順位を 1 つ上げました。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="fueltyre">燃料、タイヤ、ブレーキバイアス</h2>
+<div class="feature">
+  <div>
+    <p>3 つのボックスがあり、それぞれ個別に表示／非表示にできます。</p>
+    <h3>燃料</h3>
+    <p>残り燃料を時間と周回数で表示します。消費量は車とコースごとにクリーンラップから学習し、ピットイン周、給油、
+    セーフティカー周、外れ値は無視し、セッションの燃料消費倍率も考慮します。行
+    （ショートカット一覧の <em>Fuel box</em>）:</p>
+    <table>
+      <tr><th style="width:34%">行</th><th>意味</th></tr>
+      <tr><td colspan="2"><strong>練習走行と予選</strong></td></tr>
+      <tr><td>Fuel Stint（燃料スティント）</td><td>このスティント開始時にタンクに入っていた量を分と周回数で（<em>45 min / 20.1 laps</em>）。</td></tr>
+      <tr><td>Fuel Left（残り燃料）</td><td>現在タンク内の燃料が持つ時間と周回数。</td></tr>
+      <tr><td>Stint Time（スティント時間）</td><td>現在のスティントの経過時間。</td></tr>
+      <tr><td colspan="2"><strong>レース</strong></td></tr>
+      <tr><td>Fuel Load（燃料搭載量）</td><td>タンク内のリットル数。</td></tr>
+      <tr><td>Fuel Time Left（燃料残り時間）</td><td>その燃料が持つ時間。時間制レースでは、レース残り時間に対して色分けされます。</td></tr>
+      <tr><td>Fuel Laps Left（燃料残り周回）</td><td>その燃料で走れる周回数。残り周回数に対して色分けされます。</td></tr>
+      <tr><td>Fuel To Finish（完走必要燃料）</td><td>ゴールまでに必要なリットル数。手持ちより多いと赤。</td></tr>
+      <tr><td>Fuel Delta（燃料差）</td><td>Fuel Load から Fuel To Finish を引いた値: プラスは余裕、マイナス（赤）は不足。</td></tr>
+      <tr><td>Full Race Fuel（レース全体燃料）</td><td>スタートからレース全体に必要なリットル数。</td></tr>
+    </table>
+    <p>Fuel Time Left と Fuel Laps Left は、燃料に余裕があれば<span class="swatch" style="background:#3ccf4e"></span>緑、
+    余裕が 2 分または 1 周未満なら値の後に <em>marginal</em>（ぎりぎり）が付いて<span class="swatch" style="background:#ff9919"></span>オレンジ
+    （<code>[FuelTyrePanel] FuelMarginMinutes</code>、
+    <code>FuelMarginLaps</code>）、ゴール前に燃料が尽きるなら<span class="swatch" style="background:#e53935"></span>赤です。
+    状況が悪化すると 3 秒間メッセージが表示されます: <em>FUEL MARGINAL -- 12 min / 5.2 laps left</em>
+    または <em>FUEL SHORT -- ...</em>。</p>
+    <h3>タイヤ</h3>
+    <p>見出し <em>Wear %/lap</em>（摩耗 %/周）の下に、車と同じ配置（FL、FR、RL、RR）の 2&times;2 グリッドで各
+    タイヤのこの周の摩耗を % で表示します。そのタイヤが最近の平均の 1.5 倍を超える速さで摩耗していると数字が赤になります。
+    レースでは、終了時の残りが 40% 未満になりそうなタイヤの数字はオレンジ、20% 未満なら赤で色付けされます。</p>
+    <ul>
+      <li><strong>To 20% Life</strong>（寿命 20% まで）: 最初に 20% に達するタイヤと、それまでの時間。例:
+      <em>FR 24 min</em>。</li>
+      <li><strong>Tyre @ Race End</strong>（レース終了時のタイヤ）（レースのみ）: ゴール時の最も悪いタイヤの予想残り寿命。例:
+      <em>FR 35%</em>。20% 未満で赤。燃料がゴールまで持たない（ピットストップしてタイヤを交換できる）場合は
+      <strong>Tyre @ Stint End</strong>（スティント終了時のタイヤ）になり、このスティントの終わりを基準にします。</li>
+      <li>状況が悪化すると 3 秒間メッセージが表示されます: <em>TYRE WEAR LOW -- FR ~35% at race end</em> または
+      <em>TYRE WEAR CRITICAL -- ...</em>。</li>
+    </ul>
+    <h3>ブレーキバイアス</h3>
+    <p>ガレージと同じ形式で、現在のブレーキバイアスを前後で表示します: <code>BB 55F/45R</code>（小数は整数でないときのみ表示）。その下に、変更後 10 秒間 <strong>Moved fwd</strong>（前へ移動）または <strong>Moved back</strong>（後ろへ移動）と表示されるので、クリックが反映されたことを確認できます。それ以外のときは、ガレージを出てからの合計変化量を表示します。例: <code>1.0% fwd</code>。バイアスが前へ移動したら緑、後ろへ移動したら赤です。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="燃料とタイヤのパネルの図">
+      <rect width="400" height="230" fill="#3b4048"/>
+      <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
+        <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Laps Left</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
+        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
+        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
+        <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="218" y="56" font-size="20">BB 56.4F/43.6R</text>
+        <text x="218" y="86" font-size="15" fill="#3fd14a">Moved fwd</text>
+        <rect x="15" y="122" width="370" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="28" y="146" font-size="13" fill="#8d9097">Wear %/lap</text>
+        <text x="40" y="172" font-size="16">1.8</text><text x="100" y="172" font-size="16" fill="#ff4040">2.9</text>
+        <text x="40" y="196" font-size="16">1.4</text><text x="100" y="196" font-size="16">1.5</text>
+        <text x="170" y="172" font-size="13" fill="#cfd2d6">To 20% Life</text><text x="372" y="172" font-size="13" text-anchor="end">FR 24 min</text>
+        <text x="170" y="196" font-size="13" fill="#cfd2d6">Tyre @ Race End</text><text x="372" y="196" font-size="13" text-anchor="end">FR 35%</text>
+      </g>
+    </svg>
+    <figcaption>燃料（レース時の行）、前方へ 1 クリックした直後のブレーキバイアス、右前が異常に速く摩耗している（赤）タイヤ摩耗。値は例です。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="stint">スティント目標: 燃料セーブとタイヤ摩耗</h2>
+<p>固定長のスティントで走る長いレース向けです。どちらも INI で設定し、レイアウトモードで移動・サイズ変更でき、
+ショートカット一覧の各行でオフにできます。</p>
+<h3>燃料ボックス（シンプルまたはアドバンスト）</h3>
+<p>燃料ボックスには 2 つのモードがあり、<strong>Fuel box</strong> ノブ設定または
+<code>[FuelSave] FuelBoxMode</code> で切り替えます。</p>
+<p><strong>Simple</strong>（シンプル）にはバーがなく、スティント目標も不要です。小さな表に、タンク内の <strong>Fuel</strong>（燃料）と
+それが持つ時間 <strong>Lasts</strong>（持続）を、<strong>At stint start</strong>（スティント開始時）と
+<strong>Now</strong>（現在）の 2 行で表示します。レースでは、Now の数値は燃料がゴール前に尽きるなら
+<span class="swatch" style="background:#e53935"></span>赤、余裕が 1 周未満なら
+<span class="swatch" style="background:#ffbf26"></span>アンバー、それ以外は<span class="swatch" style="background:#3ccf4e"></span>緑です。ここでの 1 周は自己ベストの
+クリーンラップの 1.2 倍で、時間制レースでは時計が 0:00 になった後に始まる周も含みます。レース以外では
+数値は白です。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="シンプル燃料ボックスの図">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="90" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <text x="150" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Fuel</text>
+    <text x="250" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Lasts</text>
+    <text x="35" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">At stint start</text>
+    <text x="150" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">62.0 L</text>
+    <text x="250" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">55:10 (24.1 laps)</text>
+    <text x="35" y="88" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">Now</text>
+    <text x="150" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">31.4 L</text>
+    <text x="250" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">27:55 (12.2 laps)</text>
+  </svg>
+  <figcaption>シンプルモード: 緑。燃料は 1 周以上の余裕を持ってゴールまで持ちます。</figcaption>
+</figure>
+<p><strong>Advanced</strong>（アドバンスト）は、下で説明する燃料セーブバーと表です。</p>
+<h3>燃料セーブバー（アドバンスト）</h3>
+<p>タンクで走り切る必要があるスティント長を設定すると、バーが毎周リアルタイムで、許容量より燃料を
+多く使っているか少ないかを示します。1 周あたりの目標リットル数は、タンク内の燃料、
+スティントの残り時間、クリーンラップのペースから算出されます。ピットレーンを出た直後と、各周の開始時に計算されます。</p>
+<ul>
+  <li>その周でここまで走った距離に対して目標を下回っている間はバーが<span class="swatch" style="background:#3ccf4e"></span>緑で、
+    上回っている間は<span class="swatch" style="background:#e53935"></span>赤で伸びます。</li>
+  <li>バー上の左側: <strong>FUEL +0.12 L</strong>。この周でここまで走った距離に対して目標をどれだけ上回って（プラス）
+    いるか、下回って（マイナス）いるかです（この車が周回のどこで燃料を使うかをプラグインがまだ学習中の間は
+    <em>(learn)</em>（学習中）が付きます）。右側: 1 周あたりの目標リットル数と前周のその差。
+    例: <em>2.71/lap, last -0.04</em>。目標がない場合は、バーに理由が表示されます: <em>FUEL: target after first
+    lap</em>（目標は最初の周の後）、<em>FUEL: target set after pit exit</em>（目標はピットアウト後に設定）（ピット内）、<em>FUEL: stint time up</em>（スティント時間終了）（スティントの残りが半周
+    以下）。</li>
+  <li>その下の表は上から順に: <strong>Stint left</strong>（スティント残り: その
+    スティントでまだ走る時間と周回数）、<strong>Fuel lasts</strong>（燃料持続: 前周の消費でタンク内の燃料が持つ時間。スティント残りを
+    カバーできれば緑、できなければ赤）、<strong>Fuel to target</strong>（目標までの燃料: 前周の消費でスティント終了まで走るのに
+    必要なリットル数に <code>ReserveLitres</code> を加えた量と、余裕または不足量。例: <em>34.1 L, 1.4
+    spare</em>（1.4 余裕）。タンクで足りれば緑、足りなければ赤）、<strong>Pit stops left</strong>（残りピットストップ）、<strong>Fuel per
+    stop</strong>（ストップごとの燃料、下記参照）、<strong>Fuel start / now</strong>（スティント開始時と現在の
+    タンク内リットル数、<em>62.0 L / 35.5 L</em>）、<strong>Stint target</strong>（スティント目標: 設定したスティント長を時間と
+    周回数で、およびそれが許す 1 周あたりのリットル数）。表の数値は毎秒 5 回更新されます。</li>
+  <li>レースでの <strong>Pit stops left</strong> と <strong>Fuel per stop</strong>: <code>ReserveLitres</code> を残して
+    チェッカーまで走るのにまだ必要なリットル数を、ストップの回数で均等に分けます。こうしてスティントがほぼ均等になり、
+    車をできるだけ軽くできます。燃料上必要な回数よりレース規則で多くのストップが義務付けられている場合は、
+    <code>[FuelSave] RequiredStops</code>（または <strong>Required stops</strong>（必要ストップ数）ノブ設定）を設定してください。すでに行ったストップは
+    その数に含まれ、行には "(required)"（義務）と表示されます。義務ストップで燃料がすでに十分な場合は
+    "0 L, just stop"（0 L、停止のみ）と表示されます。ストップ不要なら <em>none, 4.2 L spare</em>（なし、4.2 L 余裕）、それ以外は <em>18.5 L each</em>（各 18.5 L）。
+    タンク容量が不明な場合、行は <strong>Fuel for last stop</strong>（最後のストップの燃料）になり、追加すべき総量を
+    <em>add 40.0 L in all</em>（合計 40.0 L 追加）のように表示します。レース以外ではこれらの行は <em>-- (race only)</em>（レースのみ）と表示されます。時間制
+    レースでは、時計が切れたときに走っている周の終わりまでを数えます。表はピットレーン内でも表示されたままです。
+    燃料を入れるか、ガレージに戻るとスティントは再スタートします。</li>
+  <li>スティント長を設定するまではオフです: <code>[FuelSave] StintMinutes=50</code>（例）、またはノブ設定で。スティント長と、下記のタイヤ摩耗目標と時間は車ごとに記憶されます。<code>ReserveLitres</code>
+    は終了時に残すべき量（既定 0.5）、<code>BarWindowLitres</code> はバーの半分を埋める差の大きさ
+    （既定 0.10）です。</li>
+</ul>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 184" role="img" aria-label="アドバンスト燃料ボックスの図">
+    <rect width="400" height="184" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="164" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <rect x="40" y="18" width="320" height="22" rx="3" fill="#2a2d33"/>
+    <rect x="200" y="18" width="70" height="22" fill="#3ccf4e" opacity="0.8"/>
+    <line x1="200" y1="14" x2="200" y2="44" stroke="#fff"/>
+    <text x="46" y="33" fill="#ffffff" font-size="10" font-family="Segoe UI, sans-serif">FUEL -0.08 L</text>
+    <text x="354" y="33" fill="#ffffff" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">2.71/lap, last -0.04</text>
+    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint left</text>
+    <text x="360" y="60" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">31:10 (12.4 laps)</text>
+    <text x="40" y="77" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel lasts</text>
+    <text x="360" y="77" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">32:50 (13.1 laps)</text>
+    <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
+    <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
+    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops left</text>
+    <text x="360" y="111" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
+    <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
+    <text x="360" y="128" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
+    <text x="40" y="145" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel start / now</text>
+    <text x="360" y="145" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">62.0 L / 35.5 L</text>
+    <text x="40" y="162" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint target</text>
+    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00 (22.0 laps), 2.71 L/lap</text>
+  </svg>
+  <figcaption>アドバンストモード: スティントの燃料目標を下回っている間はバーが中心線から緑で、上回っている間は赤で伸び、右側に 1 周あたりの目標が表示されます。表がその理由を示します。搭載燃料ではチェッカーまで届かないため、Fuel per stop は赤です。</figcaption>
+</figure>
+<h3>タイヤ摩耗目標</h3>
+<p>タイヤセットをどこまで摩耗させてよいか、どれだけの時間持たせる必要があるかを設定します。タイヤごとの小さなボックスに、前周の摩耗
+（その周の許容量以下なら緑、超えたら赤）と、各タイヤが今後 1 周あたりに許される摩耗量が表示されます。各ボックスは
+周回中もリアルタイムで色付けされます。新しいタイヤを装着するたびに時計はリセットされます。</p>
+<ul>
+  <li><code>[TyreSave] TargetWearPercent</code>: 許容する最大摩耗、既定 70%。</li>
+  <li><code>[TyreSave] TargetMinutes</code>: セットを持たせる時間、既定 100。0 にするとパネルを非表示にします。</li>
+</ul>
+<p>ボックスの表示内容（ショートカット一覧の <em>Tyre wear target</em>、ノブの <strong>Tyre max wear</strong>（タイヤ最大摩耗）と
+<strong>Tyre target time</strong>（タイヤ目標時間））:</p>
+<ul>
+  <li>ヘッダー。例: <em>TYRES  max 70%  |  34:10 / 100:00</em>: 許容最大摩耗、続いて現在のセットの
+    使用時間と、持たせるべき時間。</li>
+  <li>各タイヤのボックス内: <strong>Last</strong>（前周: 前周の摩耗 %、その周の許容量以下なら緑、超えたら
+    赤）、<strong>Avg</strong>（平均: このセットの 1 周あたり平均摩耗、現在の必要量に対して緑または赤）、
+    <strong>Need</strong>（必要: 時間を持たせるためにそのタイヤに今後許される 1 周あたりの摩耗）。赤の <strong>Over max</strong>（最大超過）は、
+    タイヤがすでに最大摩耗を超えていることを意味します。<em>--</em> はまだ不明です。</li>
+  <li>ボックスの外側の角: 残り寿命 % と、平均ペースで最大摩耗に達するまであと何周持つか。
+    例: <em>62% 14 laps</em>（摩耗が非常に少ないときは <em>99+ laps</em>）。</li>
+  <li>ボックスの色は、そのタイヤがその周の許容量を計画より少なく使うか多く使うかに応じて、周回中に緑から赤へ
+    変化します。</li>
+  <li>クリーンラップだけが数えられます。フロントだけを交換した場合、リアの履歴は保持されます。ボックスを非表示にしていても
+    セットの時計は動き続けます。</li>
+</ul>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 200" role="img" aria-label="タイヤ摩耗目標ボックスの図">
+    <rect width="400" height="200" fill="#3b4048"/>
+    <text x="200" y="24" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">TYRES  max 70%  |  34:10 / 100:00</text>
+    <rect x="70" y="34" width="126" height="76" rx="8" fill="#1f5a2a"/>
+    <rect x="204" y="34" width="126" height="76" rx="8" fill="#6a1f1c"/>
+    <rect x="70" y="116" width="126" height="76" rx="8" fill="#26292e"/>
+    <rect x="204" y="116" width="126" height="76" rx="8" fill="#26292e"/>
+    <g font-family="Segoe UI, sans-serif" font-size="11" text-anchor="middle">
+      <text x="78" y="47" fill="#d9d9d9" font-size="9" text-anchor="start">71% 18 laps</text>
+      <text x="133" y="64" fill="#59f266">Last 1.42</text><text x="133" y="80" fill="#59f266">Avg 1.50</text><text x="133" y="96" fill="#f2f2f2">Need 1.66</text>
+      <text x="322" y="47" fill="#d9d9d9" font-size="9" text-anchor="end">58% 7 laps</text>
+      <text x="267" y="64" fill="#ff594d">Last 2.10</text><text x="267" y="80" fill="#ff594d">Avg 1.98</text><text x="267" y="96" fill="#f2f2f2">Need 1.71</text>
+      <text x="133" y="134" fill="#59f266">Last 1.10</text><text x="133" y="150" fill="#59f266">Avg 1.12</text><text x="133" y="166" fill="#f2f2f2">Need 1.80</text>
+      <text x="78" y="184" fill="#d9d9d9" font-size="9" text-anchor="start">80% 29 laps</text>
+      <text x="267" y="134" fill="#59f266">Last 1.05</text><text x="267" y="150" fill="#59f266">Avg 1.08</text><text x="267" y="166" fill="#f2f2f2">Need 1.82</text>
+      <text x="322" y="184" fill="#d9d9d9" font-size="9" text-anchor="end">81% 31 laps</text>
+    </g>
+  </svg>
+  <figcaption>タイヤ摩耗目標: 右前は許容量より多く使っており（赤）、左前は少ない（緑）。</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="temps">タイヤ温度</h2>
+<div class="feature">
+  <div>
+    <p>各コーナーの後、タイヤごとに 3 本のバーで、トレッド全幅（アウト、センター、イン）の表面温度のピークを表示します。
+    配置は車を上から見た形です。4 本のタイヤは共通のスケールなので、直接比較できます。どのタイヤでも
+    最も熱いゾーンがバーの最大高さになります。</p>
+    <p>色は温度そのものを示します: <span class="swatch" style="background:#3f8cff"></span>低温、
+    <span class="swatch" style="background:#43a047"></span>適温、
+    <span class="swatch" style="background:#e53935"></span>高温。そのコーナーで荷重を受け持ったタイヤは
+    明るく描かれます。キャンバー調整の判断に使うためのもので、イン側がアウト側より少し熱いのが一般的な目標です。</p>
+    <p>タイトルにはコーナーと曲がった向きが表示されます。例: <em>Corner 12: right turn</em>（コーナー 12: 右コーナー）。最初の
+    コーナーまでは <em>Tyre temps - no corner yet</em>（タイヤ温度 — まだコーナーなし）と表示されます。ショートカット一覧の行は <em>Tyre temps
+    (corner)</em> です。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="タイヤ温度バーの図">
+      <rect width="400" height="200" fill="#3b4048"/>
+      <rect x="95" y="12" width="210" height="176" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="200" y="34" fill="#cfd2d6" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Corner 12: right turn</text>
+      <g>
+        <rect x="115" y="70" width="14" height="30" fill="#43a047"/><rect x="133" y="62" width="14" height="38" fill="#43a047"/><rect x="151" y="52" width="14" height="48" fill="#e53935"/>
+        <rect x="235" y="78" width="14" height="22" fill="#43a047" opacity="0.5"/><rect x="253" y="74" width="14" height="26" fill="#43a047" opacity="0.5"/><rect x="271" y="80" width="14" height="20" fill="#3f8cff" opacity="0.5"/>
+        <rect x="115" y="132" width="14" height="40" fill="#43a047"/><rect x="133" y="136" width="14" height="36" fill="#43a047"/><rect x="151" y="130" width="14" height="42" fill="#43a047"/>
+        <rect x="235" y="148" width="14" height="24" fill="#3f8cff" opacity="0.5"/><rect x="253" y="146" width="14" height="26" fill="#43a047" opacity="0.5"/><rect x="271" y="150" width="14" height="22" fill="#3f8cff" opacity="0.5"/>
+      </g>
+    </svg>
+    <figcaption>右コーナー: 左側のタイヤが荷重を受け持ち、明るく描かれています。</figcaption>
+  </figure>
+</div>
+
+<h2 id="brakes">ブレーキ温度</h2>
+<div class="feature">
+  <div>
+    <p>ブレーキディスク温度を車と同じ配置の 2 行で表示します: 上がフロント、下がリア、左のホイールが
+    左側です。各ホイールに最大 3 つの数値を表示できます: <strong>now</strong>（現在）と、直前の完了した周の <strong>min</strong>（最低）と
+    <strong>max</strong>（最高）。最低値はストレートでブレーキが冷えすぎていないか、
+    最高値は大きなブレーキングでオーバーヒートしていないかを教えてくれます。</p>
+    <p>列は一覧で、ボックス自身の行の下（"Brake temps: now / last lap min / last lap max"）で選びます。
+    最低と最高は 1 周を完了するまで "--" と表示されます。3 列すべてをオフにすると、ボックスには
+    <em>no columns on</em>（列なし）と表示されます。</p>
+    <p>色は温度に従います: <span class="swatch" style="background:#5a9cff"></span>低温、
+    <span class="swatch" style="background:#4ccf5a"></span>良好、
+    <span class="swatch" style="background:#ff9a1a"></span>高め、
+    <span class="swatch" style="background:#ff3333"></span>高温で、その間はグラデーションになります。rFactor 2 は車の理想的な
+    ブレーキ温度をプラグインに伝えないため、オーバーレイは車名から範囲を選びます: Porsche Cup と
+    GT4 200&ndash;650&deg;C、GT3 200&ndash;700、GTE 250&ndash;700、GP3/F3 250&ndash;750、ツーリングカー 150&ndash;600、
+    カーボンブレーキ（Super Formula、IndyCar、LMP1、F1）は最大 900&ndash;1000。それ以外の車、または
+    <code>[BrakeTemps] AutoRanges=0</code> の場合は、<code>ColdC</code>、<code>GoodFromC</code>、<code>GoodToC</code>、
+    <code>HotC</code>（既定 250 / 350 / 650 / 800 &deg;C）を使います。
+    速度ボックスが mph のときは &deg;F で表示されます。既定でオフです。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="ブレーキ温度ボックスの図">
+      <rect width="400" height="150" fill="#3b4048"/>
+      <rect x="30" y="20" width="340" height="110" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="150" y="42" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">LEFT</text>
+      <text x="290" y="42" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">RIGHT</text>
+      <text x="110" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
+      <text x="250" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
+      <text x="150" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">min</text>
+      <text x="290" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">min</text>
+      <text x="190" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
+      <text x="330" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
+      <text x="45" y="88" fill="#e0e0e0" font-size="14" font-family="Segoe UI, sans-serif">Front</text>
+      <text x="110" y="88" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">520</text>
+      <text x="150" y="88" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">310</text>
+      <text x="190" y="88" fill="#ff9a1a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">720</text>
+      <text x="250" y="88" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">540</text>
+      <text x="290" y="88" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">320</text>
+      <text x="330" y="88" fill="#ff3333" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">810</text>
+      <text x="45" y="116" fill="#e0e0e0" font-size="14" font-family="Segoe UI, sans-serif">Rear</text>
+      <text x="110" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">410</text>
+      <text x="150" y="116" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">260</text>
+      <text x="190" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">560</text>
+      <text x="250" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">420</text>
+      <text x="290" y="116" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">270</text>
+      <text x="330" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">570</text>
+    </svg>
+    <figcaption>右前は前周に 810&deg;C に達しました: 高すぎます。どのブレーキもストレートでは青の範囲まで下がっています。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<!-- ============================================================ -->
+<h2 id="engine">エンジン温度</h2>
+<p>rFactor 2 はプラグインに 2 つの温度と、エンジンがすでにオーバーヒートしているかのフラグを渡しますが、
+車の限界値は渡しません。そのためボックスは、このセッションでのあなた自身の走行（速度が出ている状態）から、この車にとっての正常値を学習します。白は
+正常、<span class="swatch" style="background:#ffb300"></span>アンバーは正常値を大きく上回る状態、
+<span class="swatch" style="background:#e53935"></span>赤はゲームがエンジンのオーバーヒートを示している状態です。正常値をどれだけ
+上回るとアンバーになるかは <code>[EngineTemps] WaterAmberMargin</code>（既定 6&nbsp;&deg;C）と
+<code>OilAmberMargin</code>（既定 8&nbsp;&deg;C）です。温度をプラグインに報告しない車もあり、その場合ボックスには単に "Engine temp OK"（エンジン温度 正常）と表示され、ゲームがオーバーヒートを示すと赤地に "OVERHEATING"（オーバーヒート）と表示されます。</p>
+<p>2 行は <em>Water 92C</em>（水温 92C）と <em>Oil 105C</em>（油温 105C）のように表示されます。速度を出して 2 分走行し、
+正常値を学習すると、正常値との差が括弧で付きます: <em>Water 92C (+3)</em>。</p>
+<p>ボックスはレイアウトモードで移動・サイズ変更できます。ショートカット一覧の <em>Water / oil temps</em> 行でオフにします。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="エンジン温度ボックス">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="125" y="16" width="150" height="56" rx="8" fill="#1e2126"/>
+    <text x="200" y="38" fill="#f2f2f2" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Water 92C  (+3)</text>
+    <text x="200" y="58" fill="#ffbf26" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Oil 121C  (+11)</text>
+    <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">油温が正常値を大きく上回る: アンバー</text>
+  </svg>
+  <figcaption>水温／油温: 油温が高めです。</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="ffb">フォースフィードバック: 強度とスペクトル</h2>
+<h3>FFB 強度</h3>
+<p>rFactor 2 が今ホイールに送っている力を最大強度に対するパーセントで表示し（読み取れるようにピーク値を
+少し保持）、この周の最大値、前周の最大値と、その周のうち 100% だった割合（クリッピング）を表示します。
+クリッピングの値が高い場合は、その車の FFB 強度を下げてください。</p>
+<p>1 行目は <em>FFB  85%   lap max 100%</em>（FFB 85%、周最大 100%）、2 行目は <em>Last lap max 100%  clip 2.3%</em>（前周最大 100%、クリップ 2.3%）と
+表示されます（クリップの値は 0.05% 以上のときだけ表示。最初の 1 周を完了するまでは <em>Last lap max --</em>）。</p>
+<p>ボックスはレイアウトモードで移動・サイズ変更できます。ショートカット一覧の <em>FFB strength</em> 行でオフにします。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="FFB 強度ボックス">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="103" y="16" width="194" height="56" rx="8" fill="#1e2126"/>
+    <text x="200" y="38" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FFB  85%   lap max 100%</text>
+    <text x="200" y="58" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap max 100%  clip 2.3%</text>
+    <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">前周の 2.3% がフルフォース</text>
+  </svg>
+  <figcaption>FFB 強度: 前周は 2.3% の時間クリッピングしていました。</figcaption>
+</figure>
+<h3>FFB スペクトル</h3>
+<div class="feature">
+  <div>
+    <p>rFactor 2 がホイールに送るフォースフィードバックにどの周波数が含まれているかを、1 Hz から
+    200 Hz（ゲームの FFB レート 400 Hz の半分で、その信号が運べる上限）までリアルタイムで表示します。周波数軸は対数スケールで、
+    Moza Pit House の FFB イコライザーと同じ位置（5、10、15、25、30、40、50、60、80、100 Hz、さらに
+    150 と 200）に目盛りが付いているので、そのまま EQ と見比べられます。</p>
+    <p>線は対数バンドで描かれ、既定では 1 ディケードあたり 5 バンド（約 1、1.6、2.5、4、6.3、10、16、25、40、63、100、
+    160、200 Hz）です。各点はそのバンド内すべてのエネルギーの合計なので、より多くの周波数を含む高域のバンドは
+    低域より少し高めに表示されます。<code>[FfbGraph] BandsPerDecade=10</code> でより細かい
+    1/3 オクターブバンドになり、<code>0</code> で 1 Hz ごとに 1 点を描きます。ライブの線は直近約 1 秒の走行をカバーし、
+    最大毎秒 60 回更新されます。<code>Realtime=0</code> にすると代わりに
+    <code>WindowSeconds</code> の平均になります。</p>
+    <ul>
+      <li><strong>1&ndash;5 Hz:</strong> コーナーでステアリングの重さが増したり抜けたりする動き（定常的な
+      荷重そのものは FFB 強度ボックスに表示されます）。</li>
+      <li><strong>5&ndash;25 Hz:</strong> 縁石、バンプ、車体の動き。</li>
+      <li><strong>25 Hz 以上:</strong> 路面のテクスチャー、振動、ざらつき。</li>
+    </ul>
+    <p>縦軸は最大フォースに対する % の対数スケールなので、大きなステアリングの力の横でも細かなディテールが
+    見えます。</p>
+    <p><strong>Clipping %</strong>（クリッピング %、右上）は、直近 10 秒のうち力が 100% だった割合です。クリッピング中は
+    力の変化が切り捨てられるので、100% 未満に戻るまで何も感じません。縁石での短いクリップは
+    問題ありません。高速コーナーで継続的にクリッピングしている場合は、その車の FFB 設定が高すぎます。</p>
+    <p><span style="color:#ff4a3d"><strong>赤い線</strong></span>は最後にクリッピングした瞬間のスペクトルで、
+    2 秒かけてフェードアウトします。何が限界を超えさせたかを示します。赤が低域で最も高ければコーナーの荷重そのもの、
+    中域で高ければ縁石やバンプが原因です。</p>
+    <p>ライブの線の下の<strong>点線</strong>は、直前の完了した周の平均スペクトルです（完了した周がまだなければ、
+    その周のここまでの平均）。この車とコースでの通常の状態がわかります
+    （<code>ShowLapAverage</code>）。ゲームの FFB 信号が 400 Hz より遅い場合、そのレートの半分より上のグラフ部分は
+    グレーになり、<em>not in signal above 180 Hz</em>（180 Hz 以上は信号に含まれない）のように示されます。ゲームから力が来ていない場合は <em>no FFB signal</em>（FFB 信号なし）と表示されます。</p>
+    <p>タイトルには信号自体のレート（通常 400 Hz）が表示されます。例: <em>FFB spectrum  (live 1 s)  dotted: last
+    lap  signal 400 Hz</em>（FFB スペクトル（ライブ 1 秒）点線: 前周 信号 400 Hz）。<code>Realtime=0</code> では <em>(live 1 s)</em> の代わりに <em>(average)</em>（平均）。このグラフはゲームが送るものを読み取っています。ホイール
+    ベース自身のフィルターや EQ はその後に作用します。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 220" role="img" aria-label="FFB スペクトルの図">
+      <rect width="400" height="220" fill="#3b4048"/>
+      <rect x="10" y="10" width="380" height="200" rx="8" fill="#212224"/>
+      <text x="22" y="30" fill="#bdbdbd" font-size="11" font-family="Segoe UI, sans-serif">FFB spectrum  (live, signal 400 Hz)</text>
+      <text x="378" y="30" fill="#ff5a4a" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Clipping 0.8%</text>
+      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097">
+        <line x1="44" y1="58" x2="378" y2="58" stroke="#4d4d4d"/><text x="40" y="61" text-anchor="end">100%</text>
+        <line x1="44" y1="108" x2="378" y2="108" stroke="#4d4d4d"/><text x="40" y="111" text-anchor="end">10%</text>
+        <line x1="44" y1="158" x2="378" y2="158" stroke="#4d4d4d"/><text x="40" y="161" text-anchor="end">1%</text>
+        <line x1="44" y1="178" x2="378" y2="178" stroke="#737373"/>
+      </g>
+      <g stroke="#111" stroke-width="2">
+        <line x1="44" y1="42" x2="44" y2="178"/><line x1="77.4" y1="42" x2="77.4" y2="178"/><line x1="110.8" y1="42" x2="110.8" y2="178"/>
+        <line x1="144.2" y1="42" x2="144.2" y2="178"/><line x1="177.6" y1="42" x2="177.6" y2="178"/><line x1="211" y1="42" x2="211" y2="178"/>
+        <line x1="244.4" y1="42" x2="244.4" y2="178"/><line x1="277.8" y1="42" x2="277.8" y2="178"/><line x1="311.2" y1="42" x2="311.2" y2="178"/>
+        <line x1="344.6" y1="42" x2="344.6" y2="178"/><line x1="378" y1="42" x2="378" y2="178"/>
+      </g>
+      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097" text-anchor="middle">
+        <text x="44" y="194">0Hz</text><text x="77.4" y="194">5</text><text x="110.8" y="194">10</text><text x="144.2" y="194">15</text>
+        <text x="177.6" y="194">25</text><text x="211" y="194">30</text><text x="244.4" y="194">40</text><text x="277.8" y="194">50</text>
+        <text x="311.2" y="194">60</text><text x="344.6" y="194">80</text><text x="378" y="194">100Hz</text>
+      </g>
+      <polyline fill="none" stroke="#ff2a1f" stroke-width="2.5" opacity="0.7"
+        points="47,50 54,56 61,64 67,70 74,74 81,80 87,86 94,90 101,92 107,95 114,97 121,96 127,99 134,103 141,108 147,110 154,113 161,115 167,119 174,123 181,128 187,131 194,133 201,136 207,138 214,140 221,141 227,143 234,145 241,147 247,148 254,150 261,151 267,153 274,154 281,155 287,157 294,158 301,159 307,160 314,161 321,162 327,163 334,165 341,166 347,166 354,167 361,168 367,169 374,170"/>
+      <polyline fill="none" stroke="#f26b26" stroke-width="3"
+        points="47,62 54,70 61,78 67,84 74,90 81,96 87,101 94,104 101,108 107,111 114,114 121,113 127,117 134,121 141,125 147,127 154,130 161,133 167,136 174,139 181,142 187,144 194,146 201,148 207,150 214,152 221,153 227,155 234,156 241,158 247,159 254,160 261,161 267,163 274,164 281,165 287,166 294,167 301,168 307,169 314,170 321,170 327,171 334,172 341,173 347,173 354,174 361,174 367,175 374,175"/>
+    </svg>
+    <figcaption>オレンジ: ライブのスペクトル。赤: 最後にクリッピングした瞬間（フェードアウト中）。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="conditions">路面状況と天候</h2>
+<p>天候が変わるレース向けのボックスです。上部でタイヤの判断を示します:</p>
+<ul>
+  <li><span class="swatch" style="background:#59e666"></span><strong>SLICKS</strong>（スリック）: レーシングラインが十分に乾いています。</li>
+  <li><span class="swatch" style="background:#ffbf26"></span><strong>SLICKS - near crossover</strong>（スリック — 切替点付近）、または
+    濡れてきている場合は <strong>wets soon</strong>（まもなくウェット）: ウェットの方が速くなる切替点に近い状態です。</li>
+  <li><span class="swatch" style="background:#4d99ff"></span><strong>WETS</strong>（ウェット）: レーシングラインがウェットタイヤに十分なほど
+    濡れています。</li>
+</ul>
+<p>切替点は <code>[Conditions] WetsAtWetness</code> で設定します（既定はレーシングラインの平均濡れ具合 20%）。
+判断の下には、レーシングラインの濡れ具合（平均、最も乾いた部分と最も濡れた部分）、雨の強さ、
+路面温度と気温が、それぞれの傾向（濡れてきているか乾いてきているか、強まっているか
+弱まっているか、直近 10 分で路面温度がどれだけ変化したか）とともに表示されます。</p>
+<h3>天気予報</h3>
+<ul>
+  <li><strong>GAME forecast</strong>（ゲーム予報）: このセッションに対する rFactor 2 自身の予報（セッション中の 5 時点での降水確率、気温、空模様）で、
+    PC 上のゲーム自体から読み取ります。</li>
+  <li><strong>REAL forecast</strong>（実際の予報）: 実在のサーキットに対する現実世界の 1 時間ごとの予報（降水確率、降水量、気温）で、
+    無料の <a href="https://open-meteo.com/">Open-Meteo</a> サービスから取得します。HUD が読み取るのと同じデータを見るには
+    （Spa の例。自分のサーキットの座標に置き換えてください）:
+    <a href="https://api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;hourly=precipitation_probability,precipitation,temperature_2m&amp;forecast_hours=12&amp;timezone=GMT&amp;timeformat=unixtime">api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;…</a>。
+    プラグインでインターネットを使うのはこの部分だけで、
+    送信するのはサーキットの地図座標だけです。有名なサーキットは組み込まれています。それ以外のコースは、
+    <code>[Conditions]</code> の下に <code>CoordsLat_&lt;track name&gt;=</code> と <code>CoordsLon_&lt;track name&gt;=</code> を
+    追加してください。<strong>既定でオフ</strong>です。ショートカット一覧の <strong>Real weather forecast</strong> 行か <code>[Conditions] RealWeather=1</code> でオンにします。</li>
+</ul>
+<p>各行の読み方:</p>
+<ul>
+  <li><em>Wet 12%  (5-20)  drying</em>（濡れ 12%（5-20）乾燥中）: レーシングラインの平均濡れ具合、最も乾いた部分と最も濡れた部分、
+    傾向（<em>wetter</em>（濡れてきている）、<em>drying</em>（乾いてきている）、<em>steady</em>（安定））。</li>
+  <li><em>Rain 30%  heavier</em>（雨 30% 強まる）: 雨の強さと傾向（<em>heavier</em>（強まる）、<em>easing</em>（弱まる）、
+    <em>steady</em>）。</li>
+  <li><em>Track 28C (+1.2/10m)  Air 20C</em>（路面 28C（+1.2/10 分）気温 20C）: 路面温度と直近 10 分の変化、
+    気温。</li>
+  <li>ゲーム予報の行: <em>+25m  rain 40%  22C  light cloud</em>（<em>now</em>（現在）、何分後、または <em>+1.5h</em> のように
+    時間）。空模様は clear（晴れ）、light cloud（薄曇り）、part cloudy（一部曇り）、mostly cloudy（ほぼ曇り）、overcast（曇天）、drizzle（霧雨）、light rain（小雨）、
+    rain（雨）、heavy rain（大雨）、storm（嵐）のいずれかです。</li>
+  <li>実際の予報の行（最大 3 行）: <em>+2h  rain 40%  0.3mm  18C</em>。REAL forecast の部分はオンにしたときだけ表示されます。</li>
+  <li>予報の行は降水確率 20% 以上で水色、50% 以上で青になります。</li>
+</ul>
+<p>予報を表示できないときは、グレーの行に理由が表示されます。ゲーム予報: <em>waiting</em>（待機中）、<em>game web API not
+reachable</em>（ゲームの Web API に接続できない。ポート 5397 の rFactor 2 の Web インターフェースがオフ）、<em>no forecast from game</em>（ゲームからの予報なし）、<em>session has no
+end time</em>（セッションに終了時刻がない）、<em>no points left</em>（セッションが最後の予報時点を過ぎた）、<em>not in force (real
+weather?)</em>（適用されていない（実天候？）。気温が一致しない場合。たとえば実天候を使うサーバー）。実際の予報:
+<em>waiting</em>、<em>track not in list (see INI)</em>（コースが一覧にない、INI を参照）、<em>no internet / service down</em>（インターネットなし／サービス停止）、<em>forecast not
+understood</em>（予報を解釈できない）、<em>forecast out of date</em>（予報が古い）。</p>
+<p>ボックスはレイアウトモードで移動・サイズ変更でき、ショートカット一覧の <strong>Track conditions</strong> 行
+でオフにできます。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 230" role="img" aria-label="路面状況ボックスの図">
+    <rect width="400" height="230" fill="#3b4048"/>
+    <rect x="60" y="10" width="280" height="210" rx="8" fill="#1e2126"/>
+    <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+      <text x="200" y="38" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
+      <text x="200" y="62" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="79" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
+      <text x="200" y="96" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
+      <text x="200" y="120" fill="#ffd966" font-size="11">GAME forecast</text>
+      <text x="200" y="136" fill="#d9d9d9" font-size="11">now  rain 10%  18C  overcast</text>
+      <text x="200" y="151" fill="#99ccff" font-size="11">+25m  rain 40%  17C  light rain</text>
+      <text x="200" y="166" fill="#5999ff" font-size="11">+50m  rain 70%  16C  rain</text>
+      <text x="200" y="188" fill="#ffd966" font-size="11">REAL forecast</text>
+      <text x="200" y="205" fill="#d9d9d9" font-size="11">+1h  rain 15%  0.0mm  16C</text>
+    </g>
+  </svg>
+  <figcaption>路面状況: 上部の判断、ライブの計測値、ゲームの予報と実際の予報（実際の予報はオンにしたときのみ表示）。</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="map">トラックマップ</h2>
+<div class="feature">
+  <div>
+    <p>サーキットを真上から見たマップで、全車の点とそれぞれのラベルが表示され、自車は強調表示されます。マップは
+    新しいコースでの最初のクリーンラップから記録・保存されるので、次回からはすぐに表示されます。
+    TinyPedal がインストールされていてそのコースをすでに記録していれば、代わりにそのマップを使います
+    （<code>[TrackMap] TinyPedalMapDir</code>）。ボックスはコースの形に合わせられ、ボックス右上の角のすぐ上にある
+    小さな円盤上の <strong>N</strong> 矢印が北を示します（ボックスの外なので、コースと重なりません）。</p>
+    <p>各車の点には固有の色があり、その下に短い名前コードが付きます（重なるコードは省略され、
+    順位が上の車がラベルを保持します）。自車は専用色の大きな点です
+    （<code>PlayerOwnColor</code>）。ピットレーンの車は暗く表示されラベルなし、リタイア車とガレージ内の車は
+    表示されません。<code>ShowLabels=0</code> でコードを非表示にします。</p>
+    <p>ボックス内のメッセージ: コースの最初のマップを記録中は <em>Recording map</em>（マップ記録中） / <em>drive one clean lap</em>（クリーンラップを 1 周走行してください）、
+    マップがなく記録がオフのときは <em>No map for &lt;track&gt;</em>（&lt;track&gt; のマップなし）（または <em>No track map</em>（トラックマップなし））、
+    新しいマップを要求した後は <em>Re-recording map: drive a clean lap</em>（マップ再記録中: クリーンラップを走行）。</p>
+    <h3>ミニセクターによる色分け</h3>
+    <p>1 周を等しいミニセクターに分割し（既定 80、ショートカット一覧のスライダーで設定）、それぞれを
+    基準と比べて色分けできます:</p>
+    <ul>
+      <li>速かった所は<span class="swatch" style="background:#26d940"></span>緑、
+      遅かった所は<span class="swatch" style="background:#e53935"></span>赤。</li>
+      <li>このセッションで自分のクラスの誰かがそのミニセクターで記録した最速タイムに並んだか上回った所は
+      <span class="swatch" style="background:#9e38f2"></span>紫。</li>
+    </ul>
+    <p>基準は <strong>オフ</strong>、<strong>自己ベスト</strong>、<strong>セッションベスト</strong>、
+    <strong>自分のクラスの誰かによるセッション最速ラップ</strong>のいずれかです。ショートカット一覧の行をクリックするか、
+    <strong>Track map colour</strong>（トラックマップの配色）ノブ設定、または <code>[TrackMap]</code> で
+    <code>DeltaPrevButton</code>/<code>DeltaNextButton</code> として設定したホイールボタン（既定なし）で変更します。ボックス上の小さな見出しに
+    使用中の基準が表示されます: <em>vs my PB</em>（自己ベスト比）、<em>vs my SB</em>（セッションベスト比）、<em>vs session fastest</em>（セッション最速比）（狭い場合は
+    <em>vs PB</em>、<em>vs SB</em>、<em>vs fastest</em> に短縮）。比較できる周ができるまでは
+    <em>(no lap yet)</em>（まだ周回なし）が付きます。</p>
+    <h3>回転、反転、再記録</h3>
+    <p>各サーキットのマップは任意の角度に回転、反転、または破棄して次のクリーンラップで再記録することが
+    ショートカット一覧、またはレイアウトモードでマップの下にある操作から行えます。設定はそのサーキットごとに保持されます。
+    レイアウトモードでマップの下にある操作は、スライダー <em>Map rotation  90 deg</em>（マップ回転 90 度）（-180 〜 +180）、
+    <em>Mirror</em>（反転）ボタン、<em>saved for &lt;track&gt;</em>（&lt;track&gt; 用に保存）という行です。</p>
+    <p>保存済みまたは TinyPedal のマップが、ゲームが報告するコース長より 2% 以上長いか短い場合（たとえばコースの
+    アップデート後）、車の点とミニセクターはそれに合わせて伸縮され、次のクリーンラップから新しいマップが記録されます
+    （<code>RecordMissing</code> がオンの場合）。新しいマップは承認され次第置き換わります。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="トラックマップの図">
+      <rect width="400" height="240" fill="#3b4048"/>
+      <rect x="60" y="15" width="280" height="210" rx="12" fill="#0a0a0a" opacity="0.6"/>
+      <path d="M110 170 C 95 120, 120 60, 175 55 S 270 50, 290 85 S 300 150, 260 175 S 150 205, 110 170 Z"
+            fill="none" stroke="#1c1d20" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M110 170 C 95 120, 120 60, 175 55" fill="none" stroke="#26d940" stroke-width="6"/>
+      <path d="M175 55 S 230 50, 255 62" fill="none" stroke="#9e38f2" stroke-width="6"/>
+      <path d="M255 62 S 300 110, 285 140" fill="none" stroke="#e53935" stroke-width="6"/>
+      <path d="M285 140 S 220 195, 150 190" fill="none" stroke="#26d940" stroke-width="6"/>
+      <circle cx="150" cy="190" r="7" fill="#ffd54f" stroke="#111" stroke-width="2"/>
+      <circle cx="270" cy="160" r="6" fill="#e6e6e6" stroke="#111" stroke-width="2"/>
+      <circle cx="113" cy="118" r="6" fill="#e6e6e6" stroke="#111" stroke-width="2"/>
+      <text x="160" y="214" fill="#ffd54f" font-size="12" font-family="Segoe UI, sans-serif">You</text>
+      <text x="278" y="176" fill="#e6e6e6" font-size="12" font-family="Segoe UI, sans-serif">NOV</text>
+      <text x="74" y="110" fill="#e6e6e6" font-size="12" font-family="Segoe UI, sans-serif">SMI</text>
+      <polygon points="320,30 326,46 320,42 314,46" fill="#e6e6e6"/>
+      <text x="320" y="60" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">N</text>
+      <text x="75" y="36" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">vs session fastest</text>
+    </svg>
+    <figcaption>セッション最速ラップと比べた色分け: 紫は、そこで誰よりも速く走れた所です。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="cues">サウンドとキュー</h2>
+<table>
+  <tr><th style="width:28%">キュー</th><th>機能</th></tr>
+  <tr><td>DRS</td><td>DRS が使用可能になると 2 回のビープが鳴り、"OPEN DRS" または "DRS ENGAGED" のサイン（独立した
+    パネルで、既定ではデルタバーの下）が表示されます。</td></tr>
+</table>
+<p>DRS のビープは DRS が許可された瞬間に 1 回だけ鳴り、許可されたままの間は再び鳴りません。音の高さ、長さ、
+2 回のビープの間隔は <code>[DrsCue] BeepFrequencyHz</code>、<code>BeepDurationMs</code>、
+<code>GapMs</code> です。<code>[DrsCue] Enabled=0</code> で消音します。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 150" role="img" aria-label="DRS サインと Brake React ボックス">
+    <rect width="400" height="150" fill="#3b4048"/>
+    <rect x="130" y="14" width="140" height="34" rx="6" fill="#1e2126" stroke="#3ccf4e"/>
+    <text x="200" y="37" fill="#3ccf4e" font-size="16" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">OPEN DRS</text>
+    <text x="200" y="66" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">DRS 許可: 2 回ビープ + サイン（開くと "DRS ENGAGED"）</text>
+    <rect x="30" y="88" width="340" height="28" rx="6" fill="#1e2126"/>
+    <text x="200" y="107" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Brake React 250ms avg | 230ms last | cue 300ms early</text>
+    <text x="200" y="136" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">ブレーキングポイントのビープ（既定オフ）: それへの反応時間</text>
+  </svg>
+  <figcaption>DRS サインと、ブレーキングポイントのビープの Brake React（ブレーキ反応）ボックス。</figcaption>
+</figure>
+<div class="note">rFactor 2 を起動する前にオーディオデバイスをオンにしておいてください。サウンドデバイスがない状態で起動すると、
+車の読み込み中にゲーム自体がクラッシュすることがあります。</div>
+
+<h3 id="brakebeep">ブレーキングポイントのビープ</h3>
+<p>セッションのベストラップでブレーキングを開始した各地点の直前でビープが鳴り、ブレーキングポイントの位置を
+思い出させてくれます。<strong>既定でオフ</strong>です: ショートカット一覧の <strong>Brake cue + beep</strong>
+行をオンにします（または <code>[Shortcuts]</code> で <code>ShowBrakeCue=1</code> を設定）。</p>
+<ul>
+  <li>まず完全で有効な 1 周が必要です。より速い周を記録すると、そのブレーキングポイントが古いものに置き換わります。</li>
+  <li>ビープはブレーキングポイントの 0.3 秒前に鳴るので（<code>[BrakeCue] LeadTimeSeconds</code>）、通常の
+    反応でほぼ正しい位置で足がペダルに届きます。</li>
+  <li>大きなブレーキングだけでビープが鳴ります。ショートカット一覧の <strong>Brake beep</strong> スライダーで、ベストラップでの
+    ブレーキングがどれだけ速度を落とせばビープを鳴らすかを、全ブレーキングポイントから 150 km/h まで設定します。既定は 50 km/h です。</li>
+  <li>画面下部近くの小さな <strong>Brake React</strong> ボックスに、各ビープの後ブレーキに触れるまでの時間と、
+    ビープがどれだけ早く鳴るかが表示されます: <em>Brake React 250ms avg | 230ms last | cue 300ms
+    early</em>（ブレーキ反応 平均 250ms | 直近 230ms | キューは 300ms 前）。最初の反応を計測した後に表示され、他のパネルと同様にレイアウトモードで移動・サイズ変更でき、
+    <code>[BrakeCue] ShowReactionStats=0</code> で非表示にできます。</li>
+  <li><code>AdaptiveLeadTimeEnabled=1</code>（既定はオフ）にすると、ビープのタイミングが固定の 0.3 秒ではなく自分の平均
+    反応時間に従い、ブレーキングポイントで足がペダルに届くようになります。既定でオフなのは、
+    意図的にベストラップより遅くブレーキングすると反応が遅いように見え、ビープがどんどん早くなってしまうからです。</li>
+  <li>ブレーキングポイントは、ブレーキが 20% を超えた所で記録されます（<code>BrakeThreshold</code>）。15 m より近い
+    ポイントは 1 つとして扱われます（<code>MinPointSpacingMeters</code>）。ピットレーンではビープは鳴りません。</li>
+  <li>ビープの音の高さと長さは <code>[BrakeCue]</code> の <code>BeepFrequencyHz</code> と <code>BeepDurationMs</code>
+    です。</li>
+</ul>
+<div class="note">ビープは理想のラップではなく、あなた自身のベストラップに従います。目標ではなく目安として使ってください:
+もっと遅くブレーキングできると感じたらそうしてください。次のベストラップでビープの位置も一緒に移動します。</div>
+
+<!-- ============================================================ -->
+<h2 id="cover">カバーボックス</h2>
+<div class="feature">
+  <div>
+    <p>どこにでも配置できるシンプルな角丸ボックスで、オーバーレイと競合する車自身のダッシュボードや車載ディスプレイの
+    一部を隠すためのものです。最大 4 つまで、それぞれレイアウトモードで移動・サイズ変更（幅と高さを個別に、どの角からでも）できます。</p>
+    <p>すべてのボックスは黒から白までの 1 つの色合いと 1 つの不透明度を共有し、どちらもショートカット一覧の
+    <em>Cover boxes</em> 行のすぐ下にあるスライダーで、数（"Cover boxes: 2 (click for one more)"。
+    4 つのときは "click for just one"（クリックで 1 つに））とともに設定するか、<strong>Cover box opacity</strong>（カバーボックス不透明度）と <strong>Cover box
+    shade</strong>（カバーボックス色合い）ノブ設定で設定します。数、色合い、不透明度、位置は車ごとに保存されます。他のすべてのパネルの下に描かれます。既定でオフです: ショートカット一覧で <em>Cover boxes</em> を
+    オンにし、レイアウトモードで配置してください。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 160" role="img" aria-label="カバーボックスの図">
+      <rect width="400" height="160" fill="#3b4048"/>
+      <rect x="40" y="30" width="320" height="100" rx="10" fill="#22252a"/>
+      <text x="90" y="88" fill="#ff5a3d" font-size="30" font-weight="700" font-family="Consolas, monospace">6.8k</text>
+      <rect x="200" y="45" width="140" height="70" rx="12" fill="#0a0a0a"/>
+      <text x="270" y="140" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">ダッシュ表示の上のカバーボックス</text>
+    </svg>
+    <figcaption>車自身のディスプレイの一部を隠すカバーボックス 1 つ。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="perf">フレームタイム統計、ベンチマーク、時計</h2>
+<p>FPS とフレームタイムを表示する固定サイズのボックスです。INI の <code>[FrameLatency]</code> セクションで
+さらに統計をオンにできます: フレームごとの CPU と GPU 時間、1% Low 付きの FPS 範囲、ゲームの RAM、VRAM、GPU 消費電力（AMD
+カード）。このボックスは車外（ガレージ、モニター、最初のセッション後のメニュー）でも表示されたままで、
+プラグインが動作している目印になります。小さな時計も表示
+できます。</p>
+<p>ボックスは縦棒で区切られた 1 行の統計で、既定では画面上部中央にあります（<code>AlignTop=1</code>。
+<code>AlignBottomRightCorner=1</code> で右下の角に配置）。毎秒 2 回更新されます
+（<code>[Performance] UpdateHz</code>）。表示できるすべての統計と、その <code>[FrameLatency]</code> キー:</p>
+<table>
+  <tr><th style="width:34%">画面上の表示</th><th>内容</th></tr>
+  <tr><td><em>FPS 142</em>（<code>ShowFps</code>、オン）</td><td>毎秒のフレーム数。</td></tr>
+  <tr><td><em>Frame 7.0 ms</em>（<code>ShowFrameTime</code>、オン）</td><td>1 フレームあたりの時間。</td></tr>
+  <tr><td><em>Input Lag (est) 21 ms</em>（入力遅延（推定））（<code>ShowInputLagEstimate</code>、新しい INI ではオン）</td><td>入力から映像までの時間の大まかな推定（物理ステップの半分、CPU 時間、フレームの半分、ディスプレイ遅延の合計）。ホイール自体の USB 遅延は含みません。下記のディスプレイ遅延が必要なので、排他的フルスクリーンでのみ表示されます。</td></tr>
+  <tr><td><em>Display Latency 12.3 ms</em>（ディスプレイ遅延）（<code>ShowDisplayLatency</code>）</td><td>ゲームがフレームを渡してから表示されるまでの時間で、Windows が報告する値です。排他的フルスクリーンのみで、それ以外では <em>Display Latency (needs fullscreen)</em>（要フルスクリーン）。100 ms を超えると <em>&gt;100 ms</em> と表示されます。</td></tr>
+  <tr><td><em>FPS 120-160 (1%low 110)</em>（<code>ShowFpsRange</code>）</td><td>FPS の最低値と最高値、および 1% Low。</td></tr>
+  <tr><td><em>CPU 5.1 ms</em> / <em>GPU 6.2 ms</em>（<code>ShowCpuFrameTime</code>、<code>ShowGpuFrameTime</code>）</td><td>フレームごとの CPU と GPU の時間。GPU の値はグラフィックカード上の rFactor 2 自身の処理だけを数えます。</td></tr>
+  <tr><td><em>HUD RAM 3.2 MB</em>（<code>ShowPluginRam</code>）</td><td>オーバーレイ自体が使うメモリ。</td></tr>
+  <tr><td><em>rF2 RAM 9100 MB</em>（<code>ShowProcessRam</code>）</td><td>rFactor 2 が使うメモリ。</td></tr>
+  <tr><td><em>RAM ...</em> / <em>VRAM ...</em>（<code>ShowPcRam</code>、<code>ShowVram</code>）</td><td>下記参照。</td></tr>
+  <tr><td><em>GPU 245 W</em>（<code>ShowGpuPower</code>）</td><td>グラフィックカードの消費電力。AMD カードのみ。</td></tr>
+  <tr><td><em>Replay disk 1.24 GB, High fidelity</em>（<code>ShowReplay</code>）</td><td>下記参照。</td></tr>
+</table>
+<p>「オン」と記載したもの以外はすべて既定でオフです。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="フレームタイム統計の行と時計">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="16" y="14" width="300" height="26" rx="5" fill="#1e2126"/>
+    <text x="166" y="32" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">FPS 142 | Frame 7.0 ms | Input Lag (est) 21 ms</text>
+    <rect x="326" y="14" width="58" height="26" rx="5" fill="#1e2126"/>
+    <text x="355" y="32" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">21:47</text>
+    <rect x="16" y="56" width="368" height="26" rx="5" fill="#1e2126"/>
+    <text x="22" y="74" fill="#e6e6e6" font-size="10" font-family="Segoe UI, sans-serif">VRAM 9.8 used, rF2 8.1, 6.2 free GB |</text>
+    <text x="214" y="74" fill="#ffb326" font-size="10" font-family="Segoe UI, sans-serif">Replay disk 1.62 GB, High fidelity</text>
+    <text x="200" y="100" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">上: 既定の統計と時計、下: 追加の統計（リプレイは 1.5 GB からアンバー）</text>
+  </svg>
+  <figcaption>フレームタイム統計の行、時計、2 つの追加統計。</figcaption>
+</figure>
+<p>RAM の統計（<code>ShowPcRam</code>）は <em>RAM 18.2 used, rF2 9.1, 13.8 free GB</em> のように表示されます: PC 全体の
+使用中メモリ、そのうち rFactor 2 が使う分、空き容量です。VRAM の統計（<code>ShowVram</code>）は <em>VRAM 9.8 used,
+rF2 8.1, 6.2 free GB</em> のように表示されます: グラフィックカードのメモリのうち全体で使用中の量（RTSS や Afterburner が
+表示するのと同じ値）、そのうち rFactor 2 が使う分、カード上の空き容量です。</p>
+<p><strong>リプレイ記録</strong>（<code>ShowReplay=1</code>、既定はオフ）は、rFactor 2 がリプレイをどのように記録しているかを
+追加します: <em>Replay off</em>（リプレイ オフ）、<em>Replay RAM</em>（リプレイ RAM）、または記録中のサイズ付きの <em>Replay disk 1.24 GB</em>（リプレイ ディスク）、
+続いてリプレイの忠実度設定、例: <strong>High fidelity</strong>（Low、Medium、High、Max）。サイズは 1.5 GB からアンバー、1.9 GB から赤になります: 2 GB に達した記録が
+停止して保存されなかった例が確認されているためです。RAM に保持されるリプレイは単独では測定できず、rF2 RAM に
+含まれます。プラグインはこれらを rFactor 2 自身のリプレイ設定（プレイヤープロファイルの Record Replays、Record To Memory、Replay
+Base Fidelity）から読み取ります。変更はここではなくゲーム内で行ってください。1 GB 未満ではサイズは MB 単位で、
+記録ファイルが現れるまでは <em>Replay disk, High fidelity</em> と表示されます。</p>
+<p><strong>時計</strong>（ショートカット一覧の <em>Clock</em>）は PC の現在時刻を表示し、既定では右上付近にあります。
+<code>[Clock] ShowSeconds=1</code> で秒を追加します。</p>
+<p><strong>DLL cost (by module)</strong>（DLL コスト、モジュール別）は既定でオフで、プラグイン自体が毎フレームにかかる時間を
+パネル別に、モジュールごとに区切った 1 本のバーで表示します。最大のものが左で、各部分に名前と割合のラベルが付きます。
+ヘッダーは <em>DLL 0.412 ms/frame (render, 99.9% 1.20)   0.85% of a core   10 s</em> のように表示されます: ゲームのレンダースレッドでの
+1 フレームあたり平均時間、最も遅い 0.1% のフレーム、プラグイン全体の CPU 使用率を 1 コアに対する割合で、
+直近 10 秒について示します（最初は <em>DLL cost: measuring...</em>（計測中））。HUD のコストを確認したいときや、遅い PC でどのパネルをオフにすべきかを
+調べたいときに、ショートカット一覧でオンにしてください。レイアウトモードで移動・サイズ変更できます。</p>
+<h3>ベンチマークボックス</h3>
+<p>既定でオフです。ショートカット一覧（Screen グループ）または <code>[Benchmark] Enabled=1</code> でオンにします。上のグラフはスタート／フィニッシュラインからの周回中の FPS を示し、下辺が時間、上辺が周回距離です: <span style="color:#ddd">白</span>はフレームが実際に画面に届くレート、青は CPU フレームタイム、赤は GPU フレームタイムで、どちらも FPS として表示されます。グラフ左下の表に、それぞれの周回平均と 1% Low、0.1% Low（最も遅い 1% と 0.1% のフレームが落ち込む FPS）が表示されます。現在の周の各フレームが点で表され（ラインでリセット）、縁取りされた線はこのセッションで完了した全周回の、周回各地点での平均です（ラインで更新）。今周がその地点でいつものフレームレートより上か下かがわかります。スケールは 0 から始まりますが、最も遅いフレームより下の空白部分は細い帯に圧縮され、切れ目の印が付きます。下のグラフは現在の周のフレームタイムのヒストグラムで、ラインでリセットされ、以前の周が背後に薄く表示されます: 0.01&nbsp;ms 刻み（画面が許す限り細かく表示）、高さ = その値の周回内フレーム数（目盛りなし。重要なのは形です）、ほぼすべてのフレームがある範囲にズーム（最大 20&nbsp;ms）、60、90、120、140、144、160、240&nbsp;FPS に点線。今周のフレームは点で、縁取りされた線は完了した周回の平均分布です。帯は周回中の最も遅い 1% と 0.1% のフレームがある範囲を示し、それぞれの境界に破線があり、表の Low 値と一致します。ビンは 0.1&nbsp;ms から始まり、周回が進むにつれて細かくなります。ヒストグラムをクリックすると FPS 表示（0.1&nbsp;FPS 刻み）に切り替わり、もう一度で戻ります。各フレームは 1 秒以内に消える点として表示され、最も速いフレームより下の空白部分も同様に圧縮されます。高く細いピークは滑らかさを意味します。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 260" role="img" aria-label="ベンチマークボックスの図">
+    <rect width="400" height="260" fill="#3b4048"/>
+    <rect x="14" y="10" width="372" height="240" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <text x="24" y="26" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">0 km      1 km      2 km      3 km   （周回距離）</text>
+    <circle cx="30" cy="144" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="40" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="49" cy="141" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="59" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="68" cy="139" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="78" cy="130" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="88" cy="128" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="97" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="107" cy="128" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="116" cy="127" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="126" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="136" cy="130" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="145" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="155" cy="133" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="164" cy="137" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="174" cy="134" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="184" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="193" cy="147" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="203" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="212" cy="150" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="222" cy="151" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="232" cy="144" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="241" cy="153" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="251" cy="151" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="260" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="270" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="280" cy="150" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="289" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="299" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="308" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="318" cy="138" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="328" cy="139" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="337" cy="131" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="347" cy="134" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="356" cy="129" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="366" cy="135" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <polyline points="30,146 40,148 49,143 59,144 68,141 78,132 88,130 97,138 107,130 116,129 126,138 136,132 145,138 155,135 164,139 174,136 184,144 193,149 203,148 212,152 222,153 232,146 241,155 251,153 260,148 270,144 280,152 289,145 299,145 308,145 318,140 328,141 337,133 347,136 356,131 366,137" fill="none" stroke="#dddddd" stroke-width="1.6"/>
+    <circle cx="30" cy="109" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="40" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="49" cy="97" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="59" cy="97" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="68" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="78" cy="100" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="88" cy="103" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="97" cy="101" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="107" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="116" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="126" cy="108" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="136" cy="113" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="145" cy="116" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="155" cy="122" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="164" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="174" cy="125" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="184" cy="124" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="193" cy="126" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="203" cy="121" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="212" cy="114" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="222" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="232" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="241" cy="116" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="251" cy="110" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="260" cy="109" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="270" cy="101" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="280" cy="107" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="289" cy="102" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="299" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="308" cy="95" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="318" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="328" cy="107" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="337" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="347" cy="108" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="356" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="366" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <polyline points="30,111 40,100 49,99 59,99 68,108 78,102 88,105 97,103 107,107 116,108 126,110 136,115 145,118 155,124 164,122 174,127 184,126 193,128 203,123 212,116 222,122 232,122 241,118 251,112 260,111 270,103 280,109 289,104 299,100 308,97 318,107 328,109 337,100 347,110 356,108 366,107" fill="none" stroke="#5aa0ff" stroke-width="1.6"/>
+    <circle cx="30" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="40" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="49" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="59" cy="70" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="68" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="78" cy="70" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="88" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="97" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="107" cy="86" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="116" cy="89" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="126" cy="86" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="136" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="145" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="155" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="164" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="174" cy="89" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="184" cy="91" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="193" cy="93" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="203" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="212" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="222" cy="85" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="232" cy="92" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="241" cy="83" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="251" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="260" cy="85" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="270" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="280" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="289" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="299" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="308" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="318" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="328" cy="78" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="337" cy="84" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="347" cy="81" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="356" cy="82" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="366" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <polyline points="30,78 40,82 49,82 59,72 68,79 78,72 88,82 97,79 107,88 116,91 126,88 136,97 145,90 155,90 164,97 174,91 184,93 193,95 203,97 212,90 222,87 232,94 241,85 251,90 260,87 270,79 280,78 289,78 299,79 308,78 318,78 328,80 337,86 347,83 356,84 366,90" fill="none" stroke="#ff5a5a" stroke-width="1.6"/>
+    <rect x="30" y="140" width="150" height="16" fill="#000" opacity="0.5"/>
+    <text x="34" y="152" fill="#cfd2d6" font-size="9" font-family="Segoe UI, sans-serif">avg 142  1% 118  0.1% 104 FPS</text>
+    <line x1="24" y1="166" x2="376" y2="166" stroke="#3a3f47"/>
+    <rect x="275" y="172" width="30" height="66" fill="#ff5a5a" opacity="0.15"/><rect x="305" y="172" width="20" height="66" fill="#ff5a5a" opacity="0.3"/>
+    <polyline points="40,238 46,238 51,238 56,238 62,238 68,238 73,238 78,238 84,238 90,238 95,238 100,237 106,237 112,236 117,234 122,231 128,226 134,220 139,212 144,203 150,193 156,183 161,175 166,170 172,168 178,170 183,175 188,183 194,193 200,203 205,212 210,220 216,226 222,231 227,234 232,236 238,237 244,237 249,238 254,238 260,237 266,237 271,236 276,236 282,235 288,235 293,235 298,236 304,236 310,237 315,237 320,238 326,238 332,238 337,238 342,238 348,238 354,238 359,238 364,238" fill="none" stroke="#dddddd" stroke-width="1.6"/>
+    <line x1="117" y1="172" x2="117" y2="238" stroke="#9aa0a6" stroke-dasharray="2 3"/>
+    <text x="120" y="182" fill="#9aa0a6" font-size="9" font-family="Segoe UI, sans-serif">144 FPS</text>
+    <text x="279" y="182" fill="#ff9a9a" font-size="9" font-family="Segoe UI, sans-serif">1%  0.1%</text>
+    <text x="200" y="250" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">フレームタイム (ms) - クリックで FPS に切替</text>
+  </svg>
+  <figcaption>上: 周回中の FPS（白 = 表示、青 = CPU、赤 = GPU。点 = 今周、線 = セッション平均）。下: フレームタイムのヒストグラム。高く細いピークは滑らかで、影付きの帯は最も遅い 1% / 0.1% のフレームです。</figcaption>
+</figure>
+<p>赤い GPU の線が実際の GPU 処理を示すのは、GPU がボトルネックのときだけです。そうでない場合（フレーム制限、垂直同期、CPU ボトルネック）、ボックスに "GPU not limiting"（GPU はボトルネックではない）と表示され（それ以外では何も表示されません）、赤い線には GPU の待機時間も含まれます。この警告は <code>GpuBusyWarnPercent</code>（既定 95）未満で表示され、<em>GPU not limiting (busy 72%) -- red includes GPU idle</em>（GPU はボトルネックではない（使用率 72%）— 赤には GPU のアイドルを含む）と表示されます。GPU 時間を報告できないグラフィックカードでは <em>GPU timestamps unavailable on this device</em>（このデバイスでは GPU タイムスタンプを利用できません）と表示されます。ヒストグラムの角の小さなラベル <em>click: FPS</em>（クリック: FPS）または <em>click: frame time</em>（クリック: フレームタイム）は、クリックで何に切り替わるかを示します。レイアウトモードでドラッグ・サイズ変更でき、位置は車ごとに保存されます。</p>
+<p>各ボックスのコストを確認するには、ショートカット一覧で <strong>Box rate + cost labels</strong>（ボックスの更新頻度 + コスト表示）にチェックを入れます。すると各ボックスの右上の角に、毎秒の再描画回数と 1 フレームあたりのコスト（ミリ秒）が表示されます。</p>
+
+<!-- ============================================================ -->
+<h2 id="settings">設定とファイル</h2>
+<p>ショートカット一覧とレイアウトモードで変更した内容は、車を降りると（ガレージやモニターに戻ると）
+自動で保存されます。走行中にプラグインが学習した内容（ベストラップ、ブレーキングポイント、燃料と
+タイヤの消費、ピット速度制限、シフトポイント、トラックマップ）はコントロールラインを通過したときに保存されます。それ以外のタイミングで
+ディスクに書き込むことはないので、保存でフレームが落ちることはありません。スティント中にゲームがクラッシュしても、失われるのはその周の学習と、
+車に乗ってから行ったレイアウトや設定の変更だけです。その他すべて（色、
+しきい値、表示する統計、ホットキー）は <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code> にあります。ゲームを終了した状態で
+編集してください。新しい値は次回起動時に反映されます。</p>
+<p>知っておくと便利なキー: <code>[FuelSave] FuelBoxMode</code> はシンプルまたはアドバンストの燃料ボックスを選びます（
+<strong>Fuel box</strong> ノブ設定でも可）。<code>[PedalTrace] SpinAxle</code>（0 = 全輪、1 = リア、2 = フロント）、
+<code>SpinDeadzone</code>、<code>SpinFullScale</code> はホイールスピンのストリップと速度ボックスの色付けを調整します。駆動輪は
+通常、車ごとに自動で判定されます。設定を保存できない場合は、1 回だけ警告が表示されます。</p>
+<figure>
+  <svg viewBox="0 0 640 200" role="img" aria-label="INI キーの命名規則と、データが保存されるタイミング">
+    <rect width="640" height="200" fill="#3b4048"/>
+    <text x="20" y="30" fill="#e8642a" font-size="14" font-family="Consolas, monospace">[Radar]</text>
+    <text x="20" y="52" fill="#cfd2d6" font-size="14" font-family="Consolas, monospace">CenterXFraction=0.50</text>
+    <text x="20" y="74" fill="#cfd2d6" font-size="14" font-family="Consolas, monospace">DangerColorR=1.00</text>
+    <text x="250" y="30" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">セクション = 1 つのパネル</text>
+    <text x="250" y="52" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...Fraction = 画面に対する割合（0 左/上、1 右/下）</text>
+    <text x="250" y="74" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...ColorR/G/B（と A）= 色、それぞれ 0.00 〜 1.00</text>
+    <text x="250" y="96" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...Pixels = ピクセル単位のサイズ、Show... / ...Enabled = 1 オン、0 オフ</text>
+    <line x1="20" y1="118" x2="620" y2="118" stroke="#5a606a"/>
+    <text x="20" y="140" fill="#cfd2d6" font-size="12" font-weight="600" font-family="Segoe UI, sans-serif">保存のタイミング</text>
+    <line x1="40" y1="170" x2="600" y2="170" stroke="#9aa0a6" stroke-width="2"/>
+    <circle cx="60" cy="170" r="6" fill="#9aa0a6"/>
+    <text x="60" y="192" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">乗車</text>
+    <circle cx="200" cy="170" r="6" fill="#3ccf4e"/>
+    <text x="200" y="192" fill="#3ccf4e" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">ライン通過: 学習データ</text>
+    <circle cx="360" cy="170" r="6" fill="#3ccf4e"/>
+    <text x="360" y="192" fill="#3ccf4e" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">ライン通過</text>
+    <circle cx="540" cy="170" r="6" fill="#e8642a"/>
+    <text x="540" y="192" fill="#e8642a" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">ガレージ: レイアウト + 設定</text>
+    <text x="280" y="160" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">周回中は何も書き込まない</text>
+  </svg>
+  <figcaption>INI の読み方と、プラグインがディスクに書き込む唯一のタイミング。</figcaption>
+</figure>
+<h3>パネル別の調整キー</h3>
+<p>各パネルの色、サイズ、位置は、上の図のように名前の付いたそれぞれの INI セクションにあります。各セクションですでに説明したもの以外で、パネルの動作を変えるキー:</p>
+<table>
+  <tr><th style="width:26%">セクション</th><th>キー</th></tr>
+  <tr><td><code>[Shortcuts]</code></td><td><code>RotaryLeftXFraction</code>/<code>RotaryLeftYFraction</code>、<code>RotaryRightXFraction</code>/<code>RotaryRightYFraction</code>、<code>RotaryListScale</code> はロータリー一覧の配置（レイアウトモードでドラッグも可）、<code>KnobBoxCenterXFraction</code>/<code>YFraction</code>/<code>KnobBoxScale</code> はノブボックス、<code>StartupHintSeconds</code> は起動時のヒント、<code>ResetConfirmSeconds</code> は "Delete personal best" の確認時間。rF2 の操作用キーボードスキャンコード: <code>AbsUpKey</code>/<code>AbsDownKey</code>、<code>TcUpKey</code>/<code>TcDownKey</code>、<code>TcCutUpKey</code>/<code>TcCutDownKey</code>、<code>TcSlipUpKey</code>/<code>TcSlipDownKey</code>、<code>BiasForwardKey</code>/<code>BiasRearwardKey</code>、<code>FrontArbUpKey</code>/<code>FrontArbDownKey</code>、<code>RearArbUpKey</code>/<code>RearArbDownKey</code>、<code>FovUpKey</code>/<code>FovDownKey</code>、<code>SeatForeKey</code>/<code>SeatAftKey</code>、<code>SeatUpKey</code>/<code>SeatDownKey</code>、<code>HeadlightsKey</code>。</td></tr>
+  <tr><td><code>[TrackAlerts]</code></td><td><code>RangeMeters</code>（停止車両をどこまで前方まで探すか）、<code>StoppedKmh</code>、<code>SlowCornerFraction</code>、<code>GroupMeters</code>、<code>DwellSeconds</code>、<code>ShowSectorYellow</code>、<code>ShowPitLimitReminder</code>。</td></tr>
+  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>、<code>ShowNorth</code>、<code>ShowSectors</code>、<code>PlayerOwnColor</code>、<code>BackgroundAlpha</code>、<code>DeltaColourMode</code>、<code>DeltaSectorCount</code>、<code>DeltaAheadStrength</code>、<code>RotationDegrees</code>、<code>Mirror</code>、<code>LateralEnabled</code>/<code>LateralFlip</code>。</td></tr>
+  <tr><td><code>[FrameLatency]</code></td><td>フレームタイムボックスに表示する統計: <code>ShowFps</code>、<code>ShowFpsRange</code>、<code>ShowFrameTime</code>、<code>ShowCpuFrameTime</code>、<code>ShowGpuFrameTime</code>、<code>ShowDisplayLatency</code>、<code>ShowInputLagEstimate</code>、<code>ShowGpuPower</code>、<code>ShowPluginRam</code>、<code>ShowProcessRam</code>、<code>ShowPcRam</code>、<code>ShowVram</code>、<code>ShowReplay</code>。配置: <code>AlignTop</code>、<code>AlignBottomRightCorner</code>。</td></tr>
+  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>、<code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>、<code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code>（車が赤くなりサイドバーが点灯する距離）、<code>UseRealCarSize</code>、<code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>、<code>FootprintBufferMeters</code>、<code>DangerFlashEnabled</code>、<code>SideBarMaxClosingSpeedMps</code>、<code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>、<code>SideBarFadeToGreenEnabled</code>、<code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>。</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code>（0 = mph）、<code>SlipFeedbackEnabled</code>、<code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>、<code>SlipFeedbackBrakeInput</code>、<code>AbsTcBoxEnabled</code>、<code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>、<code>TrueLimiterWarnFraction</code>、<code>NeutralWarnEnabled</code>、<code>FirstGearWarnEnabled</code>、<code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code>（シフトの合図をどれだけ早く出すか: 自分から学習、または固定）、<code>ShiftCueMinThrottle</code>、<code>GearLearnMinThrottle</code>、<code>ShiftLearnOutlierBand</code>、<code>BlinkPeriodSeconds</code>、<code>IdleFadeSeconds</code>、<code>ShowShiftStats</code>。</td></tr>
+  <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code>（任意の PIT ボックス）、<code>SpeedLimitKmh</code>、<code>OverLimitFarKmh</code>、<code>ShowLimitAndDelta</code>。</td></tr>
+  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>、<code>SpinDeadzone</code>/<code>SpinFullScale</code>、<code>SpinAxle</code>、<code>SlipIntensityMultiplier</code>、<code>IdleFadeSeconds</code>。</td></tr>
+  <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>、<code>AutoBarWindowEnabled</code>、<code>BarWindowMaxSeconds</code>、<code>FreezeAfterLineSeconds</code>、<code>TrendWindowSeconds</code>、<code>BarColorFadeSeconds</code>、<code>DrsScale</code>。ストリップ: <code>SegmentCount</code>、<code>UseSessionReference</code>、<code>AccelLineEnabled</code>。</td></tr>
+  <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>、<code>MinPointSpacingMeters</code>、<code>MinSpeedDropKmh</code>、<code>LeadTimeSeconds</code>、<code>AdaptiveLeadTimeEnabled</code>、<code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>、<code>ShowReactionStats</code>、<code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>。</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>、<code>FuelMarginLaps</code>（燃料の行がオレンジになる条件）。</td></tr>
+  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>、<code>ShowTyre</code>、<code>PositionChangeHoldSeconds</code>（順位変動後に行が光る時間）。</td></tr>
+  <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>。</td></tr>
+  <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code>（ボックスごとの更新頻度とコストの表示）。</td></tr>
+  <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>。</td></tr>
+  <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>: バックグラウンド計測（フレーム統計、GPU 電力、RAM）の更新頻度、既定 2。</td></tr>
+  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>、<code>GridMinorPixels</code>、<code>GridMajorPixels</code>: レイアウトモードで表示されるスナップグリッド。</td></tr>
+  <tr><td><code>[Text]</code></td><td><code>Font</code>、<code>FontWeight</code>（ショートカット一覧でも設定可）、文字背景のキー。</td></tr>
+  <tr><td><code>[CoverBox]</code></td><td><code>Count</code>、<code>Grey</code>、<code>Alpha</code>、<code>CornerRadiusPixels</code>。</td></tr>
+  <tr><td><code>[DrsCue]</code></td><td><code>GapMs</code>（DRS ビープの間隔）、<code>BeepFrequencyHz</code>、<code>BeepDurationMs</code>。</td></tr>
+</table>
+<h3>車ごとの学習データ</h3>
+<p>ベストラップ、ブレーキングポイント、燃料の数値、燃料とタイヤのプロファイル、ピット速度制限、シフトポイントは車種と
+コースごとに保存されます（異なる 2 台の GT3 車が 1 つの PB を共有することはもうありません）。車種は、rFactor 2 が PC 上の
+自身の Web インターフェース（ポート 5397）を通じて報告する車両フォルダーです。それがオフの場合は車のエントリー名を使います。ある車に
+ファイルがない最初のときは、古いクラスごとのファイルから開始し、そのファイルには手を加えません。PB を削除すると
+小さな "cleared"（消去済み）ファイルが残り、古いクラスの PB が戻ってこないようにします。ファイル名は車名とコース名から作られ、
+非ラテン文字を含む名前には衝突しないよう短いコードが付加されます。</p>
+<h3>アップデート確認</h3>
+<p>ゲームを起動するたびに、プラグインは GitHub に最新のリリースを 1 回問い合わせます。新しいものが出ていれば、
+最初にガレージにいるときに（1 回だけ、15 秒間）メッセージで知らせます。走行中には表示しません。
+メッセージにはリリースページのアドレスが含まれます。何もダウンロードやインストールはされません。新しいバージョンはご自身で入手してください。あなたに関する
+情報も送信されません。GitHub からは通常の Web サイト訪問と同じように見えます。インターネット接続がない場合は何も
+表示されません。オフにするには、オン／オフ一覧（ショートカット一覧または中央のロータリー）で <strong>Update check</strong> をオフにするか、
+INI の <code>[Updates]</code> で <code>CheckForUpdates=0</code> を設定します。</p>
+<h3>車ごとのレイアウト</h3>
+<p>どのパネルを表示し、どこに配置し、どの大きさにするかは、車種ごとに個別に記憶されます。新しい車を初めて
+運転するときは現在のレイアウトから始まり、その後はその車に乗ると、最後に使ったレイアウトが
+戻ります。燃料スティント長とタイヤ摩耗目標・時間はレイアウトと一緒に保存されるので、車ごとに独自の値を持ちます。カバーボックスの数、色合い、不透明度も同様です。</p>
+<p>車に乗ると、使用中のレイアウトを示すメッセージが 6 秒間表示されます: ゲームで最初の車では <em>Car detected: &lt;car&gt; -- its saved
+HUD layout is loaded (saved per car)</em>（車を検出: 保存された HUD レイアウトを読み込みました（車ごとに保存））、レイアウトのある別の車に乗り換えたときは <em>Car changed: ...</em>（車が変更）、
+初めての車では <em>New car detected: &lt;car&gt; -- HUD layout and settings now save for this
+car</em>（新しい車を検出: HUD レイアウトと設定をこの車用に保存します）。</p>
+<table>
+  <tr><th style="width:42%">ファイルまたはフォルダー（<code>Bin64\Plugins</code> 内）</th><th>内容</th></tr>
+  <tr><td><code>rF2SkrOverlayPublic.ini</code></td><td>すべての設定とパネル位置。</td></tr>
+  <tr><td><code>rF2SkrOverlayPublic_Layouts.ini</code></td><td>各車のレイアウト: どのパネルを表示しどこに配置するか、および燃料スティント長とタイヤ摩耗目標。</td></tr>
+  <tr><td><code>rF2SkrOverlayPublic_TrackMaps\</code></td><td>記録したトラックマップ（サーキットごとに 1 つ）。</td></tr>
+  <tr><td><code>FuelStats\</code></td><td>車とコースごとに学習した燃料消費。</td></tr>
+  <tr><td><code>PitLimits\</code></td><td>車とコースごとに学習したピットレーン速度制限。</td></tr>
+  <tr><td><code>PitLaneLimits\</code></td><td>コースごとに自分で設定したピットレーン速度制限（車を降りると保存）。</td></tr>
+  <tr><td><code>BestLaps\</code></td><td>デルタバー用の、車とコースごとの歴代ベストラップと、ブレーキングポイントのビープの地点。</td></tr>
+  <tr><td><code>ShiftTargets\</code></td><td>シフトポイントと、ギアごとに学習した合図のタイミング（車のエントリーごとに 1 ファイル）。</td></tr>
+  <tr><td><code>ShiftPoints\</code></td><td>古いクラスごとのシフトポイント。ShiftTargets ファイルがまだない車の開始時にのみ読み込みます。</td></tr>
+</table>
+<p>ログは <code>Bin64\rF2SkrOverlayPublic.log</code> です。前回実行時のログは
+<code>rF2SkrOverlayPublic.prev.log</code> として保持されます。問題を報告する際はこれらを送ってください。</p>
+<h3>文字フォント</h3>
+<p>ショートカット一覧の下部近くにある 2 つの行で、オーバーレイのすべての文字に使うフォントを変更できます。
+<strong>Text font</strong>（文字フォント）をクリックすると Auto、Consolas、DejaVu Sans Mono、Lucida Console、Courier New を順に切り替え、
+<strong>Text weight</strong>（文字の太さ）をクリックすると Light、Normal、Bold を順に切り替えます。変更はすぐに反映され、保存されます。</p>
+<p>Auto は Windows の Consolas フォントを使い、Consolas がインストールされていない場合はプラグインに内蔵の DejaVu Sans Mono を
+使います。Linux 上で Steam（Proton）経由でゲームを動かす場合がこれに当たり、Consolas、Lucida Console、
+Courier New も通常ないため、それらを選んでも DejaVu Sans Mono が表示されます。文字が細い、または読みにくい場合は、
+Normal か Bold を試してください。</p>
+<h3>任意の診断ログ</h3>
+<p>既定でオフです。ログが大幅に大きくなるので、依頼された場合にのみ INI でオンにしてください:</p>
+<ul>
+  <li><code>[RelativeTiming] LogRaceGaps=1</code> &mdash; 10 秒ごとのレースギャップ。</li>
+  <li><code>[LapDelta] ShowValidityDebug=1</code> &mdash; デルタバーの下に、rFactor 2 が現在の周を
+    カウントしているかどうかを示す小さな画面表示の行（デルタバーに基準がまったく表示されない場合に便利）。</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="changes">このバージョンでの変更点</h2>
+<h3>新機能</h3>
+<ul>
+  <li>このガイドで、プラグインが表示するすべてのパネル、行、設定、メッセージを説明するようになりました。</li>
+  <li><strong>ブレーキ温度</strong>ボックス: ホイールごとの現在値、前周の最低値と最高値を、低温から高温まで色分けして表示。<a href="#brakes">ブレーキ温度</a>を参照。</li>
+  <li>ノブの <strong>Radar range</strong>: レーダーの前後の範囲を 10、15、20、25 m で切り替え。</li>
+  <li>アドバンスト燃料表の <strong>Fuel to target</strong> 行: スティント終了まで走るのに必要なリットル数と、
+    余裕または不足量。<a href="#stint">スティント目標</a>を参照。</li>
+</ul>
+<h3>変更</h3>
+<ul>
+  <li><strong>ブレーキバイアス</strong>ボックスは <code>BB 55F/45R</code> と表示し、クリックごとに <strong>Moved fwd</strong> / <strong>Moved back</strong> を表示した後、合計変化量を表示します。</li>
+  <li>練習走行と予選でのリラティブタイム: ヘッダーは常にセッション時計（周回制限があれば残り周回）を表示。同一周回の車は rFactor 2 のタイミングギャップを使い、ギャップボックスと一致します。</li>
+  <li>燃料スティント長とタイヤ摩耗目標・時間は車ごとに記憶されます。</li>
+  <li>ガイドがポルトガル語（ポルトガルとブラジル）、スペイン語、フランス語、イタリア語、中国語、日本語、アラビア語でも利用可能になりました（上部の言語バー）。</li>
+  <li>燃料ボックス: 新しい <strong>Fuel start / now</strong> 行。ガレージに戻ると新しいスティントが始まります。</li>
+  <li>ペダルトレース: フォースフィードバックの線を廃止し、スロットルとブレーキのみ表示します。</li>
+  <li>レーダー: 他車が滑らかに動きます（より長いサンプル履歴で位置を補間）。</li>
+  <li>レイアウトモード（Ctrl+Shift+2）では、オンになっているボックスだけが表示されます。オフにしたボックスは非表示のままです。</li>
+  <li>リラティブタイム: リーダーは常に最上段に表示され（周回遅れにされるときは下にも再表示）、その行に
+    自分からのギャップが表示されます。スティント周回数の後に括弧でスティント時間が付きます。<a href="#relative">リラティブタイム</a>を参照。</li>
+  <li>ギアの左のボックスは PIT ではなく <strong>PIT LIMITER ON</strong> と表示します。</li>
+  <li>停止車両の警告は点滅せず表示されたままになります。</li>
+  <li>ショートカット一覧: カバーボックスの数、色合い、不透明度が Cover boxes 行のすぐ下に並びます。</li>
+</ul>
+<h3>修正</h3>
+<ul>
+  <li>レーダーとサイドバー: 車が近い 2 つの位置の間で飛び跳ねず、滑らかに動きます。</li>
+  <li>ロータリーノブ: 時計回りに回すと一覧を下へ移動します。</li>
+</ul>
+<p>以前のバージョン: ソースフォルダー内または GitHub の CHANGELOG.md を参照してください。</p>
+
+<h2 id="licence">ソースコードとライセンス</h2>
+<p>完全なソースコードは <code>source</code> フォルダーにあります。ビルドするには <code>build.bat</code> を実行すると、
+DLL が <code>build\</code> に出力されます。Visual Studio C++ ビルドツールが必要です。<code>build.bat</code> の 1 行目は
+既定の Visual Studio 2026 Build Tools の場所にある <code>vcvars64.bat</code> を呼び出します。Visual Studio を
+別の場所にインストールしている場合はそのパスを変更してください。Python は任意で、バージョン番号の埋め込みにのみ使います。</p>
+<p>rF2SkrOverlayPublic はフリーソフトウェアで、<strong>GNU General Public License version 3</strong> の下で公開されています。
+<a href="LICENSE.html">LICENSE.html</a> を参照してください。使用、改変、共有ができます。改変版を共有する場合は、それも
+GPL-3 の下でソースとともに公開する必要があります。<code>InternalsPlugin.hpp</code> と <code>PluginObjects.hpp</code> は Image Space
+Incorporated の rFactor 2 プラグイン SDK のヘッダーで、ソースがビルドできるよう同梱しており、ISI 独自の条件に従います。
+DLL に内蔵の DejaVu Sans Mono フォント（<code>src\fonts</code>）は独自のフリーライセンスに従います。
+<a href="FONT-LICENSE.html">FONT-LICENSE.html</a> を参照してください。</p>
+<p>このプラグインの作成にあたってソースコードを参考にさせていただいた、2 つのフリーかつオープンソースのシムレーシングプロジェクトに
+感謝します: オーバーレイの <a href="https://github.com/TinyPedal/TinyPedal">TinyPedal</a>（GPL-3）と、
+レースエンジニア兼スポッターの <a href="https://gitlab.com/mr_belowski/CrewChiefV4">CrewChief</a>（MIT）。ここにあるいくつかの値の
+計算方法（燃料、ギャップ、ピットとスポッターのロジック）を理解する助けになりました。</p>
+
+<footer>
+  作者 Paul Kiernan, Shamrock Kiernan Racing (SKR) &middot; Discord: paul_kiernan_27<br>
+  テストとフィードバックをいただいた SRGP コミュニティ（simracing-gp.net）、およびソースコードを参考にさせていただいた
+  <a href="https://github.com/TinyPedal/TinyPedal">TinyPedal</a> と <a href="https://gitlab.com/mr_belowski/CrewChiefV4">CrewChief</a>
+  （いずれもオープンソース）に感謝します。<br>
+  この翻訳は機械翻訳です。不明な点がある場合は、<a href="rF2SkrOverlayPublic_Guide.html">英語版ガイド</a>を正としてください。
+</footer>
+
+</div>
+</body>
+</html>

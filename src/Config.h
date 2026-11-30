@@ -295,7 +295,7 @@ struct RadarConfig
 
 
     float rangeForwardM = 10.0f;
-    float rangeRearM = 10.0f;
+    float rangeRearM = 25.0f;
     float rangeSideM = 20.0f;
     float fadeStartFraction = 0.7f;
 
@@ -1857,6 +1857,20 @@ struct EngineTempsConfig
     float scale = 1.0f;
 };
 extern EngineTempsConfig g_engineTempsConfig;
+// Brake temperature box -- see BrakeTemps.h.
+struct BrakeTempsConfig
+{
+    bool enabled = false;
+    bool showNow = true, showMin = true, showMax = true;   // columns, picked in the list
+    // Colour gradient thresholds, C: blue at/below coldC, green goodFromC..goodToC,
+    // orange towards hotC, red above.
+    bool autoRanges = true;   // pick the band from the car (BrakeTemps.cpp); INI values when off or no match
+    float coldC = 250.0f, goodFromC = 350.0f, goodToC = 650.0f, hotC = 800.0f;
+    float centerXFraction = 0.85f;
+    float centerYFraction = 0.60f;
+    float scale = 1.0f;
+};
+extern BrakeTempsConfig g_brakeTempsConfig;
 // Benchmark box (FPS-per-lap graph + frame-time histogram) -- see Benchmark.h.
 struct BenchmarkConfig
 {

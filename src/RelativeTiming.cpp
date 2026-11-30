@@ -319,11 +319,13 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         // First sample seen (fresh session/key) -- anchor without treating
         // it as a real pit-exit edge.
         m_stintStartTotalLaps = static_cast<double>(player->mTotalLaps);
+        m_stintStartET = info.mCurrentET;
         m_havePitState = true;
     }
     else if (!inPits && m_wasInPits)
     {
         m_stintStartTotalLaps = static_cast<double>(player->mTotalLaps);
+        m_stintStartET = info.mCurrentET;
     }
     m_wasInPits = inPits;
 
@@ -600,6 +602,11 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             // longer than you would read as thousands of seconds "behind"
             // despite sitting right next to you on track.
             gap = trackGap;
+            // Race in track order: a car on the SAME lap shows rF2's own
+            // timing gap, so this box and the gap box agree (user,
+            // 2026-11-28). Lapped / lapping cars keep the track gap.
+            if (isRaceSession && !isPlayer && v->mLapsBehindLeader == player->mLapsBehindLeader)
+                gap = v->mTimeBehindLeader - player->mTimeBehindLeader;
         }
 
         // Places gained over the last completed lap: compare the place held
@@ -903,6 +910,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             newState.myBestLapSeconds = best;
     }
     newState.stintLapsFractional = totalLapsFractional - m_stintStartTotalLaps;
+    newState.stintSeconds = info.mCurrentET >= m_stintStartET ? info.mCurrentET - m_stintStartET : 0.0;
 
     if (standingsOrder)
     {
@@ -1170,6 +1178,50 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
 
         for (int i = 0; i < keep && newState.rowCount < RelativeTimingStore::kMaxRows; ++i)
             newState.rows[newState.rowCount++] = candidates[i];
+
+        // The leader pinned at the top (user, 2026-11-25), on top of the
+        // nearest cars -- so he can also show again further down when he
+        // is close behind, lapping you. His gap column shows YOUR gap to
+        // him (laps and time behind the leader, as rF2 keeps it). The row is
+        // copied from candidates (every car's row is already computed this
+        // tick) so computeRow's trend bookkeeping never runs twice for one car.
+        const VehicleScoringInfoV01* leader = nullptr;
+        for (long i = 0; i < info.mNumVehicles; ++i)
+            if (info.mVehicle[i].mPlace == 1 && !isRetired(&info.mVehicle[i])) { leader = &info.mVehicle[i]; break; }
+        if (leader && !leader->mIsPlayer)
+        {
+            int li = -1;
+            for (int i = 0; i < candidateCount; ++i)
+                if (candidates[i].carId == leader->mID) { li = i; break; }
+            // Already listed ahead of you (e.g. you are P2 and he is just up
+            // the road): shown once, no pinned copy (user, 2026-11-25). A
+            // copy is only added when he is not listed, or listed BEHIND you.
+            // If a lapped car sits physically further up the road, his row is
+            // moved to the top rather than copied.
+            bool listedAhead = false;
+            for (int i = 0; i < newState.rowCount; ++i)
+                if (newState.rows[i].carId == leader->mID && newState.rows[i].gapSeconds < 0.0)
+                {
+                    listedAhead = true;
+                    const Row keep = newState.rows[i];
+                    for (int k = i; k > 0; --k) newState.rows[k] = newState.rows[k - 1];
+                    newState.rows[0] = keep;
+                    break;
+                }
+            if (li >= 0 && !listedAhead)
+            {
+                Row lr = candidates[li];
+                const double lapSeconds = (steadyLap > 0.0) ? steadyLap : wrapSpan;
+                const double g = -(static_cast<double>(player->mLapsBehindLeader) * lapSeconds + player->mTimeBehindLeader);
+                lr.gapSeconds = g;
+                lr.gapSecondsPrev = g;
+                lr.gapUnknown = false;
+                if (newState.rowCount >= RelativeTimingStore::kMaxRows) --newState.rowCount;   // full: the farthest row gives way
+                for (int i = newState.rowCount; i > 0; --i) newState.rows[i] = newState.rows[i - 1];
+                newState.rows[0] = lr;
+                ++newState.rowCount;
+            }
+        }
     }
 
     // Gap box rows: whole field ordered by place, two ahead of the player
@@ -1864,6 +1916,16 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             remainingKind = 2;
             remaining = static_cast<int>(fuel.raceMinutesLeft * 60.0 + 0.5);
         }
+        // Practice/qualifying with a clock: always the clock (user, 2026-11-28 --
+        // a 4-lap qualifying limit with no lap time yet showed only "1 laps left").
+        // A lap limit as well is added after it ("12:34 left, 1 lap").
+        int extraLaps = -1;
+        if (!fuel.isRaceSession && fuel.sessionSecondsLeft >= 0.0)
+        {
+            if (remainingKind == 1) extraLaps = remaining;
+            remainingKind = 2;
+            remaining = static_cast<int>(fuel.sessionSecondsLeft + 0.5);
+        }
         // A race additionally knows its own total distance, so the lap
         // counter can read "lap X of Y" rather than just counting up.
         // totalKind: 0 none, 1 exact, 2 an estimate.
@@ -1877,20 +1939,36 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         static bool s_printed = false;
         static int s_remainingKind, s_remaining, s_totalKind, s_totalLaps;
         static double s_stint, s_total;
-        if (!s_printed || remainingKind != s_remainingKind || remaining != s_remaining
+        static int s_stintSec = -1;
+        static int s_extraLaps = -2;
+        if (!s_printed || remainingKind != s_remainingKind || remaining != s_remaining || extraLaps != s_extraLaps
             || totalKind != s_totalKind || totalLapsInt != s_totalLaps
-            || !(state.stintLapsFractional == s_stint) || !(state.totalLapsFractional == s_total))
+            || !(state.stintLapsFractional == s_stint) || !(state.totalLapsFractional == s_total)
+            || static_cast<int>(state.stintSeconds) != s_stintSec)
         {
             s_printed = true;
-            s_remainingKind = remainingKind; s_remaining = remaining;
+            s_remainingKind = remainingKind; s_remaining = remaining; s_extraLaps = extraLaps;
             s_totalKind = totalKind; s_totalLaps = totalLapsInt;
+            s_stintSec = static_cast<int>(state.stintSeconds);
             s_stint = state.stintLapsFractional; s_total = state.totalLapsFractional;
+            // Stint time in brackets after the stint laps (user, 2026-11-25): m:ss, h:mm:ss past an hour.
+            char stintBuf[40];
+            {
+                const int st = static_cast<int>(state.stintSeconds);
+                if (st >= 3600)
+                    _snprintf_s(stintBuf, _TRUNCATE, "%.1f (%d:%02d:%02d)", state.stintLapsFractional, st / 3600, (st / 60) % 60, st % 60);
+                else
+                    _snprintf_s(stintBuf, _TRUNCATE, "%.1f (%d:%02d)", state.stintLapsFractional, st / 60, st % 60);
+            }
 
-            char remainingBuf[24] = "";
+            char remainingBuf[40] = "";
             if (remainingKind == 1)
-                _snprintf_s(remainingBuf, _TRUNCATE, "%d laps left", remaining);
+                _snprintf_s(remainingBuf, _TRUNCATE, "%d laps remain", remaining);
+            else if (remainingKind == 2 && extraLaps >= 0)
+                _snprintf_s(remainingBuf, _TRUNCATE, "%d:%02d remain, %d lap%s", remaining / 60, remaining % 60,
+                            extraLaps, extraLaps == 1 ? "" : "s");
             else if (remainingKind == 2)
-                _snprintf_s(remainingBuf, _TRUNCATE, "%d:%02d left", remaining / 60, remaining % 60);
+                _snprintf_s(remainingBuf, _TRUNCATE, "%d:%02d remain", remaining / 60, remaining % 60);
 
             if (totalKind != 0)
             {
@@ -1901,20 +1979,20 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                     _snprintf_s(totalLapsBuf, _TRUNCATE, "%d", totalLapsInt);
 
                 if (remainingBuf[0])
-                    _snprintf_s(headerBuf, _TRUNCATE, "Stint %.1f | Lap %.1f / %s | %s",
-                              state.stintLapsFractional, state.totalLapsFractional, totalLapsBuf, remainingBuf);
+                    _snprintf_s(headerBuf, _TRUNCATE, "Stint %s | Lap %.1f / %s | %s",
+                              stintBuf, state.totalLapsFractional, totalLapsBuf, remainingBuf);
                 else
-                    _snprintf_s(headerBuf, _TRUNCATE, "Stint %.1f | Lap %.1f / %s",
-                              state.stintLapsFractional, state.totalLapsFractional, totalLapsBuf);
+                    _snprintf_s(headerBuf, _TRUNCATE, "Stint %s | Lap %.1f / %s",
+                              stintBuf, state.totalLapsFractional, totalLapsBuf);
             }
             else if (remainingBuf[0])
             {
-                _snprintf_s(headerBuf, _TRUNCATE, "Stint %.1f | Total %.1f | %s",
-                          state.stintLapsFractional, state.totalLapsFractional, remainingBuf);
+                _snprintf_s(headerBuf, _TRUNCATE, "Stint %s | Total %.1f | %s",
+                          stintBuf, state.totalLapsFractional, remainingBuf);
             }
             else
             {
-                _snprintf_s(headerBuf, _TRUNCATE, "Stint %.1f | Total %.1f", state.stintLapsFractional, state.totalLapsFractional);
+                _snprintf_s(headerBuf, _TRUNCATE, "Stint %s | Total %.1f", stintBuf, state.totalLapsFractional);
             }
         }
         headerW = renderer.MeasureText(headerBuf, textHeightPx);

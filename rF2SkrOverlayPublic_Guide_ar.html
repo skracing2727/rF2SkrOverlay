@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل rF2SkrOverlayPublic</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --ink: #1d1f22; --muted: #5f646b; --line: #dcdcd8;
+    --accent: #e8642a; --hud: #1c1d20; --hud2: #2a2c30; --hudink: #e6e6e6; --hudmuted: #8d9097;
+    --code: #efefec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141518; --panel: #1c1e22; --ink: #e7e7e5; --muted: #9a9ea6; --line: #2e3137;
+      --code: #26292e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141518; --panel: #1c1e22; --ink: #e7e7e5; --muted: #9a9ea6; --line: #2e3137; --code: #26292e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 "Segoe UI", Tahoma, "Noto Naskh Arabic", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 64px; }
+  header { padding: 40px 0 8px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+        padding: 10px 0; margin: 20px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92rem; }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  h2 { font-size: 1.45rem; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+  h3 { font-size: 1.1rem; margin: 26px 0 6px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  code, kbd { background: var(--code); border-radius: 4px; padding: 1px 6px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.9em; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; }
+  .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .feature + .feature { margin-top: 8px; }
+  @media (max-width: 760px) { .feature { grid-template-columns: 1fr; } }
+  figure { margin: 6px 0 0; }
+  figure svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #3b4048; }
+  figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+          border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+  .swatch { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; vertical-align: -0.1em; margin-right: 4px; }
+  ol li, ul li { margin: 3px 0; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 16px; }
+  .langs { display:flex; flex-wrap:wrap; gap:4px 12px; margin:10px 0 0; font-size:0.9rem; }
+  .langs a { color: var(--muted); text-decoration:none; } .langs a { display:inline-flex; align-items:center; gap:5px; } .langs .flag { width:21px; height:14px; border-radius:2px; box-shadow:0 0 0 1px var(--line); flex:none; } .langs a[aria-current] { color: var(--accent); font-weight:600; }
+  th, td { text-align: right; }
+  .note { border-left: 1px solid var(--line); border-right: 4px solid var(--accent); }
+  code, kbd, svg, .langs { direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>rF2SkrOverlayPublic</h1>
+  <p class="sub">واجهة عرض (HUD) للقيادة داخل السيارة في rFactor 2 &middot; الإصدار 26.11.30.2 &middot; من Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+<p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
+</header>
+
+<nav>
+  <a href="#why">لماذا داخل اللعبة</a>
+  <a href="#install">التثبيت</a>
+  <a href="#controls">التحكم</a>
+  <a href="#radar">الرادار</a>
+  <a href="#gear">الغيار والسرعة</a>
+  <a href="#warnings">التحذيرات</a>
+  <a href="#pedals">مخطط الدواسات</a>
+  <a href="#delta">فارق اللفة</a>
+  <a href="#relative">التوقيت النسبي</a>
+  <a href="#fueltyre">الوقود والإطارات</a>
+  <a href="#stint">أهداف الفترة</a>
+  <a href="#temps">حرارة الإطارات</a>
+  <a href="#brakes">حرارة المكابح</a>
+  <a href="#engine">حرارة المحرك</a>
+  <a href="#ffb">ردّ القوة (FFB)</a>
+  <a href="#conditions">حالة الحلبة</a>
+  <a href="#map">خريطة الحلبة</a>
+  <a href="#cues">الأصوات والتنبيهات</a>
+  <a href="#cover">مربعات التغطية</a>
+  <a href="#perf">إحصاءات الإطارات والقياس</a>
+  <a href="#settings">الإعدادات والملفات</a>
+  <a href="#changes">التغييرات</a>
+  <a href="#licence">الترخيص</a>
+</nav>
+
+<p>rF2SkrOverlayPublic إضافة (plugin) ترسم واجهة قيادة مباشرةً داخل صورة rFactor 2: رادار، والغيار والسرعة،
+ومخطط الدواسات، وفارق اللفة، والتوقيت النسبي، وبيانات الوقود والإطارات، وحرارة الإطارات، وخريطة علوية
+للحلبة، ومخطط ترددات ردّ القوة (FFB)، وبعض التنبيهات الصوتية. تتعلّم من قيادتك أنت (استهلاك الوقود، وحدّ السرعة في
+ممر الصيانة، ونقاط تبديل الغيار، وأفضل اللفات) وتحفظ ذلك لكل سيارة وحلبة.</p>
+<p>يمكن إظهار كل لوحة أو إخفاؤها ونقلها أو تغيير حجمها داخل اللعبة، ويُحفظ التخطيط لكل سيارة على حدة.
+الصور أدناه مخططات مرسومة لتوضيح التخطيط والألوان، وليست لقطات شاشة.</p>
+
+<!-- ============================================================ -->
+<h2 id="why">لماذا ترسم داخل اللعبة</h2>
+<p>معظم واجهات محاكاة السباقات (لوحات SimHub وDiscord وعرض MSI Afterburner على الشاشة وكثير من تطبيقات HUD) هي
+نافذة منفصلة شفافة موضوعة فوق اللعبة. وهذا يكلّف أكثر مما يبدو.</p>
+<p>يستطيع Windows إيصال إطارات اللعبة إلى الشاشة بطريقتين. مع <strong>Independent Flip</strong> يذهب كل إطار مكتمل
+مباشرةً إلى الشاشة، ويمكن لشاشة G-Sync/FreeSync أن تُحدَّث لحظة جاهزية الإطار. ومع
+<strong>Composed Flip</strong> يمرّ كل إطار أولاً عبر مُركِّب سطح المكتب في Windows (DWM) ليُدمج
+مع كل ما هو ظاهر على الشاشة. وبمجرد أن تقع نافذة أخرى فوق اللعبة، حتى لو كانت شفافة تماماً
+ولا تلتقط النقرات ولا ترسم شيئاً، يضطر Windows إلى استخدام Composed Flip لكل إطار ما دامت تلك النافذة
+موجودة. وهذا يضيف تأخيراً ويحرم معدل التحديث المتغيّر من التسليم المباشر، ولهذا تُتّهم الواجهات الشفافة
+بالتقطّع وتأخر الاستجابة.</p>
+<p>لا يستخدم rF2SkrOverlayPublic أي نافذة على الإطلاق. فهو يلتقط مخرجات DirectX 11 الخاصة بـ rFactor 2 ويرسم الواجهة
+داخل كل إطار قبيل تسليم اللعبة له إلى Windows، فتحتفظ اللعبة بالمسار المباشر. ومع ذلك يؤدي قدراً صغيراً
+من عمل الرسم في كل إطار؛ وتُظهر لوحة <a href="#perf">إحصاءات زمن الإطار</a> كم تكلّف إطاراتك.</p>
+<p><strong>نصيحة:</strong> حدّد معدل الإطارات ببضع FPS أقل من معدل تحديث شاشتك (بمحدِّد rFactor 2 نفسه أو
+RTSS). الإطارات التي تتجاوز معدل التحديث لا تُعرض أبداً، وتسبّب تمزّق الصورة، وتُخرج شاشة G-Sync/FreeSync من
+نطاق التحديث المتغيّر.</p>
+
+<!-- ============================================================ -->
+<h2 id="install">التثبيت</h2>
+<ol>
+  <li>أغلق rFactor 2.</li>
+  <li>انسخ <code>rF2SkrOverlayPublic.dll</code> إلى <code>&lt;Steam&gt;\steamapps\common\rFactor 2\Bin64\Plugins\</code>.</li>
+  <li>شغّل rFactor 2. إذا لم تظهر الواجهة فاذهب إلى <em>Settings &rarr; Gameplay &rarr; Plugins</em> (الإعدادات &larr; اللعب &larr; الإضافات)، وفعّل
+      rF2SkrOverlayPublic ثم أعد تشغيل اللعبة.</li>
+</ol>
+<p>يُنشأ ملف إعدادات <code>rF2SkrOverlayPublic.ini</code> بجوار ملف DLL عند أول تشغيل.</p>
+<p>لا يظهر شيء في القوائم الرئيسية: تبدأ الإضافة الرسم حين تدخل جلسة (المرآب)، فلا
+تلمس رسومات اللعبة أبداً وهي ما تزال تبدأ وتضبط وضع الشاشة.</p>
+<p><strong>المتطلبات:</strong> rFactor 2 بنسخة 64 بت يعمل بـ DirectX 11، وبيئة تشغيل Microsoft Visual C++ 2015&ndash;2022 x64
+(موجودة على معظم أجهزة المحاكاة). لا تعمل في Le Mans Ultimate: إذ يشغّل LMU الإضافات في عملية
+منفصلة، فلا تستطيع الرسم داخل صورة اللعبة.</p>
+
+<h3>التحديث</h3>
+<p>أغلق rFactor 2 واستبدل ملف DLL. يُحتفظ بملف <code>rF2SkrOverlayPublic.ini</code> وبكل ما تعلّمته الإضافة.
+إذا كان لديك إصدار أقدم، <code>rF2SkrOverlay.dll</code> أو <code>rF2RadarOverlay.dll</code>،
+فاحذفه، وإلا سيعمل الاثنان ويرسمان فوق بعضهما. يبدأ هذا الإصدار بإعدادات جديدة في ملفه الخاص
+<code>rF2SkrOverlayPublic.ini</code>؛ أما البيانات المتعلَّمة للوقود وحدّ الصيانة ونقاط التبديل وأفضل لفة فمشتركة مع
+الإصدارات السابقة وتنتقل معك.</p>
+
+<h3>أرقام الإصدارات</h3>
+<p>رقم الإصدار هو تاريخ بنائه، يليه عدّاد البناء: <strong>سنة.شهر.يوم.بناء</strong>. مثلاً،
+<code>26.11.11.2</code> هو البناء الثاني في 11 نوفمبر 2026. الرقم الأعلى يعني دائماً إصداراً أحدث.
+يظهر الإصدار أعلى هذا الدليل وقرب أسفل قائمة الاختصارات داخل اللعبة.</p>
+
+<h3>إلغاء التثبيت</h3>
+<p>أغلق rFactor 2 واحذف <code>rF2SkrOverlayPublic.dll</code> و<code>rF2SkrOverlayPublic.ini</code> من
+<code>Bin64\Plugins</code>. ويمكن أيضاً حذف مجلدات البيانات المتعلَّمة المذكورة في <a href="#settings">الإعدادات والملفات</a>.</p>
+
+<!-- ============================================================ -->
+<h2 id="controls">التحكم</h2>
+<figure>
+  <svg viewBox="0 0 640 360" role="img" aria-label="مواضع اللوحات على الشاشة">
+    <rect width="640" height="360" fill="#3b4048"/>
+    <path d="M220 360 L300 150 L340 150 L420 360 Z" fill="#4a505a"/>
+    <rect x="12" y="12" width="150" height="92" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="87.0" y="62.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">التوقيت النسبي</text>
+    <rect x="478" y="12" width="150" height="110" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="553.0" y="71.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">خريطة الحلبة</text>
+    <rect x="478" y="130" width="150" height="44" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="553.0" y="156.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">حالة الحلبة</text>
+    <rect x="230" y="14" width="180" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="29.0" fill="#3ccf4e" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">شريط فارق اللفة</text>
+    <rect x="230" y="40" width="180" height="14" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="51.0" fill="#cfd2d6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">شريط السرعة</text>
+    <rect x="270" y="96" width="100" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="111.0" fill="#ffbf26" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">تحذيرات / تنبيهات</text>
+    <rect x="282" y="124" width="76" height="48" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="152.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">الرادار</text>
+    <rect x="262" y="232" width="116" height="52" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="262.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">الغيار + السرعة</text>
+    <rect x="384" y="238" width="80" height="40" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="424.0" y="262.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">مخطط الدواسات</text>
+    <rect x="12" y="236" width="130" height="50" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="77.0" y="265.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">الوقود / الإطارات</text>
+    <rect x="12" y="292" width="130" height="30" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="77.0" y="311.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">حرارة الإطارات</text>
+    <rect x="498" y="236" width="130" height="50" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="563.0" y="265.0" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">أهداف الفترة</text>
+    <rect x="498" y="292" width="130" height="30" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="563.0" y="311.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">المحرك / FFB</text>
+    <rect x="150" y="300" width="100" height="22" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="200.0" y="315.0" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">إحصاءات الإطارات</text>
+    <rect x="6" y="128" width="8" height="90" rx="2" fill="#73b8ff"/><rect x="626" y="180" width="8" height="40" rx="2" fill="#73b8ff"/>
+    <text x="20" y="176" fill="#73b8ff" font-size="10" font-family="Segoe UI, sans-serif">قائمة دوّارة</text>
+    <text x="320" y="352" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">كل مربع يُنقل ويُغيَّر حجمه في وضع التخطيط (Ctrl+Shift+2) ويُبدَّل من قائمة الاختصارات (Ctrl+Shift+1).</text>
+  </svg>
+  <figcaption>الواجهة بنظرة سريعة: الموضع التقريبي الذي تبدأ فيه كل لوحة. تخطيطك الخاص يُحفظ لكل سيارة.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:34%">المفتاح</th><th>وظيفته</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd></td><td>يفتح قائمة الاختصارات: كل اللوحات، إضافة إلى إعدادات مربع الغيار وخريطة الحلبة ومربعات التغطية. انقر صفاً لتبديله. اسحب عنوان القائمة لنقلها، ومربعاً في إحدى الزوايا لتغيير حجمها. المربعات S / M / L في سطر العنوان تحدد حجم النص.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>2</kbd></td><td>وضع التخطيط. اسحب أي لوحة لنقلها، واسحب أياً من مقابض زواياها الأربع لتغيير حجمها: تبقى الزاوية المقابلة في مكانها. تظهر اللوحات بحجمها الكامل أثناء ذلك (يمتلئ الترتيب بصفوف مؤقتة)، فتضعها كما ستبدو في سباق كامل. تُحفظ المواضع تلقائياً بمجرد خروجك من السيارة.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>الواجهة دائماً مفعّلة: ترسم الواجهة حتى عندما لا تقود، مثلاً عند المرافقة بينما يقود زميلك في الفريق سيارتكما المشتركة. اضغط مجدداً للعودة إلى الوضع العادي.</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></td><td>يطفئ الواجهة بأكملها ويشغّلها.</td></tr>
+</table>
+<div class="note"><strong>مؤشر الفأرة:</strong> النقر على صفوف قائمة الاختصارات وسحب اللوحات في وضع التخطيط
+يحتاجان كلاهما إلى ظهور مؤشر الفأرة على الشاشة. يخفيه rFactor 2 أثناء القيادة، ولا تستطيع الإضافة إظهاره بنفسها: فهذا
+عنصر التحكم <em>Toggle Cursor</em> (تبديل المؤشر) الخاص بـ rFactor 2. يبدأ دون ربط، فاربطه أولاً بمفتاح أو زر في إعدادات rFactor 2،
+ثم اضغطه لإظهار المؤشر أو إخفائه. يُظهر شريط وضع التخطيط المفتاح المربوط به، أو "not
+bound" (غير مربوط).</div>
+<p>لكل لوحة أيضاً خانة مفتاح اختصار خاصة بها في قسم <code>[Shortcuts]</code> من ملف INI (حرف أو رقم أو
+<code>F1</code>&ndash;<code>F12</code>، ويُستخدم دائماً مع <kbd>Ctrl</kbd>+<kbd>Shift</kbd>؛ <code>Unassigned</code> أو
+الفراغ = بلا مفتاح). ملف INI الذي يُنشأ عند أول تشغيل يملأ هذه المفاتيح مسبقاً؛ وتُظهر قائمة الاختصارات
+مفتاح كل صف بجانبه:</p>
+<table>
+  <tr><th style="width:34%">Ctrl+Shift+</th><th>وظيفته</th></tr>
+  <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar (الرادار) / Side proximity bars (أشرطة القرب الجانبية)</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>Pedal trace (مخطط الدواسات)</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>Frametime stats (إحصاءات زمن الإطار)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>Gear + speed (الغيار + السرعة)</td></tr>
+  <tr><td><kbd>F5</kbd> / <kbd>F6</kbd></td><td>Delta bar (session) (شريط الفارق - الجلسة) / Delta bar (best) (شريط الفارق - الأفضل)</td></tr>
+  <tr><td><kbd>F7</kbd></td><td>Delta-speed strip (شريط فارق السرعة)</td></tr>
+  <tr><td><kbd>F8</kbd></td><td>Relative timing (التوقيت النسبي)</td></tr>
+  <tr><td><kbd>F11</kbd></td><td>Brake cue + beep (إشارة الكبح + صفّارة)</td></tr>
+  <tr><td><kbd>D</kbd></td><td>DRS sign + beep (لافتة DRS + صفّارة)</td></tr>
+  <tr><td><kbd>3</kbd></td><td>Clock (الساعة)</td></tr>
+  <tr><td><kbd>N</kbd> / <kbd>Y</kbd> / <kbd>K</kbd></td><td>Fuel box (مربع الوقود) / Tyres box (مربع الإطارات) / Brake bias box (مربع توزيع الكبح)</td></tr>
+  <tr><td><kbd>L</kbd> / <kbd>V</kbd></td><td>Tyre lockup box (مربع انغلاق الإطارات) / Shift stats (إحصاءات التبديل)</td></tr>
+  <tr><td><kbd>5</kbd></td><td>Reset session best (تصفير أفضل الجلسة)</td></tr>
+  <tr><td><kbd>6</kbd></td><td>Delete personal best (حذف الأفضل الشخصي): اضغطه مرتين خلال 4 ثوانٍ (<code>ResetConfirmSeconds</code>). تسأل الضغطة الأولى "Delete personal best (&lt;car&gt;)? Press Ctrl+Shift+6 again" (حذف الأفضل الشخصي (&lt;السيارة&gt;)؟ اضغط Ctrl+Shift+6 مجدداً).</td></tr>
+</table>
+<p>المفتاح F9 متروك حرّاً عن قصد: إذ يستخدمه rFactor 2 لعنصر Toggle Cursor الخاص به. اللوحات التي ليس لها مفتاح في
+الجدول (خريطة الحلبة، طيف FFB، كلفة DLL، مربعات التغطية، حرارة الإطارات) يمكن منحها مفتاحاً بـ <code>TrackMap=</code>
+و<code>FfbGraph=</code> و<code>DllCost=</code> و<code>CoverBoxes=</code> و<code>TyreTemps=</code>. لم يعد
+المفتاح <code>FuelTyre</code> مستخدماً (لكل من مربعات الوقود والإطارات الثلاثة مفتاحه الخاص).</p>
+<h3>الرسائل على الشاشة</h3>
+<p>تظهر رسالة قصيرة في منتصف الشاشة لبضع ثوانٍ عندما يتغيّر شيء ما:</p>
+<ul>
+  <li><em>Ctrl+Shift+1 for shortcuts, Ctrl+Shift+2 to edit layout</em> (‏Ctrl+Shift+1 للاختصارات، Ctrl+Shift+2 لتعديل التخطيط) عند بدء القيادة (لمدة
+    <code>StartupHintSeconds</code>، الافتراضي 6).</li>
+  <li><em>Radar shown</em> / <em>Radar hidden</em> (الرادار ظاهر / مخفي) (وهكذا) عند تبديل لوحة بمفتاحها أو من القائمة؛
+    <em>Overlay on</em> / <em>off</em> (الواجهة تعمل / متوقفة)؛ <em>HUD always on: ON</em> / <em>OFF</em> (الواجهة دائماً: تشغيل / إيقاف).</li>
+  <li><em>Layout mode ON -- enable the mouse cursor to drag (Toggle Cursor: &lt;key&gt;)</em> (وضع التخطيط مفعّل -- فعّل مؤشر الفأرة للسحب) و<em>Layout mode off</em> (وضع التخطيط متوقف).</li>
+  <li><em>Session best cleared</em> (مُسح أفضل الجلسة)، <em>Personal best DELETED</em> (حُذف الأفضل الشخصي)، <em>Timing tower reset</em> (صُفّر برج التوقيت)،
+    <em>Track map colour: &lt;mode&gt;</em> (لون خريطة الحلبة: &lt;الوضع&gt;).</li>
+  <li><em>Car detected</em> (اكتُشفت السيارة)، <em>Car changed</em> (تغيّرت السيارة) أو <em>New car detected</em> (اكتُشفت سيارة جديدة) عند ركوبك سيارة (انظر
+    <a href="#settings">التخطيطات لكل سيارة</a>).</li>
+  <li>تحذيرات الوقود والإطارات (<em>FUEL MARGINAL</em> (الوقود على الحد)، <em>FUEL SHORT</em> (الوقود غير كافٍ)، <em>TYRE WEAR LOW</em> (تآكل الإطارات منخفض)، <em>TYRE WEAR
+    CRITICAL</em> (تآكل الإطارات حرج)، انظر <a href="#fueltyre">الوقود والإطارات وتوزيع الكبح</a>).</li>
+  <li><em>Could not save to rF2SkrOverlayPublic.ini -- toggles will not persist</em> (تعذّر الحفظ -- لن تُحفظ التبديلات) أو <em>Settings could not be
+    saved -- check the INI is writable</em> (تعذّر حفظ الإعدادات -- تحقق من أن ملف INI قابل للكتابة) إذا تعذّرت الكتابة في ملف INI (مثلاً ملف للقراءة فقط).</li>
+</ul>
+<p>يمكن سحب مربع الرسائل في وضع التخطيط؛ وحجمه هو <code>MessageScale</code>.</p>
+<h3>وضع التخطيط</h3>
+<p>أثناء تفعيل وضع التخطيط يظهر في الأعلى شريط نصّه <em>LAYOUT MODE -- drag a panel to move it, a corner square to
+resize. Ctrl+Shift+2 to exit.</em> (وضع التخطيط -- اسحب لوحة لنقلها، ومربع زاوية لتغيير الحجم. Ctrl+Shift+2 للخروج)، مع سطر ثانٍ عن مؤشر الفأرة: داخل السيارة، أي مفتاح هو
+<em>Toggle Cursor</em> في rFactor 2؛ وخارج السيارة، <em>Not in the car -- these are remembered positions. Layout mode works best
+while driving.</em> (لست في السيارة -- هذه مواضع محفوظة. يعمل وضع التخطيط بأفضل شكل أثناء القيادة). ويمكن سحب الشريط نفسه بعيداً. تُرسم شبكة خلف اللوحات
+(<code>[Layout] GridEnabled</code>)، وخطوط منتصف الشاشة أسطعها، واللوحة التي يُغيَّر حجمها تُظهر حجمها
+رقماً مثل <em>1.25x</em>. تتراوح أحجام اللوحات من 0.5x إلى 2.5x.</p>
+
+<h3>قائمة الاختصارات</h3>
+<table>
+  <tr><th style="width:34%">الصف</th><th>وظيفته</th></tr>
+  <tr><td>صف لكل لوحة</td><td>يُظهر تلك اللوحة أو يخفيها. يُحفظ الاختيار بين مرات التشغيل. أثناء فتح القائمة تُعرض كل لوحة مفعّلة بحجمها الكامل، مع محتوى مؤقت حيث لا توجد بيانات بعد، فترى ما يتحكم به كل صف.</td></tr>
+  <tr><td>Reset session best</td><td>يمسح أفضل لفة في الجلسة التي يقارن بها شريط الفارق.</td></tr>
+  <tr><td>Delete personal best</td><td>يمحو أفضل زمن محفوظ على الإطلاق لهذه السيارة والحلبة. اضغط مرتين للتأكيد.</td></tr>
+  <tr><td>Relative timing: cars shown (التوقيت النسبي: السيارات المعروضة)</td><td>منزلق لعدد السيارات التي يعرضها جدول التوقيت النسبي.</td></tr>
+  <tr><td>ABS / TC indicator (مؤشر ABS / TC)</td><td>أيٌّ منهما يمكنه إضاءة المربع الصغير بجانب رقم الغيار. انظر <a href="#gear">الغيار والسرعة</a>.</td></tr>
+  <tr><td>صفوف خريطة الحلبة</td><td>وضع الألوان، وعدد القطاعات الصغيرة، وللحلبة الحالية: تدويرها وعكسها وإعادة تسجيلها. انظر <a href="#map">خريطة الحلبة</a>.</td></tr>
+  <tr><td>صفوف مربعات التغطية</td><td>عدد مربعات التغطية، ودرجة لونها، وعتامتها. انظر <a href="#cover">مربعات التغطية</a>.</td></tr>
+  <tr><td>المجموعات</td><td>كل لوحة وكل خيار تشغيل/إيقاف مُدرج مرة واحدة، ضمن مجموعات: القيادة، والتوقيت، والوقود/الإطارات/المكابح،
+    والسيارة وFFB، والحلبة والطقس، والشاشة. ويشمل ذلك شريط فارق استهلاك الوقود، وهدف تآكل الإطارات، وحرارة الماء/الزيت،
+    وقوة FFB، وحالة الحلبة، وتوقعات الطقس الحقيقية، ومربع الفجوات، وخيارات الترتيب. لكل مجموعة لونها الخاص (العنوان، وشريط عند الحافة اليسرى ونص المفتاح) ولكل صف أيقونة صغيرة؛ مرّر المؤشر فوق صف فتُظهر خريطة صغيرة للشاشة في زاوية القائمة موضع تلك اللوحة.</td></tr>
+  <tr><td>منزلق صفّارة الكبح</td><td>أي نقاط الكبح تُصدر صفّارة، بحسب مقدار السرعة التي تفقدها. انظر <a href="#brakebeep">صفّارة نقطة الكبح</a>.</td></tr>
+</table>
+<p>القائمة من الأعلى إلى الأسفل، تماماً كما تُقرأ الصفوف على الشاشة. اللوحة المطفأة يظهر بعد اسمها
+<em>(hidden)</em> (مخفية) (و<em>(off)</em> (متوقف) لفحص التحديثات)؛ والنقر على الصف يبدّلها.</p>
+<table>
+  <tr><th style="width:34%">جزء القائمة</th><th>الصفوف</th></tr>
+  <tr><td>سطر العنوان</td><td><em>Overlay shortcuts</em> (اختصارات الواجهة)، مع مربعات حجم النص S / M / L.</td></tr>
+  <tr><td>الأسطر العليا</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em> (انقر صفاً أدناه لتبديله، ويجب أن يكون المؤشر ظاهراً)؛ <em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em> (تفعيل مؤشر الفأرة)؛ ثم الإجراءات مع مفاتيحها: <em>This list</em> (هذه القائمة)، <em>Layout mode -- drag / resize panels</em> (وضع التخطيط -- سحب / تغيير حجم اللوحات)، <em>Overlay on/off (everything)</em> (تشغيل/إيقاف الواجهة - كل شيء)، <em>HUD always on (also not driving): ON / off</em> (الواجهة دائماً - حتى دون قيادة)، <em>Reset session best</em> (تصفير أفضل الجلسة)، <em>Delete personal best (press twice)</em> (حذف الأفضل الشخصي - اضغط مرتين)؛ والمنزلق <em>Relative timing: cars shown (6)</em> (من 3 إلى 12).</td></tr>
+  <tr><td>DRIVING (القيادة)</td><td><em>Radar</em>، <em>Side proximity bars</em>، <em>Gear + speed</em>، <em>Shift stats</em>، <em>Tyre lockup box</em>، <em>DRS sign + beep</em>، <em>Brake cue + beep</em>، <em>Pedal trace</em>.</td></tr>
+  <tr><td>TIMING (التوقيت)</td><td><em>Delta bar (session)</em>، <em>Delta bar (best)</em>، <em>Delta-speed strip</em>، <em>Relative timing</em>، <em>Gap box (2 ahead, 2 behind)</em> (مربع الفجوات: 2 أمامك، 2 خلفك)، <em>Car numbers (standings)</em> (أرقام السيارات - الترتيب)، <em>Laps since pit (standings)</em> (اللفات منذ الصيانة - الترتيب)، <em>&gt;&gt; Reset timing tower (gaps return after one lap)</em> (تصفير برج التوقيت - تعود الفجوات بعد لفة).</td></tr>
+  <tr><td>FUEL, TYRES &amp; BRAKES (الوقود والإطارات والمكابح)</td><td><em>Fuel box</em>، <em>Fuel use delta bar (fuel save)</em> (شريط فارق استهلاك الوقود - توفير الوقود)، <em>Tyres box</em>، <em>Tyre wear target</em> (هدف تآكل الإطارات)، <em>Tyre temps (corner)</em> (حرارة الإطارات - الزاوية)، <em>Brake bias box</em>، <em>Brake temps (front / rear)</em> (حرارة المكابح - أمامي / خلفي) مع صفوف أعمدتها الثلاثة <em>Brake temps: now</em> (الآن)، <em>Brake temps: last lap min</em> (أدنى اللفة الأخيرة)، <em>Brake temps: last lap max</em> (أعلى اللفة الأخيرة).</td></tr>
+  <tr><td>CAR &amp; FFB (السيارة وFFB)</td><td><em>Water / oil temps</em> (حرارة الماء / الزيت)، <em>FFB strength</em> (قوة FFB)، <em>FFB spectrum</em> (طيف FFB).</td></tr>
+  <tr><td>TRACK &amp; WEATHER (الحلبة والطقس)</td><td><em>Track map</em> (خريطة الحلبة)، <em>Track conditions</em> (حالة الحلبة)، <em>Real weather forecast</em> (توقعات الطقس الحقيقية).</td></tr>
+  <tr><td>SCREEN (الشاشة)</td><td><em>Clock</em>، <em>Cover boxes</em> (مربعات التغطية) (ومعها <em>Cover boxes: 2 (click for one more)</em> (انقر لإضافة واحد)، <em>Cover box shade (0% white)</em> (درجة اللون) و<em>Cover box opacity (100%)</em> (العتامة) تحته)، <em>Frametime stats</em>، <em>Benchmark (FPS per lap)</em> (القياس - FPS لكل لفة)، <em>DLL cost (by module)</em> (كلفة DLL - حسب الوحدة)، <em>Update check (GitHub, at game start)</em> (فحص التحديثات - عند بدء اللعبة).</td></tr>
+  <tr><td>مساعدة الأزرار الدوّارة</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em> (الدوّارات: Home/End قائمة التشغيل/الإيقاف، Insert/Delete الإعداد الأيسر، PgUp/PgDn الإعداد الأيمن)، ثم أزرار المقود التي ربطتها (أو التذكير "Bind keys in the INI" (اربط المفاتيح في ملف INI)).</td></tr>
+  <tr><td>الخيارات</td><td><em>[x] ABS indicator (gear box)</em> (مؤشر ABS - مربع الغيار)، <em>[x] TC indicator (gear box)</em> (مؤشر TC)؛ <em>Track map colour: &lt;mode&gt; (click to change)</em> (انقر للتغيير)؛ المنزلق <em>Track map mini-sectors (80 per lap)</em> (القطاعات الصغيرة - 80 لكل لفة)؛ وللحلبة الحالية <em>Track map rotation (0 deg, this circuit)</em> (تدوير الخريطة)، <em>[ ] Track map mirrored</em> (الخريطة معكوسة) و<em>&gt;&gt; Re-record this track map</em> (إعادة تسجيل هذه الخريطة) (التي تصبح <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> (إعادة التسجيل في اللفة النظيفة التالية - انقر للإلغاء) بعد النقر)؛ المنزلق <em>Brake beep: only stops losing 50+ km/h</em> (صفّارة الكبح: فقط الكبحات التي تفقد 50+ كم/س) (أو <em>every braking point</em> (كل نقطة كبح))؛ <em>Text font: Auto (Consolas) (click to change)</em> (خط النص)؛ <em>Text weight: Light (click to change)</em> (سماكة النص)؛ <em>[ ] Box rate + cost labels (Hz, ms per frame)</em> (تسميات معدل المربع وكلفته).</td></tr>
+  <tr><td>الأسفل</td><td>الإصدار (<em>ver. 26.11.30.2</em>)، وسطرا المؤلف والشكر.</td></tr>
+</table>
+<p><strong>Reset timing tower</strong> يمسح فجوات الترتيب وسجلّها (مثلاً بعد أن أخلّت بها
+إعادة البدء)؛ وتعود الفجوات بعد لفة واحدة. في القائمة الدوّارة للتشغيل/الإيقاف يُظهر هذا البند <em>press to reset</em> (اضغط للتصفير)
+بدلاً من on أو off. <strong>Car numbers (standings)</strong> يضيف رقم سباق كل سيارة (<em>#7</em>) بعد
+مركزها؛ و<strong>Laps since pit (standings)</strong> يضيف عموداً بعدد اللفات منذ آخر توقف لكل سيارة
+(<em>L12</em>؛ و<em>L?</em> حتى تدخل السيارة الصيانة منذ بدء اللعبة؛ ويُعتَّم أثناء وجودها في الصيانة).</p>
+<p>أثناء فتح القائمة وتمرير المؤشر فوق صف، تُظهر خريطة صغيرة للشاشة في زاوية القائمة موضع تلك
+اللوحة، أو تقول <em>last position (hidden)</em> (آخر موضع - مخفية) أو <em>not on screen</em> (ليست على الشاشة). إذا كانت القائمة أطول من
+الشاشة، فاسحب شريط التمرير على جانبها.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 250" role="img" aria-label="قائمة الاختصارات">
+    <rect width="400" height="250" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="230" rx="4" fill="#1e2126" stroke="#5a606a"/>
+    <text x="32" y="30" fill="#ffffff" font-size="13" font-weight="600" font-family="Segoe UI, sans-serif">Overlay shortcuts</text>
+    <rect x="300" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="308" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">S</text>
+    <rect x="320" y="18" width="16" height="16" rx="2" fill="#e8642a"/><text x="328" y="30" fill="#111" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">M</text>
+    <rect x="340" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="348" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">L</text>
+    <text x="32" y="56" fill="#ff7373" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">DRIVING</text>
+    <rect x="24" y="62" width="3" height="54" fill="#ff7373"/>
+    <text x="36" y="76" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Radar</text><text x="368" y="76" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F1</text>
+    <text x="36" y="93" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Side proximity bars</text><text x="368" y="93" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+S</text>
+    <text x="36" y="110" fill="#8d9097" font-size="11" font-family="Segoe UI, sans-serif">Brake cue + beep   (hidden)</text><text x="368" y="110" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F11</text>
+    <text x="32" y="136" fill="#73b8ff" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">TIMING</text>
+    <rect x="24" y="142" width="3" height="38" fill="#73b8ff"/>
+    <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
+    <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
+    <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.11.30.2</text>
+    <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
+    <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
+    <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">مرّر المؤشر: موضع اللوحة</text>
+  </svg>
+  <figcaption>قائمة الاختصارات: مجموعات ملوّنة، ومفتاح كل صف على اليمين، و"(hidden)" (مخفية) للوحة المطفأة، وخريطة شاشة صغيرة للوحة الصف الذي يمرّ فوقه المؤشر.</figcaption>
+</figure>
+
+<h3 id="rotaries">القوائم الدوّارة (لوحة المفاتيح أو المقود)</h3>
+<figure>
+  <svg viewBox="0 0 640 230" role="img" aria-label="كيف تعمل القوائم الدوّارة الثلاث">
+    <rect width="640" height="230" fill="#3b4048"/>
+    <text x="110" y="26" fill="#ff7373" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">الإعداد الأيسر</text>
+    <text x="110" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Insert / Delete</text>
+    <rect x="20" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="32" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  Brake bias</text>
+    <rect x="24" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="32" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  ABS</text>
+    <text x="32" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Front ARB</text>
+    <text x="32" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  TC</text>
+    <text x="320" y="26" fill="#cfd2d6" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">قائمة التشغيل/الإيقاف</text>
+    <text x="320" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Home / End  +  Enter</text>
+    <rect x="230" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="242" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  ESC</text>
+    <rect x="234" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="242" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  Radar</text>
+    <text x="242" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Track map</text>
+    <text x="242" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  Fuel box</text>
+    <text x="530" y="26" fill="#73f280" font-size="13" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">الإعداد الأيمن</text>
+    <text x="530" y="44" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Page Up / Page Down</text>
+    <rect x="440" y="54" width="180" height="110" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="452" y="78" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">1  Fuel stint</text>
+    <rect x="444" y="86" width="172" height="22" rx="3" fill="#e8642a" opacity="0.35"/>
+    <text x="452" y="102" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">2  Pit limit</text>
+    <text x="452" y="126" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">3  Map colour</text>
+    <text x="452" y="150" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">4  FOV</text>
+    <rect x="140" y="178" width="360" height="36" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="200.0" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">مربع المقابض:  L = قيمة الإعداد الأيسر   |   R = قيمة الإعداد الأيمن</text>
+    <path d="M110 164 L200 178 M530 164 L440 178" stroke="#9aa0a6" stroke-dasharray="3 3"/>
+  </svg>
+  <figcaption>القوائم الثلاث. أدِر المقبض (أو اضغط أعلى/أسفل) لتحريك التظليل؛ وأزرار الإعداد تغيّر القيمة المظلّلة، وزر التبديل (أو Enter) يبدّل بند التشغيل/الإيقاف المظلّل.</figcaption>
+</figure>
+<p>ثلاث قوائم صغيرة تتيح لك تغيير الأشياء أثناء القيادة دون الفأرة. لكل منها مفتاح "أعلى" ومفتاح "أسفل"، ويمكنك
+أيضاً وضعها على مشفّرات دوّارة أو أزرار في مقودك.</p>
+<table>
+  <tr><th style="width:34%">المفاتيح</th><th>القائمة</th></tr>
+  <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td><strong>قائمة التشغيل/الإيقاف</strong>: تمرّ على اللوحات والخيارات نفسها الموجودة في
+    قائمة الاختصارات. وزر التبديل في المقود يبدّل البند المظلّل.</td></tr>
+  <tr><td><kbd>Insert</kbd> / <kbd>Delete</kbd></td><td><strong>الإعداد الأيسر</strong>: يختار الإعداد الذي يغيّره المقبض
+    الأيسر.</td></tr>
+  <tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td><strong>الإعداد الأيمن</strong>: الشيء نفسه للمقبض الأيمن.</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td><strong>تشغيل/إيقاف</strong>: يبدّل البند المظلّل في قائمة التشغيل/الإيقاف، تماماً كزر التشغيل/الإيقاف في المقود.</td></tr>
+</table>
+<p>أثناء استخدام إحداها تظهر قائمة من 10 أسطر على جانب الشاشة: قائمة المقبض الأيسر على اليسار، وقائمة المقبض
+الأيمن وقائمة التشغيل/الإيقاف على اليمين. تحتفظ كل قائمة بالعرض نفسه أياً كان البند المظلّل، وبنودها
+مرقّمة على اليسار وقيمة الإعداد المظلّل على اليمين. يتحرك التظليل مع الإدارة أو الضغط؛
+وعندما يصل إلى السطر الأخير في الأعلى أو الأسفل، تنزلق القائمة 5 أسطر ليعود التظليل إلى المنتصف.
+يُظهر المربع في الأسفل إعدادَي المقبضين، <strong>L</strong> على اليسار و<strong>R</strong> على اليمين،
+وبعرض ثابت أيضاً (تُختصر القيم الطويلة). وسطر فوق كل قائمة يسمّي زر المقود الذي يعمل عليها
+(تشغيل/إيقاف، أو تغيير القيمة). تأتي الإعدادات في مجموعات ملوّنة بهذا الترتيب:
+<span style="color:#ff7373">المكابح والهيكل</span> (ABS، وتوزيع الكبح، وعمود منع الانقلاب الأمامي والخلفي)،
+<span style="color:#ff9e33">المحرك وTC</span> (التحكم بالجرّ، وقطع قدرة TC، وانزلاق TC، وخليط المحرك، ونقطة
+التبديل)،
+<span style="color:#73f280">الاستراتيجية</span> (طول فترة الوقود، ومربع الوقود بسيط/متقدم، وأقصى تآكل للإطارات، والزمن المستهدف للإطارات)،
+<span style="color:#cc99ff">الواجهة</span> (حدّ ممر الصيانة، ولون خريطة الحلبة، ومدى الرادار: 10 أو 15 أو 20 أو 25 م أماماً وخلفاً)،
+<span style="color:#bfbfbf">مربعات التغطية</span> (العتامة، ودرجة اللون)،
+<span style="color:#73b8ff">وضعية القيادة</span> (مجال الرؤية، والمقعد أماماً/خلفاً، وارتفاع المقعد) و
+<span style="color:#ffe659">المصابيح الأمامية</span>. الإعداد الذي تكون لوحته مطفأة يُعتَّم مع
+"(panel off)" (اللوحة مطفأة) ويتخطّاه المقبض. لكل إعداد أيقونة صغيرة بجانبه. يُظهر توزيع الكبح النسبة الأمامية الحقيقية للسيارة من القياس عن بُعد؛ أما الإعدادات الأخرى
+التي تضغط مفاتيح rF2 فتعدّ الخطوات المُرسلة. تبدأ قائمة التشغيل/الإيقاف ببند <strong>ESC</strong>: تبديله يضغط Esc في rFactor 2، لإغلاق مربع الدردشة (الذي يأخذ المفاتيح نصاً مكتوباً) أو للعودة إلى المرآب. "أعلى" (أو الإدارة
+عكس عقارب الساعة) يحرّك التظليل لأعلى؛ والإدارة مع عقارب الساعة تحرّكه لأسفل. وكذلك الأمر في قائمتي الإعداد الأيسر والأيمن.</p>
+<p>ما يعرضه كل إعداد وكيف تغيّره نقرة واحدة:</p>
+<table>
+  <tr><th style="width:30%">الإعداد</th><th>القيمة المعروضة والخطوة</th></tr>
+  <tr><td>ABS، Front anti-roll bar، Rear anti-roll bar، Traction control، TC power cut، TC slip، Engine mixture (عمود منع الانقلاب الأمامي/الخلفي، التحكم بالجرّ، قطع قدرة TC، انزلاق TC، خليط المحرك)</td><td>يضغط مفتاح الأعلى/الأسفل الخاص بـ rFactor 2 مرة لكل نقرة. يُظهر الخطوات المرسلة في هذه الجلسة، مثلاً <em>+2 steps</em> (+2 خطوة)، أو <em>no key set</em> (لا مفتاح مضبوط) إذا لم يُربط مفتاح في ملف INI.</td></tr>
+  <tr><td>Brake bias (توزيع الكبح)</td><td>يضغط مفاتيح التوزيع؛ ويُظهر النسبة الأمامية الحقيقية للسيارة، مثلاً <em>56.4% front</em> (أمامي) (و<em>in the car only</em> (داخل السيارة فقط) حين لا توجد بيانات).</td></tr>
+  <tr><td>Shift point (نقطة التبديل)</td><td>1% من أقصى RPM لكل نقرة، مثلاً <em>96% of max RPM</em> (من أقصى RPM)، وتُحفظ للسيارة.</td></tr>
+  <tr><td>Fuel stint length (طول فترة الوقود)</td><td>دقيقة واحدة لكل نقرة، من 0 إلى 240؛ و<em>off</em> (متوقف) عند 0.</td></tr>
+  <tr><td>Fuel box</td><td><em>Simple</em> (بسيط) أو <em>Advanced</em> (متقدم)؛ أي نقرة تبدّل.</td></tr>
+  <tr><td>Required stops (التوقفات المطلوبة)</td><td>من 0 إلى 9 (<em>none</em> (لا شيء) عند 0).</td></tr>
+  <tr><td>Tyre max wear (أقصى تآكل للإطارات)</td><td>1% لكل نقرة، من 5% إلى 100%.</td></tr>
+  <tr><td>Tyre target time (الزمن المستهدف للإطارات)</td><td>5 دقائق لكل نقرة، من 0 إلى 600؛ و<em>off</em> عند 0 (يخفي مربع هدف تآكل الإطارات).</td></tr>
+  <tr><td>Pit lane limit (حدّ ممر الصيانة)</td><td>1 كم/س (أو ميل/س) لكل نقرة؛ <em>60 km/h (this track)</em> (هذه الحلبة)، <em>off (learned ~59 km/h)</em> (متوقف - المتعلَّم ~59 كم/س) أو <em>off</em>. من وضع الإيقاف، النقرة للأعلى وحدها تشغّله.</td></tr>
+  <tr><td>Track map colour (لون خريطة الحلبة)</td><td>يتنقّل بين <em>off</em>، <em>vs my personal best</em> (مقابل أفضلي الشخصي)، <em>vs my session best</em> (مقابل أفضلي في الجلسة)، <em>vs session fastest (anyone)</em> (مقابل أسرع الجلسة - أيّاً كان).</td></tr>
+  <tr><td>Radar range (مدى الرادار)</td><td>يتنقّل بين 10 و15 و20 و25 م (<em>25 m ahead/behind</em> (25 م أماماً/خلفاً))؛ ويضبط المدى الأمامي والخلفي معاً. لا يتغيّر المدى الجانبي.</td></tr>
+  <tr><td>Cover box opacity / shade (عتامة / درجة لون مربع التغطية)</td><td>5% لكل نقرة، من 0% إلى 100% (<em>40% white</em> (40% أبيض) لدرجة اللون).</td></tr>
+  <tr><td>Field of view، Seat fore/aft، Seat height (مجال الرؤية، المقعد أماماً/خلفاً، ارتفاع المقعد)</td><td>يضغط مفاتيح rFactor 2، ويُعرض بالخطوات مثل إعدادات الهيكل.</td></tr>
+  <tr><td>Headlights (المصابيح الأمامية)</td><td>ضغطة واحدة لمفتاح المصابيح لكل إدارة، في أي اتجاه أدرت (تنتهي الإدارة حين يستقر المقبض نصف ثانية). يُظهر <em>on</em> (تعمل)، <em>off</em>، <em>turn to switch</em> (أدِر للتبديل) أو <em>no key set</em>.</td></tr>
+</table>
+<p>لا تُرسل ضغطات المفاتيح إلا وأنت في السيارة وrFactor 2 هي النافذة الأمامية، فلا يُكتب شيء
+في برامج أخرى.</p>
+<p><strong>أزرار المقود لا تُضبط لك تلقائياً</strong>، لأن كل مقود يرقّم أزراره بشكل مختلف. لاستخدام
+مقودك، اعثر على أرقام الأزرار في Windows (اضغط <kbd>Win</kbd>+<kbd>R</kbd>، واكتب <code>joy.cpl</code>، واختر
+مقودك، ثم <em>Properties</em> (الخصائص)، واضغط عنصر التحكم أو أدِره لترى أي رقم يضيء)، ثم ضعها في
+قسم <code>[Shortcuts]</code> من ملف INI. القيمة 0 تعني غير مستخدم:</p>
+<table>
+  <tr><th style="width:44%">مفتاح INI</th><th>وظيفته</th></tr>
+  <tr><td><code>CentreKnobPrevButton</code> / <code>CentreKnobNextButton</code></td><td>أعلى / أسفل في قائمة التشغيل/الإيقاف</td></tr>
+  <tr><td><code>ElementToggleButton</code></td><td>تبديل بند التشغيل/الإيقاف المظلّل</td></tr>
+  <tr><td><code>LeftKnobPrevButton</code> / <code>LeftKnobNextButton</code></td><td>أعلى / أسفل في قائمة الإعداد الأيسر</td></tr>
+  <tr><td><code>LeftSettingUpButton</code> / <code>LeftSettingDownButton</code></td><td>تغيير قيمة الإعداد الأيسر</td></tr>
+  <tr><td><code>RightKnobPrevButton</code> / <code>RightKnobNextButton</code></td><td>أعلى / أسفل في قائمة الإعداد الأيمن</td></tr>
+  <tr><td><code>RightSettingUpButton</code> / <code>RightSettingDownButton</code></td><td>تغيير قيمة الإعداد الأيمن</td></tr>
+</table>
+<p>يضبط إعداد <strong>Pit lane limit</strong> حدّ السرعة في ممر الصيانة للحلبة التي أنت فيها، بمعدل 1 كم/س
+لكل نقرة (انظر <a href="#warnings">التحذيرات فوق لوحة القيادة</a>).</p>
+<p>يبدّل إعداد <strong>Fuel box</strong> مربع الوقود بين <strong>Simple</strong> و
+<strong>Advanced</strong> (انظر <a href="#stint">أهداف الفترة</a>).</p>
+<p>بعض الإعدادات (خليط المحرك، والتحكم بالجرّ، وABS، وأعمدة منع الانقلاب، ومجال الرؤية، والمقعد، والمصابيح) تعمل عبر
+ضغط عناصر التحكم الخاصة بـ rFactor 2 نيابةً عنك. لهذه، اربط مفتاحاً من لوحة المفاتيح بعنصر التحكم في rFactor 2 (مثلاً
+<em>Increment Mixture</em> (زيادة الخليط))، ثم أعطِ المفتاح نفسه للإضافة في ملف INI كرمز مسح DirectInput
+(<code>MixtureUpKey</code>، <code>MixtureDownKey</code>، <code>TcUpKey</code> وهكذا؛ 0 = غير مستخدم).</p>
+<p>في وضع التخطيط تظهر القائمتان الدوّارتان، فتستطيع سحبهما إلى حيث تريد وتغيير حجمهما (حجم واحد للاثنتين).</p>
+<p>إلى أن تربط أي أزرار في المقود، يُظهر مربع المقابض والقوائم الدوّارة تذكيراً: <em>Bind keys in the INI
+[Shortcuts] -- rotary encoders on your rig work best</em> (اربط المفاتيح في INI [Shortcuts] -- المشفّرات الدوّارة في جهازك هي الأفضل).</p>
+
+<!-- ============================================================ -->
+<h2 id="radar">الرادار والأشرطة الجانبية</h2>
+<div class="feature">
+  <div>
+    <p>رادار علوي حول سيارتك. تُرسم السيارات الأخرى بالحجم والاتجاه الحقيقيين لفئتها: GT3 وGT4
+    وGTE وTCR والنماذج الأولية (البروتوتايب) والسيارات أحادية المقعد وNASCAR وIndyCar والشاحنات وغيرها. والسيارة القريبة بما يكفي لتشكّل خطراً تتحوّل
+    إلى الأحمر.</p>
+    <p><strong>Side proximity bars</strong> (أشرطة القرب الجانبية) تمتد على الحافتين اليسرى واليمنى للشاشة ما دامت سيارة
+    بمحاذاتك، لرؤيتك المحيطية. تُفعَّل بالقاعدة نفسها تماماً التي تحوّل نقطة الرادار
+    إلى الأحمر. ومدى قرب السيارة يظهر في شدّة الشريط. وشكله يميل نحو طرف سيارتك الذي تقع عنده السيارة
+    الأخرى. وسيارتان بمحاذاتك على جانب واحد تظهران أقوى من سيارة واحدة.</p>
+    <p>تأتي المواضع من القياس عن بُعد الحي لكل سيارة. تُرسم كل السيارات في اللحظة نفسها، بسلاسة بين
+    آخر تحديثين لها، فتنزلق السيارات بدلاً من أن تقفز.</p>
+    <p>تأتي المواضع من القياس عن بُعد الحي لكل سيارة، نحو 50 مرة في الثانية، فلا تتأخر النقاط عن
+    السيارات الحقيقية. والسيارة التي تغيب بياناتها نصف ثانية تعود إلى تغذية التوقيت الأبطأ.</p>
+    <p>يمكن ضبط هامش أمان اختياري حول كل سيارة بـ <code>[Radar] FootprintBufferMeters</code>.</p>
+    <p>ينظر الرادار افتراضياً 10 م للأمام و25 م للخلف و20 م لكل جانب
+    (<code>RangeForwardMeters</code>، <code>RangeRearMeters</code>، <code>RangeSideMeters</code>؛ وإعداد المقبض
+    <strong>Radar range</strong> يضبط الأمام والخلف معاً). تظهر السيارات تدريجياً حين تدخل المدى.
+    وتتحوّل السيارة إلى الأحمر حين تكون ضمن 4 م أمامك و5 م خلفك و10 م إلى جانبك
+    (<code>DangerAheadMeters</code>، <code>DangerBehindMeters</code>، <code>DangerLateralMeters</code>). السيارات في
+    ممر الصيانة تُرسم باهتة ولا تتحوّل إلى الأحمر أبداً؛ والسيارات في المرآب لا تُرسم. ومع
+    <code>UseRealCarSize=0</code> تُرسم كل سيارة بالمربع نفسه (<code>CarHalfWidthMeters</code>،
+    <code>CarHalfLengthMeters</code>). يضيف <code>DangerFlashEnabled=1</code> (متوقف افتراضياً) نبضاً أصفر خافتاً
+    فوق الرادار بأكمله ما دامت أي سيارة في المنطقة الحمراء.</p>
+    <p>المزيد عن الأشرطة الجانبية:</p>
+    <ul>
+      <li>السيارة التي تمرّ أسرع منك أو أبطأ بكثير (فرق يزيد على 12 م/ث،
+      <code>SideBarMaxClosingSpeedMps</code>) لا تُطلق شريطاً: فهي تمرّ خاطفة، لا بمحاذاتك. وكذلك السيارة
+      خلفك مباشرة أو القادمة باتجاهك أو العابرة، ولا توجد أشرطة في ممر الصيانة.</li>
+      <li>يكون الشريط في أقوى حالاته عند حافة الشاشة ويخفت نحو منتصفها.</li>
+      <li>عندما تغادر سيارة المنطقة، يتحول شريطها إلى الأخضر أثناء تلاشيه
+      (<code>SideBarFadeToGreenEnabled</code>).</li>
+      <li>عندما تكون سيارة قريبة جداً جانبياً (3 م افتراضياً، <code>SideBarTooCloseMeters</code>)، يومض جزؤها من الشريط،
+      4 مرات في الثانية افتراضياً (<code>SideBarTooCloseFlashHz</code>).</li>
+      <li>في وضع التخطيط تظهر منزلقات صغيرة بجانب الشريط: <em>Bar width</em> (عرض الشريط) (اسحب لأعلى/لأسفل)، <em>Bar
+      opacity</em> (عتامة الشريط) (اسحب يميناً/يساراً)، <em>Too-close range</em> (مدى القرب الزائد) (0 إلى 5 م) و<em>Blink rate</em> (معدل الوميض) (1 إلى 10 هرتز).</li>
+    </ul>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="مخطط الرادار">
+      <rect x="0" y="0" width="400" height="260" fill="#3b4048"/>
+      <rect x="0" y="40" width="14" height="180" fill="#e53935" opacity="0.75"/>
+      <circle cx="200" cy="130" r="105" fill="#1c1d20" opacity="0.7"/>
+      <circle cx="200" cy="130" r="105" fill="none" stroke="#6b6f76" stroke-width="1.5"/>
+      <line x1="200" y1="25" x2="200" y2="235" stroke="#4a4d53"/>
+      <line x1="95" y1="130" x2="305" y2="130" stroke="#4a4d53"/>
+      <rect x="191" y="111" width="18" height="38" rx="4" fill="#e6e6e6"/>
+      <rect x="164" y="104" width="18" height="38" rx="4" fill="#e53935"/>
+      <rect x="215" y="45" width="18" height="40" rx="4" fill="#bfc3c9"/>
+      <rect x="182" y="185" width="17" height="34" rx="4" fill="#bfc3c9" transform="rotate(-8 190 202)"/>
+      <text x="320" y="70" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">سيارة أمامك</text>
+      <text x="22" y="34" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">شريط جانبي</text>
+      <text x="96" y="100" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">بمحاذاتك</text>
+    </svg>
+    <figcaption>سيارة بمحاذاتك على اليسار: تتحول نقطتها إلى الأحمر ويضيء شريط الحافة اليسرى.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="gear">الغيار والسرعة</h2>
+<div class="feature">
+  <div>
+    <p>الغيار والسرعة على لوحة داكنة، مع مربع صغير على يسار رقم الغيار لا يظهر إلا حين
+    يكون لديه ما يقوله.</p>
+    <h3>رقم الغيار</h3>
+    <p>يُظهر الرقم الغيار، و<strong>N</strong> للوضع المحايد و<strong>R</strong> للخلفي. ويتغيّر لون مربعه
+    (يبقى الرقم نفسه أبيض):</p>
+    <ul>
+      <li><strong>الوميض الأزرق</strong> هو إشارة "بدّل الآن". تختار عدد RPM الذي تبدّل عنده بإعداد
+      <strong>Shift point</strong> الدوّار (1% من أقصى RPM لكل نقرة، ويُحفظ لكل سيارة). تنطلق الإشارة مبكراً بمقدار
+      زمن رد فعلك المقاس، وتتعلّم لكل غيار كم يجب أن تكون أبكر أيضاً، من تبديلاتك للأعلى بكامل الدواسة
+      استجابةً لها، فيقع التبديل الفعلي على هدفك. لا تظهر في أعلى غيار، ولا تظهر إلا وأنت تضغط
+      دواسة الوقود (نصفها على الأقل، <code>ShiftCueMinThrottle</code>)، فلا تُضيئها نفخة الدواسة عند التبديل للأسفل.
+      لا يُتعلَّم إلا من التبديلات للأعلى بكامل الدواسة (<code>GearLearnMinThrottle</code>، 95%)، ويُستبعد التبديل البعيد عن
+      الهدف (تبديل مبكر أو غيار فائت).</li>
+      <li><span class="swatch" style="background:#9900cc"></span><strong>وميض بنفسجي</strong> حين تكون الدورات
+      عند محدِّد الدورات تماماً (99.5% من أقصى RPM، <code>TrueLimiterWarnFraction</code>). ويتقدّم على الإشارة الزرقاء.</li>
+      <li><span class="swatch" style="background:#ff0d0d"></span><strong>خلفية حمراء</strong> حين تبقى في الوضع المحايد
+      أكثر من 0.2 ث. المرور السريع بالمحايد عند التبديل للأعلى لا يطلقها
+      (<code>NeutralWarnEnabled</code>).</li>
+      <li><span class="swatch" style="background:#ff7300"></span><strong>خلفية برتقالية</strong> في الغيار الأول
+      (مفعّلة افتراضياً؛ و<code>FirstGearWarnEnabled=0</code> يطفئها).</li>
+    </ul>
+    <p>السرعة بالكم/س؛ و<code>[GearDisplay] SpeedUnitsKmh=0</code> يحوّلها (وحدود الصيانة) إلى ميل/س. ومثل
+    مخطط الدواسات، تتلاشى لوحة القيادة بأكملها بعد 2 ث من التوقف مع رفع قدميك عن الدواسات
+    (<code>IdleFadeSeconds</code>) وتعود فور تحركك أو ضغطك دواسة.</p>
+    <h3>مربع السرعة</h3>
+    <p>يتلوّن بـ<span class="swatch" style="background:#ffb300"></span>الكهرماني أثناء انغلاق عجلة تحت الكبح و
+    <span class="swatch" style="background:#26c6da"></span>السماوي أثناء دوران عجلة في مكانها تحت القوة. يُحكم على
+    الانغلاق بأسوأ عجلة، وفقط ما دامت دواسة الكبح مضغوطة 20% على الأقل
+    (<code>SlipFeedbackBrakeInput</code>). يثبت اللون ربع ثانية على الأقل كي لا يفوتك انغلاق
+    قصير. و<code>SlipFeedbackEnabled=0</code> يطفئ التلوين.</p>
+    <h3>المربع الصغير (يسار الغيار)</h3>
+    <ul>
+      <li><strong>PIT LIMITER ON</strong> (محدِّد الصيانة مفعّل) يومض ما دام محدِّد الصيانة مفعّلاً:
+        <span class="swatch" style="background:#26d940"></span>أخضر عند حدّ ممر الصيانة أو تحته. فوقه يتحول المربع
+        إلى <span class="swatch" style="background:#f21f1a"></span>الأحمر، ويقرأ <strong>OVER SPEED</strong> (تجاوز السرعة) ويومض
+        بضعف السرعة. يبقى الغيار والسرعة على الشاشة كالمعتاد. الحدّ هو الذي ضبطته للحلبة (إعداد المقبض
+        <strong>Pit lane limit</strong>، انظر <a href="#warnings">التحذيرات فوق لوحة القيادة</a>)؛
+        وبدونه يُتعلَّم في أول مرة تقود فيها والمحدِّد مفعّل، ويُحفظ لكل سيارة وحلبة، ويبقى المربع
+        كهرمانياً حتى ذلك الحين. الحدّ المتعلَّم هو فقط حيث يُمسك محدِّدك السيارة، فاضبط الحدّ الحقيقي إذا كان
+        محدِّد السيارة يسمح بأكثر مما يسمح به ممر الصيانة. ويظهر <strong>OVER SPEED</strong> أيضاً والمحدِّد
+        متوقف بمجرد أن تكون داخل ممر الصيانة نفسه (لا على طريق الدخول).</li>
+      <li><strong>ABS</strong> يومض بالكهرماني و<strong>TC</strong> يومض بالسماوي ما دام نظام ABS أو التحكم بالجرّ
+      في السيارة يعمل. وهما لونا دواستي الكبح والوقود نفسيهما في مخطط الدواسات. يُكتشف ABS
+      من ضغط الكبح عند كل عجلة. وعندما يعمل الاثنان معاً يُقرأ <strong>ABS TC</strong>. ويمكن
+      إطفاء كلٍّ منهما في قائمة الاختصارات (<em>ABS indicator (gear box)</em>، <em>TC indicator (gear box)</em>)، وإطفاء
+      المربع بأكمله بـ <code>AbsTcBoxEnabled=0</code>.</li>
+    </ul>
+    <p><strong>Shift stats</strong> (إحصاءات التبديل)، وهي لوحة صغيرة منفصلة، تُظهر كيف تبدّل فعلاً، كنسبة من أقصى RPM:
+    <em>Target 96% | Avg 95.2% | 1% 93.8% | G3 95.5% | React 180ms | 170ms</em> (الهدف | المتوسط | 1% | الغيار 3 | رد الفعل): نقطة تبديلك، ومتوسط تبديلك،
+    وأبكر تبديلاتك (أدنى 1%)، والمتوسط للغيار الذي أنت فيه، وزمن رد فعلك للإشارة
+    (المتوسط، ثم الأخير). قبل أول تبديل للأعلى بكامل الدواسة تقرأ <em>Shift Avg -- | 1% --</em>. وهي
+    تحافظ على عرضها أثناء التبديل، فلا تقفز عند كل تغيير غيار.</p>
+    <p><strong>مربع PIT اختياري</strong> (<code>[PitLimiter] Enabled=1</code>، متوقف افتراضياً): مربع إضافي على
+    يمين مربع السرعة ما دام المحدِّد مفعّلاً، يقرأ <strong>PIT</strong>، والحدّ (<em>Limit 60</em> (الحدّ 60)) و
+    سرعتك ناقص الحدّ (<em>+3.5</em>؛ السالب يعني تحته). يكون أخضر عند الحدّ أو تحته، ويتحول إلى البرتقالي ثم
+    الأحمر كلما تجاوزته، ويومض بمجرد أن تتجاوزه بـ 15 كم/س أو أكثر (<code>OverLimitFarKmh</code>).
+    و<code>ShowLimitAndDelta=0</code> يُبقي كلمة PIT وحدها. وبدون حدّ مضبوط أو متعلَّم يستخدم
+    <code>SpeedLimitKmh</code> (80).</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 300" role="img" aria-label="مخطط الغيار والسرعة">
+      <rect width="400" height="300" fill="#3b4048"/>
+      <!-- row 1: TC acting, wheelspin -->
+      <rect x="40" y="22" width="70" height="56" rx="8" fill="#26c6da"/>
+      <text x="75" y="57" fill="#111" font-size="20" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">TC</text>
+      <rect x="120" y="22" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="66" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="210" y="22" width="150" height="56" rx="8" fill="#26c6da" opacity="0.85"/>
+      <text x="285" y="62" fill="#111" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">96 km/h</text>
+      <text x="40" y="96" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">TC يعمل عند الخروج من المنعطف، وعجلة تدور في مكانها (مربع سرعة سماوي)</text>
+      <!-- row 2: PIT -->
+      <rect x="4" y="118" width="108" height="56" rx="8" fill="#26d940"/>
+      <text x="58" y="151" fill="#111" font-size="12" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMITER ON</text>
+      <rect x="120" y="118" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="162" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="210" y="118" width="150" height="56" rx="8" fill="#1c1d20"/>
+      <text x="285" y="158" fill="#e6e6e6" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">79 km/h</text>
+      <text x="40" y="192" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">محدِّد الصيانة مفعّل، تحت الحدّ المتعلَّم</text>
+      <!-- row 3: ABS + lockup tint -->
+      <rect x="40" y="214" width="70" height="56" rx="8" fill="#ffb300"/>
+      <text x="75" y="249" fill="#111" font-size="20" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">ABS</text>
+      <rect x="120" y="214" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="258" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">3</text>
+      <rect x="210" y="214" width="150" height="56" rx="8" fill="#ffb300" opacity="0.85"/>
+      <text x="285" y="254" fill="#111" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">142 km/h</text>
+      <text x="40" y="290" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">ABS يعمل، وعجلة تنغلق (مربع سرعة كهرماني)</text>
+    </svg>
+    <figcaption>ثلاث لحظات: الخروج من منعطف، وفي ممر الصيانة، والكبح بقوة.</figcaption>
+  </figure>
+</div>
+<div class="feature">
+  <div>
+    <h3>مربع انغلاق الإطارات</h3>
+    <p>مربع 2&times;2 بجانب قراءة السرعة، مربع لكل عجلة وفق الترتيب الحقيقي للسيارة. يضيء كل مربع
+    ما دامت تلك العجلة تنغلق تحت الكبح: كلما زاد الانغلاق زاد السطوع. ويُظهر كل مربع أيضاً،
+    كنسبة مئوية، أقصى انغلاق لتلك العجلة خلال الكبحة الحالية؛ وتبدأ الأرقام من 0 في كل مرة
+    تضغط فيها الكبح. يتلاشى المربع خلال 5 ث بعد انتهاء الانغلاق (<code>TyreLockupFadeSeconds</code>). ويُنقل
+    ويُغيَّر حجمه وحده في وضع التخطيط.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="مخطط مربع انغلاق الإطارات">
+      <rect width="400" height="150" fill="#3b4048"/>
+      <rect x="150" y="20" width="100" height="110" rx="8" fill="#1c1d20"/>
+      <rect x="160" y="30" width="38" height="42" rx="4" fill="#ffb300"/>
+      <rect x="202" y="30" width="38" height="42" rx="4" fill="#ffb300" opacity="0.35"/>
+      <rect x="160" y="78" width="38" height="42" rx="4" fill="#2a2c30"/>
+      <rect x="202" y="78" width="38" height="42" rx="4" fill="#2a2c30"/>
+      <text x="262" y="56" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">الأمامية اليسرى تنغلق بشدة،</text>
+      <text x="262" y="72" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">والأمامية اليمنى قليلاً</text>
+    </svg>
+    <figcaption>مربع انغلاق الإطارات: السطوع = مقدار انغلاق تلك العجلة.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="warnings">التحذيرات فوق لوحة القيادة</h2>
+<div class="feature">
+  <div>
+    <p>أسطر فوق مربعي الغيار والسرعة مباشرةً، لا تظهر إلا حين يوجد ما يستدعي التحذير. وتظهر في
+    المكان نفسه حتى عندما تكون لوحة الغيار/السرعة مخفية.</p>
+    <h3>سيارات متوقفة أمامك</h3>
+    <ul>
+      <li><strong>STOPPED 420 m</strong> (متوقفة على بعد 420 م) لسيارة سرعتها أقل من 40 كم/س: على حلبة سباق، هي في حكم المتوقفة. في منعطف
+        تأخذه أنت ببطء (منعطف دبوس الشعر)، لا تُحتسب السيارة إلا إذا كانت أقل من 80% من سرعتك في أفضل لفة هناك، فلا
+        يُبلَّغ عن الحركة العادية في منعطف دبوس الشعر.</li>
+      <li>السيارات المتوقفة ضمن 150 م من بعضها تُعد حادثة واحدة: <strong>STOPPED 420 m (3 cars)</strong> (3 سيارات)، والمسافة
+        إلى أولاها.</li>
+      <li>يُضاف <strong>OFF TRACK</strong> (خارج الحلبة) حين تكون السيارة (أو كل سيارة في التصادم الجماعي) خارج حافة الحلبة
+        لا على سطح السباق. وبدونه، تكون واحدة على الأقل على الحلبة.</li>
+      <li>تتناقص المسافة كلما اقتربت. ويبقى السطر ثابتاً (لا يومض).</li>
+      <li>لا تُعرض إلا أقرب حادثة ضمن 1000 م أمامك. يجب أن تبقى السيارة بطيئة ثانية كاملة قبل أن تُحتسب، فلا
+        يُبلَّغ عن سيارة خرجت عن الخط قليلاً فقط. وتُستبعد السيارات في ممر الصيانة، والسيارات التي أنهت السباق، وأول
+        10 ث بعد العلم الأخضر، وحالات العلم الأصفر الكامل.</li>
+    </ul>
+    <h3>الأعلام الصفراء</h3>
+    <p><strong>YELLOW S2</strong> (أصفر في القطاع 2) يسمّي كل قطاع فيه علم أصفر محلي. يتطلب هذا أن يشغّل الخادم الأعلام
+    الصفراء المحلية؛ وإن كانت متوقفة، لا يعمل إلا تحذير السيارة البطيئة.</p>
+    <h3>العلم الأصفر الكامل والعلم الأزرق والعقوبات</h3>
+    <p>للعلم الأصفر الكامل سطر كهرماني خاص يتبع مراحله: <strong>FCY PENDING</strong> (مُعلن،
+    ولم تخرج سيارة الأمان بعد)، <strong>FCY SC OUT</strong> (سيارة الأمان خرجت)، <strong>FCY PITS OPEN (LEAD LAP)</strong> (الصيانة مفتوحة - لفة المتصدر)، <strong>FCY PITS OPEN</strong> (الصيانة مفتوحة)،
+    <strong>FCY LAST LAP</strong> (اللفة الأخيرة) و<strong>RACE HALTED</strong> (السباق متوقف) (و<strong>FULL COURSE YELLOW</strong> (علم أصفر كامل) وحده حين
+    لا تحدد اللعبة مرحلة)؛ ويختفي عند استئناف السباق. يمكن لعدة تحذيرات أن تتشارك سطراً واحداً، مثلاً
+    <em>YELLOW S1 S3   STOPPED 420 m</em>. ويظهر سطر أزرق
+    <strong>BLUE FLAG</strong> (العلم الأزرق) ما دام يُرفع لك العلم الأزرق، وسطر أحمر <strong>PENALTY</strong> (عقوبة)
+    (<strong>PENALTY x2</strong> لأكثر من عقوبة) لمدة 5 ثوانٍ عند وصول عقوبة؛ وبعدها يستقر وسم أحمر صغير <strong>P</strong>
+(<strong>P2</strong>، ...) على زاوية مربع الغيار حتى تُنفَّذ. لا يذكر rFactor 2 نوع
+    العقوبة.</p>
+    <h3>حدّ ممر الصيانة</h3>
+    <p>بمجرد طلبك التوقف للصيانة يظهر <strong>PIT LIMIT 60 km/h</strong> (حدّ الصيانة 60 كم/س) فوق مربع السرعة مباشرةً، حتى تكون
+    في ممر الصيانة أو تشغّل المحدِّد. اضبط الحدّ لكل حلبة بإعداد المقبض <strong>Pit lane limit</strong>
+    (انظر <a href="#rotaries">القوائم الدوّارة</a>): النقرة الواحدة 1 كم/س، والنقرة الأولى تبدأ من
+    الحدّ المتعلَّم، والإدارة إلى ما دون 20 تطفئه مجدداً. وبدون حدّ مضبوط يُظهر السطر الحدّ المتعلَّم
+    مسبوقاً بـ "~".</p>
+    <figure>
+      <svg viewBox="0 0 400 176" role="img" aria-label="أسطر تنبيهات الحلبة وألوانها">
+        <rect width="400" height="176" fill="#3b4048"/>
+        <rect x="14" y="12" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
+        <text x="94" y="27" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">STOPPED CAR 180 m</text>
+        <text x="186" y="27" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">سيارة بطيئة أو متوقفة أمامك</text>
+        <rect x="14" y="39" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffe659"/>
+        <text x="94" y="54" fill="#ffe659" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2</text>
+        <text x="186" y="54" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">علم أصفر محلي في ذلك القطاع</text>
+        <rect x="14" y="66" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
+        <text x="94" y="81" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">FCY SC OUT</text>
+        <text x="186" y="81" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">علم أصفر كامل، حسب المرحلة</text>
+        <rect x="14" y="93" width="160" height="22" rx="3" fill="#1e2126" stroke="#4d99ff"/>
+        <text x="94" y="108" fill="#4d99ff" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">BLUE FLAG</text>
+        <text x="186" y="108" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">دع السيارة الأسرع تمر</text>
+        <rect x="14" y="120" width="160" height="22" rx="3" fill="#1e2126" stroke="#e53935"/>
+        <text x="94" y="135" fill="#e53935" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PENALTY</text>
+        <text x="186" y="135" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">5 ث، ثم وسم P على مربع الغيار</text>
+        <rect x="14" y="147" width="160" height="22" rx="3" fill="#1e2126" stroke="#cfd2d6"/>
+        <text x="94" y="162" fill="#cfd2d6" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
+        <text x="186" y="162" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">طُلبت الصيانة، والمحدِّد متوقف</text>
+      </svg>
+      <figcaption>أسطر التنبيه فوق لوحة القيادة ومعنى كل لون.</figcaption>
+    </figure>
+    <p>المسافات والمديات واللون موجودة في قسم <code>[TrackAlerts]</code> من ملف INI.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="مخطط التحذيرات فوق لوحة القيادة">
+      <rect width="400" height="230" fill="#3b4048"/>
+      <!-- slow car + sector yellow -->
+      <rect x="62" y="14" width="312" height="34" rx="8" fill="#1c1d20"/>
+      <text x="218" y="38" fill="#ffd91a" font-size="18" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2   STOPPED 420 m (2 cars)</text>
+      <!-- pit limit reminder over the speed box -->
+      <rect x="214" y="56" width="142" height="30" rx="8" fill="#1c1d20"/>
+      <text x="285" y="77" fill="#ffd91a" font-size="15" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
+      <!-- dashboard -->
+      <rect x="120" y="94" width="80" height="56" rx="8" fill="#1c1d20"/>
+      <text x="160" y="138" fill="#e6e6e6" font-size="44" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">4</text>
+      <rect x="210" y="94" width="150" height="56" rx="8" fill="#1c1d20"/>
+      <text x="285" y="134" fill="#e6e6e6" font-size="28" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">188 km/h</text>
+      <text x="40" y="168" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">سيارتان متوقفتان في القطاع الأصفر أمامك؛ وطُلب التوقف للصيانة</text>
+      <!-- over speed -->
+      <rect x="14" y="180" width="128" height="40" rx="8" fill="#f21f1a"/>
+      <text x="78" y="206" fill="#111" font-size="16" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">OVER SPEED</text>
+      <rect x="150" y="180" width="56" height="40" rx="8" fill="#1c1d20"/>
+      <text x="178" y="211" fill="#e6e6e6" font-size="28" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">2</text>
+      <rect x="212" y="180" width="110" height="40" rx="8" fill="#1c1d20"/>
+      <text x="267" y="207" fill="#e6e6e6" font-size="20" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">67 km/h</text>
+      <text x="330" y="205" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">الحدّ 60</text>
+    </svg>
+    <figcaption>في الأعلى: أسطر التحذير. في الأسفل: المحدِّد مفعّل لكن السرعة ما تزال فوق حدّ ممر الصيانة المضبوط.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="pedals">مخطط الدواسات</h2>
+<div class="feature">
+  <div>
+    <p>سجلّ متحرك لآخر بضع ثوانٍ:</p>
+    <ul>
+      <li><span class="swatch" style="background:#26c6da"></span><strong>دواسة الوقود</strong> و
+      <span class="swatch" style="background:#ffb300"></span><strong>الكبح</strong>. الخط الرئيسي هو ما
+      ضغطته. وخط باهت باللون نفسه تحته يُظهر ما استخدمته السيارة فعلاً: للكبح، ضغط الكبح على
+      العجلات بعد ABS؛ وللوقود، ما يتبقى بعد التحكم بالجرّ. وحيث لا يتدخل شيء
+      يختفي تحت الخط الرئيسي، فالظل الباهت المرئي يعني أن ABS أو TC يعمل.</li>
+      <li>شريطان رفيعان في الأعلى يعلّمان حيث انغلقت عجلة
+      (<span class="swatch" style="background:#ffb300"></span>كهرماني، تحت الكبح) أو دارت في مكانها
+      (<span class="swatch" style="background:#26c6da"></span>سماوي، تحت القوة)؛ وكلما اشتد الانزلاق زاد طول
+      العلامة وسطوعها.</li>
+    </ul>
+    <p>يغطي المخطط نحو آخر 10 ثوانٍ، والأحدث على اليمين. تتلاشى اللوحة بأكملها بعد 2 ث من التوقف
+    مع رفع قدميك عن الدواسات (<code>[PedalTrace] IdleFadeSeconds</code>) وتعود حين تتحرك أو
+    تضغط دواسة؛ ولا تتلاشى أبداً في وضع التخطيط. مقدار الانزلاق الذي يُحتسب يُضبط بـ <code>SlipDeadzone</code> /
+    <code>SlipFullScale</code> (الانغلاق) و<code>SpinDeadzone</code> / <code>SpinFullScale</code> (دوران العجلات).</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 190" role="img" aria-label="مخطط الدواسات">
+      <rect width="400" height="190" fill="#3b4048"/>
+      <rect x="20" y="20" width="360" height="150" rx="8" fill="#1c1d20" opacity="0.85"/>
+      <line x1="30" y1="95" x2="370" y2="95" stroke="#4a4d53" stroke-dasharray="4 4"/>
+      <polyline fill="none" stroke="#26c6da" stroke-width="3" points="30,35 120,35 135,160 200,160 215,120 250,80 290,35 370,35"/>
+      <polyline fill="none" stroke="#ffb300" stroke-width="3" points="30,160 128,160 140,40 175,45 200,110 215,160 370,160"/>
+      <text x="300" y="185" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">الزمن &rarr; الآن</text>
+    </svg>
+    <figcaption>كبح، ثم العودة إلى دواسة الوقود.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="delta">فارق اللفة وشريط السرعة</h2>
+<div class="feature">
+  <div>
+    <p>يُظهر <strong>شريط الفارق</strong> كم أنت متقدم أو متأخر، بالمقارنة عند النقطة نفسها من الحلبة،
+    أمام مرجعين:</p>
+    <ul>
+      <li><strong>أفضل الجلسة:</strong> أسرع لفة لك في هذه الجلسة.</li>
+      <li><strong>الأفضل:</strong> أفضل زمن لك على الإطلاق لهذه السيارة والحلبة، محفوظ بين مرات التشغيل.</li>
+    </ul>
+    <p>يمكن إظهار كل صف أو إخفاؤه وحده (<em>Delta bar (session)</em> و<em>Delta bar (best)</em> في
+    قائمة الاختصارات)، ولكل منهما موضعه الخاص.</p>
+    <ul>
+      <li>صف الجلسة شريط عليه الرقم، مثلاً <strong>SB -0.342</strong>: يمتد الشريط يسار
+      خط المنتصف حين تكون متقدماً ويميناً حين تكون متأخراً. ولونه يُظهر الاتجاه لا الإشارة:
+      <span class="swatch" style="background:#43a047"></span>أخضر ما دام الفارق يتحرك لصالحك (تكسب
+      وقتاً)، و<span class="swatch" style="background:#e53935"></span>أحمر ما دام يتحرك ضدك، فإضاعة
+      أفضلية تظهر حمراء فوراً. والرقم عليه أبيض دائماً. إلى أن يوجد أفضل للجلسة (لفة الخروج
+      وأول لفة سريعة) يقرأ الصف <em>no session best set yet</em> (لم يُسجَّل أفضل للجلسة بعد).</li>
+      <li>صف الأفضل رقم فقط، <strong>PB +0.120</strong>، أخضر حين تكون متقدماً على أفضلك على الإطلاق وأحمر
+      حين تكون متأخراً. ويقرأ <em>PB --.---</em> في وضع التخطيط قبل أن يكون لديك واحد.</li>
+      <li>يمتلئ الشريط عند 1 ث. إذا تجاوز فارق لفة ذلك، يتسع مدى الشريط بثوانٍ كاملة (حتى
+      10 ث) لبقية تلك اللفة، ويعود إلى 1 ث في اللفة التالية (<code>MaxBarSeconds</code>،
+      <code>AutoBarWindowEnabled</code>، <code>BarWindowMaxSeconds</code>).</li>
+      <li>عند خط النهاية يبقى فارق اللفة التي أنهيتها للتو على الشاشة 3 ث، لتتمكن من قراءته
+      (<code>FreezeAfterLineSeconds</code>).</li>
+      <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> يمسح أفضل الجلسة؛ و<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>6</kbd>
+      مرتين يحذف الأفضل الشخصي المحفوظ لهذه السيارة والحلبة.</li>
+    </ul>
+    <p>يُظهر <strong>شريط السرعة</strong> فوقه شريطين، كلٌّ منهما لفة كاملة من اليسار إلى اليمين: آخر
+    لفة أكملتها في الأعلى واللفة التي أنت فيها في الأسفل، تمتلئ أثناء القيادة. كل شريحة صغيرة من الحلبة
+    <span class="swatch" style="background:#43a047"></span>خضراء إن حملت فيها سرعة أكبر من
+    اللفة المرجعية، و<span class="swatch" style="background:#e53935"></span>حمراء إن كانت أقل. شريط الفارق يخبرك
+    <em>كم</em> من الوقت كسبت؛ والشريط يخبرك <em>أين</em>.</p>
+    <p>الشريط (<em>Delta-speed strip</em> في قائمة الاختصارات) <strong>متوقف افتراضياً</strong>. التفاصيل:</p>
+    <ul>
+      <li>المرجع هو أفضل الجلسة (<code>[MiniSector] UseSessionReference=0</code> يستخدم أفضلك على
+      الإطلاق). وإلى أن يوجد يقرأ <em>no session best set yet</em>.</li>
+      <li>تُقسَّم اللفة إلى 200 شريحة متساوية (<code>SegmentCount</code>). كل شريحة خضراء خالصة أو حمراء خالصة،
+      أياً كان حجم الفرق؛ وتظهر الشريحة الجديدة تدريجياً حين تقود عبرها.</li>
+      <li>خط رفيع تحت كل شريط يُظهر ما فعلته دواساتك هناك: أخضر حيث كنت تضغط الوقود، وأحمر
+      حيث كنت تكبح، ولا شيء أثناء الانسياب (<code>AccelLineEnabled</code>).</li>
+    </ul>
+    <p>تظهر <strong>لافتة DRS</strong> صغيرة حين يصبح DRS مسموحاً وما دام مفتوحاً. وهي لوحة مستقلة:
+    تقع تحت شريط الفارق مباشرةً حتى تنقلها، وتظهر حتى مع إطفاء شريط الفارق، ويُضبط حجمها بـ
+    <code>[LapDelta] DrsScale</code> وحده. تقرأ <strong>OPEN DRS</strong> (افتح DRS) وهي تومض، ما دام DRS مسموحاً
+    لكنه لم يُفتح بعد، و<strong>DRS ENGAGED</strong> (DRS مفعّل) ثابتة ما دام مفتوحاً؛ و<em>DRS sign + beep</em> في قائمة الاختصارات يبدّل اللافتة
+    والصفّارة معاً.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 170" role="img" aria-label="مخطط شريط الفارق">
+      <rect width="400" height="170" fill="#3b4048"/>
+      <g>
+        <rect x="30" y="18" width="340" height="12" fill="#1c1d20"/>
+        <rect x="30" y="18" width="60" height="12" fill="#43a047"/><rect x="90" y="18" width="40" height="12" fill="#e53935"/>
+        <rect x="130" y="18" width="90" height="12" fill="#43a047" opacity="0.6"/><rect x="220" y="18" width="70" height="12" fill="#e53935" opacity="0.7"/>
+        <rect x="290" y="18" width="80" height="12" fill="#43a047"/>
+        <rect x="30" y="34" width="200" height="12" fill="#1c1d20"/>
+        <rect x="30" y="34" width="70" height="12" fill="#43a047"/><rect x="100" y="34" width="60" height="12" fill="#43a047" opacity="0.5"/>
+        <rect x="160" y="34" width="70" height="12" fill="#e53935"/>
+        <rect x="230" y="34" width="140" height="12" fill="#1c1d20" opacity="0.4"/>
+      </g>
+      <rect x="30" y="62" width="340" height="40" rx="6" fill="#1c1d20"/>
+      <rect x="200" y="70" width="95" height="24" fill="#43a047"/>
+      <line x1="200" y1="62" x2="200" y2="102" stroke="#e6e6e6" stroke-width="2"/>
+      <text x="200" y="128" fill="#e6e6e6" font-size="22" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">-0.34</text>
+      <text x="30" y="155" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">شريطا السرعة (اللفة الأخيرة، هذه اللفة) فوق شريط الفارق</text>
+    </svg>
+    <figcaption>متقدم 0.34 ث على المرجع، مع خسارة طفيفة في الشريحة الظاهرة بالأحمر في هذه اللفة.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="relative">التوقيت النسبي</h2>
+<div class="feature">
+  <div>
+    <p><strong>في السباق:</strong> المتصدر إضافة إلى السيارات التي أمامك وخلفك مباشرةً في ترتيب السباق. ويُضبط
+    عدد المعروض منها بالمنزلق في قائمة الاختصارات. <strong>في التمرين والتأهيل</strong> (وفي
+    السباقات المعروضة بترتيب الحلبة): السيارات الأقرب إليك فعلياً على الحلبة، مع <strong>تثبيت المتصدر دائماً
+    في الأعلى</strong>. وفجوة صفّه تُظهر فجوتك <em>أنت</em> إليه؛ وحين يكون قريباً خلفك ليسبقك بلفة، يظهر
+    مجدداً أيضاً في الأسفل في موضعه على الحلبة.</p>
+    <p>يُظهر الرأس لفات <strong>Stint</strong> (الفترة) مع زمن الفترة بين قوسين، مثلاً <code>Stint 5.3 (12:34)</code>
+    (يُعاد كلاهما عند كل خروج من الصيانة)، ثم عدد اللفات وما تبقى من السباق. في التمرين والتأهيل يُظهر دائماً ساعة الجلسة، إضافة إلى اللفات المتبقية إن كان للجلسة حدّ لفات أيضاً (مثلاً <code>12:34 left, 1 lap</code>). وللسيارة التي في اللفة نفسها معك، الفجوة هي فجوة التوقيت الحي الخاصة بـ rFactor 2، فتطابق مربع الفجوات.</p>
+    <table>
+      <tr><th>العمود</th><th>المعنى</th></tr>
+      <tr><td>المركز</td><td>المركز في السباق.</td></tr>
+      <tr><td>رقم السيارة</td><td>فقط مع تفعيل <em>Car numbers (standings)</em>: <em>#7</em>.</td></tr>
+      <tr><td>+/-</td><td>المراكز المكتسبة (<span style="color:#3fd14a">أخضر</span>) أو المفقودة (<span style="color:#ff4040">أحمر</span>) في اللفة الأخيرة.</td></tr>
+      <tr><td>الاسم</td><td>يُختصر إلى 14 حرفاً. صفّك أنت يقرأ <em>Name (you)</em> (الاسم - أنت)، بلونه الخاص مع شريط باهت خلفه. السيارات التي سبقتها بلفة تظهر بالأزرق؛ والسيارات المتقدمة عليك بلفة أو أكثر بالأحمر. والسيارة المعروضة مرة ثانية في موضعها على الحلبة يظهر فارق لفاتها بعد اسمها، مثلاً <em>M. Rossi +1L</em>.</td></tr>
+      <tr><td>الفجوة</td><td>الثواني إلى تلك السيارة، ملوّنة بحسب تقلّص الفجوة أو اتساعها؛ فارغة في صفّك و<em>PIT</em> (صيانة) للسيارة في الصيانة. السيارات في لفة مختلفة تُحوَّل إلى ثوانٍ باستخدام زمن لفتك المعتاد مؤخراً.</td></tr>
+      <tr><td>اللفات</td><td>للسيارة في لفة مختلفة: كم لفة هي متقدمة (<em>+1</em>) أو متأخرة (<em>-1</em>) عنك.</td></tr>
+      <tr><td>اللفة الأخيرة</td><td>أحمر إن تفوّقت لفتهم الأخيرة على لفتك، وأخضر إن كانت لفتك أسرع، و<span style="color:#bf59ff">بنفسجي</span> إن كانت أسرع لفة في الجلسة.</td></tr>
+      <tr><td>الإطار</td><td>متوقف افتراضياً (<code>[RelativeTiming] ShowTyre=1</code>). حرف التركيبة بألوان F1: S أحمر، M أصفر، H أبيض، I أخضر، W أزرق؛ والتركيبة الأخرى تُظهر حرفها الأول بالرمادي، والسيارة بإطارات أمامية وخلفية مختلفة تُظهر كليهما (<em>S/M</em>)، و<em>-</em> تعني غير معروف. تفعيله يجعل rFactor 2 يرسل للإضافة بيانات كل سيارة، وهذا يكلّف المعالج قليلاً أكثر.</td></tr>
+      <tr><td>اللفات منذ الصيانة</td><td>فقط مع تفعيل <em>Laps since pit (standings)</em>: <em>L12</em>، و<em>L?</em> حتى تدخل السيارة الصيانة، ويُعتَّم أثناء وجودها في الصيانة.</td></tr>
+    </table>
+    <p>حين يتغيّر مركز سيارة، يومض صفّها بأكمله بأخضر باهت (تقدّم) أو أحمر باهت (تراجع) ثم يتلاشى.
+    رقم اللفة في الرأس يقرأ <em>Lap 12.3 / 30</em> (اللفة 12.3 / 30) في سباق باللفات (مع <em>~30</em> حين يكون المجموع
+    تقديرياً) أو <em>Total 12.3</em> (المجموع 12.3) في غير ذلك، يليه ما تبقى: <em>8 laps left</em> (8 لفات متبقية)، <em>23:10 left</em> (متبقٍ 23:10)،
+    أو <em>23:10 left, 1 lap</em>. يُظهر الجدول 6 سيارات افتراضياً، ومن 3 إلى 12 بالمنزلق
+    (<code>VisibleCars</code>).</p>
+    <p><strong>مربع الفجوات:</strong> جدول ثانٍ أصغر فيه فقط السيارتان أمامك في ترتيب السباق،
+    وأنت، والسيارتان خلفك، مختارة من كامل المشاركين (مع استبعاد المنسحبين). في التمرين والتأهيل يُظهر
+    عمود الفجوة فرق أفضل لفة لكل سيارة عن لفتك؛ وفي السباق يُظهر الفاصل في السباق. وأسرع لفات الجلسة
+    تظهر بالبنفسجي. يبدأ تحت
+    الترتيب مباشرةً، ويُنقل ويُغيَّر حجمه وحده في وضع التخطيط، وله صفّه الخاص في قائمة الاختصارات.</p>
+    <p><strong>المرافقة:</strong> حين يقود زميلك في الفريق سيارتكما المشتركة، لا يحدد rFactor 2 أي سيارة على أنها سيارتك.
+    عندئذ تستخدم الواجهة آخر سيارة قدتها (محفوظة في <code>[Session] LastVehicle</code>)، فيتبع الترتيب والغيار
+    والسرعة والوقود سيارتك لا سيارة عشوائية. استخدم <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>
+    لإظهار الواجهة وأنت لا تقود.</p>
+    <p>يُظهر التذييل أسرع لفة في الجلسة ومن سجّلها، بالبنفسجي، يليها أفضل لفة لك في هذه الجلسة (PB). وعند العلم المربّع
+    يتجمّد الجدول على حاله، لأن أرقام الفجوات في اللعبة تفقد معناها بمجرد أن ينهي المتصدر السباق.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="مخطط التوقيت النسبي">
+      <rect width="400" height="250" fill="#3b4048"/>
+      <rect x="15" y="15" width="370" height="220" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <g font-family="Segoe UI, sans-serif" font-size="14" fill="#e6e6e6">
+        <text x="30" y="45">1</text><text x="60" y="45"></text><text x="90" y="45">M. Rossi</text><text x="250" y="45" text-anchor="end" fill="#ff7a7a">-24.6</text><text x="320" y="45" text-anchor="end" fill="#ff7a7a">1:46.9</text><text x="360" y="45" fill="#cfd2d6">M</text>
+        <text x="30" y="75">4</text><text x="56" y="75" fill="#3fd14a">+1</text><text x="90" y="75">J. Smith</text><text x="250" y="75" text-anchor="end" fill="#3fd14a">-1.8</text><text x="320" y="75" text-anchor="end" fill="#bf59ff">1:46.4</text><text x="360" y="75" fill="#cfd2d6">S</text>
+        <rect x="22" y="88" width="356" height="28" rx="4" fill="#3a3d44"/>
+        <text x="30" y="107" font-weight="700">5</text><text x="90" y="107" font-weight="700">You</text><text x="320" y="107" text-anchor="end" font-weight="700">1:47.2</text><text x="360" y="107" fill="#cfd2d6">M</text>
+        <text x="30" y="139">6</text><text x="56" y="139" fill="#ff4040">-1</text><text x="90" y="139">A. Novak</text><text x="250" y="139" text-anchor="end" fill="#ff7a7a">+0.9</text><text x="320" y="139" text-anchor="end" fill="#3fd14a">1:47.8</text><text x="360" y="139" fill="#cfd2d6">M</text>
+        <text x="30" y="171" fill="#6fa8ff">14</text><text x="90" y="171" fill="#6fa8ff">K. Lee</text><text x="250" y="171" text-anchor="end" fill="#6fa8ff">+3.2</text><text x="320" y="171" text-anchor="end" fill="#3fd14a">1:51.0</text><text x="360" y="171" fill="#cfd2d6">H</text>
+        <line x1="30" y1="190" x2="370" y2="190" stroke="#3a3d44"/>
+        <text x="30" y="216" fill="#bf59ff" font-size="13">Fastest lap  1:46.4  J. Smith</text>
+      </g>
+    </svg>
+    <figcaption>لقد سبقت السيارة 14 بلفة (أزرق). J. Smith يملك أسرع لفة بالبنفسجي وتقدّم مركزاً.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="fueltyre">الوقود والإطارات وتوزيع الكبح</h2>
+<div class="feature">
+  <div>
+    <p>ثلاثة مربعات، يمكن إظهار كلٍّ منها أو إخفاؤه وحده.</p>
+    <h3>الوقود</h3>
+    <p>الوقود المتبقي بالزمن واللفات. يُتعلَّم الاستهلاك لكل سيارة وحلبة من لفاتك النظيفة؛ وتُتجاهل لفات الصيانة والتزوّد
+    ولفات سيارة الأمان والقيم الشاذة، ويُراعى مُضاعِف الوقود في الجلسة. الصفوف
+    (<em>Fuel box</em> في قائمة الاختصارات):</p>
+    <table>
+      <tr><th style="width:34%">الصف</th><th>المعنى</th></tr>
+      <tr><td colspan="2"><strong>التمرين والتأهيل</strong></td></tr>
+      <tr><td>Fuel Stint (وقود الفترة)</td><td>ما احتواه الخزان في بداية هذه الفترة، بالدقائق واللفات (<em>45 min / 20.1 laps</em>).</td></tr>
+      <tr><td>Fuel Left (الوقود المتبقي)</td><td>كم يدوم الوقود الذي في الخزان الآن، بالدقائق واللفات.</td></tr>
+      <tr><td>Stint Time (زمن الفترة)</td><td>كم مضى على الفترة الحالية.</td></tr>
+      <tr><td colspan="2"><strong>السباقات</strong></td></tr>
+      <tr><td>Fuel Load (حمولة الوقود)</td><td>اللترات في الخزان.</td></tr>
+      <tr><td>Fuel Time Left (زمن الوقود المتبقي)</td><td>كم يدوم ذلك الوقود. في سباق بالزمن يُلوَّن مقابل زمن السباق المتبقي.</td></tr>
+      <tr><td>Fuel Laps Left (لفات الوقود المتبقية)</td><td>كم لفة يكفي ذلك الوقود، ملوّنة مقابل اللفات التي ما تزال لتقودها.</td></tr>
+      <tr><td>Fuel To Finish (الوقود حتى النهاية)</td><td>اللترات اللازمة لبلوغ النهاية؛ أحمر حين يكون أكثر مما لديك.</td></tr>
+      <tr><td>Fuel Delta (فارق الوقود)</td><td>Fuel Load ناقص Fuel To Finish: الموجب فائض، والسالب (أحمر) نقص.</td></tr>
+      <tr><td>Full Race Fuel (وقود السباق كاملاً)</td><td>اللترات التي يحتاجها السباق بأكمله من البداية.</td></tr>
+    </table>
+    <p>يكون Fuel Time Left وFuel Laps Left <span class="swatch" style="background:#3ccf4e"></span>أخضرين مع وجود وقود
+    فائض، و<span class="swatch" style="background:#ff9919"></span>برتقاليين مع <em>marginal</em> (على الحد) بعد القيمة حين
+    يكون الفائض أقل من دقيقتين أو لفة واحدة (<code>[FuelTyrePanel] FuelMarginMinutes</code>،
+    <code>FuelMarginLaps</code>)، و<span class="swatch" style="background:#e53935"></span>أحمرين حين ينفد الوقود
+    قبل النهاية. وحين يسوء الوضع تظهر رسالة لمدة 3 ث: <em>FUEL MARGINAL -- 12 min / 5.2 laps left</em>
+    أو <em>FUEL SHORT -- ...</em>.</p>
+    <h3>الإطارات</h3>
+    <p>تحت العنوان <em>Wear %/lap</em> (التآكل %/لفة)، شبكة 2&times;2 مرتّبة مثل السيارة (FL, FR, RL, RR) تعطي تآكل كل
+    إطار في هذه اللفة بالنسبة المئوية. يتحول الرقم إلى الأحمر حين يتآكل ذلك الإطار أسرع من
+    متوسطه الأخير بأكثر من 1.5 مرة. وفي السباقات يُلوَّن رقم الإطار أيضاً بالبرتقالي حين يتجه إلى أقل من 40% متبقٍ عند
+    النهاية، وبالأحمر لأقل من 20%.</p>
+    <ul>
+      <li><strong>To 20% Life</strong> (حتى 20% عمر): الإطار الذي سيبلغ 20% أولاً وكم بقي حتى يبلغها، مثلاً
+      <em>FR 24 min</em>.</li>
+      <li><strong>Tyre @ Race End</strong> (الإطار عند نهاية السباق) (في السباقات فقط): العمر المتوقع المتبقي لأسوأ إطار عند النهاية، مثلاً
+      <em>FR 35%</em>، أحمر تحت 20%. إذا لم يكفِ الوقود حتى النهاية (أي ستتوقف ويمكنك تغيير الإطارات)،
+      يصبح <strong>Tyre @ Stint End</strong> (الإطار عند نهاية الفترة) وينظر إلى نهاية هذه الفترة بدلاً من ذلك.</li>
+      <li>حين يسوء ذلك تظهر رسالة لمدة 3 ث: <em>TYRE WEAR LOW -- FR ~35% at race end</em> أو
+      <em>TYRE WEAR CRITICAL -- ...</em>.</li>
+    </ul>
+    <h3>توزيع الكبح</h3>
+    <p>توزيع الكبح الحالي، أمامي وخلفي، كما في المرآب: <code>BB 55F/45R</code> (لا يظهر الكسر العشري إلا حين لا يكون الرقم صحيحاً). وتحته، لمدة 10 ثوانٍ بعد كل تغيير، <strong>Moved fwd</strong> (نُقل للأمام) أو <strong>Moved back</strong> (نُقل للخلف)، فترى أن النقرة سُجِّلت؛ وإلا فالتغيير الكلي منذ مغادرتك المرآب، مثلاً <code>1.0% fwd</code>. أخضر حين يكون التوزيع قد تحرك للأمام، وأحمر حين يكون قد تحرك للخلف.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="مخطط لوحة الوقود والإطارات">
+      <rect width="400" height="230" fill="#3b4048"/>
+      <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
+        <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Laps Left</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
+        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
+        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
+        <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="218" y="56" font-size="20">BB 56.4F/43.6R</text>
+        <text x="218" y="86" font-size="15" fill="#3fd14a">Moved fwd</text>
+        <rect x="15" y="122" width="370" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
+        <text x="28" y="146" font-size="13" fill="#8d9097">Wear %/lap</text>
+        <text x="40" y="172" font-size="16">1.8</text><text x="100" y="172" font-size="16" fill="#ff4040">2.9</text>
+        <text x="40" y="196" font-size="16">1.4</text><text x="100" y="196" font-size="16">1.5</text>
+        <text x="170" y="172" font-size="13" fill="#cfd2d6">To 20% Life</text><text x="372" y="172" font-size="13" text-anchor="end">FR 24 min</text>
+        <text x="170" y="196" font-size="13" fill="#cfd2d6">Tyre @ Race End</text><text x="372" y="196" font-size="13" text-anchor="end">FR 35%</text>
+      </g>
+    </svg>
+    <figcaption>الوقود (صفوف السباق)، وتوزيع الكبح بعد نقرة للأمام مباشرةً، وتآكل الإطارات مع تآكل الأمامي الأيمن بسرعة غير معتادة (أحمر). القيم أمثلة فقط.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="stint">أهداف الفترة: توفير الوقود وتآكل الإطارات</h2>
+<p>للسباقات الطويلة التي تُقاد بفترات ثابتة الطول. كلاهما يُضبط في ملف INI، ويُنقل ويُغيَّر حجمه في وضع التخطيط، ويمكن
+إطفاؤه بصفّه في قائمة الاختصارات.</p>
+<h3>مربع الوقود (بسيط أو متقدم)</h3>
+<p>لمربع الوقود وضعان، يُبدَّل بينهما بإعداد المقبض <strong>Fuel box</strong> أو
+<code>[FuelSave] FuelBoxMode</code>.</p>
+<p>الوضع <strong>Simple</strong> بلا شريط ولا يحتاج هدف فترة. يُظهر جدول صغير <strong>Fuel</strong> (الوقود) في
+الخزان وكم <strong>Lasts</strong> (يدوم)، في صفين: <strong>At stint start</strong> (عند بداية الفترة) و
+<strong>Now</strong> (الآن). في السباقات تكون أرقام Now <span class="swatch" style="background:#e53935"></span>حمراء إن
+نفد الوقود قبل النهاية، و<span class="swatch" style="background:#ffbf26"></span>كهرمانية إن كان الفائض أقل من
+لفة، و<span class="swatch" style="background:#3ccf4e"></span>خضراء في غير ذلك. اللفة هنا هي أفضل
+لفة نظيفة لك مضروبة في 1.2، والسباق بالزمن يشمل اللفة التي تبدؤها بعد وصول الساعة إلى 0:00. وخارج السباقات تكون
+الأرقام بيضاء.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="مخطط مربع الوقود البسيط">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="90" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <text x="150" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Fuel</text>
+    <text x="250" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Lasts</text>
+    <text x="35" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">At stint start</text>
+    <text x="150" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">62.0 L</text>
+    <text x="250" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">55:10 (24.1 laps)</text>
+    <text x="35" y="88" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">Now</text>
+    <text x="150" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">31.4 L</text>
+    <text x="250" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">27:55 (12.2 laps)</text>
+  </svg>
+  <figcaption>الوضع البسيط: أخضر، الوقود يبلغ النهاية بفائض يزيد على لفة.</figcaption>
+</figure>
+<p>الوضع <strong>Advanced</strong> هو شريط توفير الوقود أدناه مع جدوله.</p>
+<h3>شريط توفير الوقود (متقدم)</h3>
+<p>اضبط طول الفترة الذي تحتاج أن يكفيه الخزان، فيخبرك الشريط مباشرةً طوال كل لفة إن كنت
+تستهلك وقوداً أكثر أو أقل مما يسمح به ذلك. يُحسب عدد اللترات المستهدف لكل لفة من الوقود في الخزان،
+وزمن الفترة المتبقي، وإيقاع لفاتك النظيفة: بمجرد مغادرتك ممر الصيانة، ومجدداً في بداية كل لفة.</p>
+<ul>
+  <li>يمتلئ الشريط <span class="swatch" style="background:#3ccf4e"></span>بالأخضر ما دمت تحت الهدف بالنسبة
+    للمسافة المقطوعة حتى الآن، و<span class="swatch" style="background:#e53935"></span>بالأحمر ما دمت فوقه.</li>
+  <li>على الشريط نفسه، يساراً: <strong>FUEL +0.12 L</strong>، كم أنت فوق (موجب) أو تحت (سالب) الهدف
+    بالنسبة للمسافة التي قدتها حتى الآن في هذه اللفة (ويُضاف <em>(learn)</em> (تعلّم) ما دامت الإضافة ما تزال تتعلّم
+    أين في اللفة تستهلك هذه السيارة وقودها). يميناً: اللترات المستهدفة لكل لفة وفرق اللفة الأخيرة عنها،
+    مثلاً <em>2.71/lap, last -0.04</em>. وبدون هدف يقول الشريط السبب بدلاً من ذلك: <em>FUEL: target after first
+    lap</em> (الهدف بعد اللفة الأولى)، <em>FUEL: target set after pit exit</em> (يُضبط الهدف بعد الخروج من الصيانة) (أثناء وجودك في الصيانة) أو <em>FUEL: stint time up</em> (انتهى زمن الفترة) (بقي نصف لفة أو
+    أقل من الفترة).</li>
+  <li>يُظهر الجدول تحته، من الأعلى إلى الأسفل: <strong>Stint left</strong> (المتبقي من الفترة: الزمن واللفات التي ما تزال لتقودها في
+    الفترة)، <strong>Fuel lasts</strong> (يدوم الوقود: كم يدوم الوقود في الخزان باستهلاك اللفة الأخيرة، أخضر إن غطّى
+    المتبقي من الفترة، وأحمر إن لم يغطِّه)، <strong>Fuel to target</strong> (الوقود حتى الهدف: اللترات اللازمة لبلوغ نهاية الفترة
+    باستهلاك اللفة الأخيرة زائد <code>ReserveLitres</code>، وكم لديك من فائض أو نقص، مثلاً <em>34.1 L, 1.4
+    spare</em> (فائض 1.4): أخضر إن غطّاه الخزان، وأحمر إن لم يغطِّه)، <strong>Pit stops left</strong> (التوقفات المتبقية)، <strong>Fuel per
+    stop</strong> (الوقود لكل توقف) (انظر أدناه)، <strong>Fuel start / now</strong> (الوقود في البداية / الآن: اللترات التي بدأت بها الفترة واللترات في
+    الخزان الآن، <em>62.0 L / 35.5 L</em>) و<strong>Stint target</strong> (هدف الفترة: طول الفترة الذي ضبطته، بالزمن
+    واللفات، واللترات لكل لفة التي يسمح بها). تتحدّث أرقام الجدول 5 مرات في الثانية.</li>
+  <li>في السباقات، <strong>Pit stops left</strong> و<strong>Fuel per stop</strong>: اللترات التي ما تزال لازمة
+    لبلوغ العلم مع بقاء <code>ReserveLitres</code>، مقسّمة بالتساوي على التوقفات، فتكون الفترات متقاربة
+    والسيارة أخف ما يمكن. إذا كانت قواعد السباق تفرض توقفات أكثر مما يفرضه الوقود، فاضبط
+    <code>[FuelSave] RequiredStops</code> (أو إعداد المقبض <strong>Required stops</strong>)؛ والتوقفات التي تمّت
+    تُحتسب منها، ويُظهر الصف "(required)" (إلزامي). والتوقفات الإلزامية مع وجود وقود كافٍ أصلاً تُظهر
+    "0 L, just stop" (0 لتر، توقف فقط). وحين لا يلزم توقف يقرأ <em>none, 4.2 L spare</em> (لا شيء، فائض 4.2 لتر)؛ وإلا <em>18.5 L each</em> (18.5 لتر لكل توقف). إذا
+    كان حجم الخزان مجهولاً، يصبح الصف <strong>Fuel for last stop</strong> (وقود آخر توقف) ويُظهر الكمية كلها التي ما تزال
+    لتُضاف، <em>add 40.0 L in all</em> (أضف 40.0 لتراً إجمالاً). وخارج السباقات تقرأ هذه الصفوف <em>-- (race only)</em> (للسباق فقط). في السباق
+    بالزمن يحسب حتى نهاية اللفة التي ستكون فيها حين ينتهي الوقت. ويبقى الجدول ظاهراً في ممر الصيانة.
+    وتبدأ الفترة من جديد حين يُضاف وقود، أو حين تعود إلى المرآب.</li>
+  <li>متوقف إلى أن تضبط طول فترة: <code>[FuelSave] StintMinutes=50</code> (مثلاً)، أو بإعداد المقبض. يُحفظ طول الفترة، وهدف تآكل الإطارات وزمنه أدناه، لكل سيارة. و<code>ReserveLitres</code>
+    هو ما يجب أن يتبقى في النهاية (الافتراضي 0.5)، و<code>BarWindowLitres</code> حجم الفرق الذي يملأ
+    نصف الشريط (الافتراضي 0.10).</li>
+</ul>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 184" role="img" aria-label="مخطط مربع الوقود المتقدم">
+    <rect width="400" height="184" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="164" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <rect x="40" y="18" width="320" height="22" rx="3" fill="#2a2d33"/>
+    <rect x="200" y="18" width="70" height="22" fill="#3ccf4e" opacity="0.8"/>
+    <line x1="200" y1="14" x2="200" y2="44" stroke="#fff"/>
+    <text x="46" y="33" fill="#ffffff" font-size="10" font-family="Segoe UI, sans-serif">FUEL -0.08 L</text>
+    <text x="354" y="33" fill="#ffffff" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">2.71/lap, last -0.04</text>
+    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint left</text>
+    <text x="360" y="60" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">31:10 (12.4 laps)</text>
+    <text x="40" y="77" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel lasts</text>
+    <text x="360" y="77" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">32:50 (13.1 laps)</text>
+    <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
+    <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
+    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops left</text>
+    <text x="360" y="111" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
+    <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
+    <text x="360" y="128" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
+    <text x="40" y="145" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel start / now</text>
+    <text x="360" y="145" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">62.0 L / 35.5 L</text>
+    <text x="40" y="162" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint target</text>
+    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00 (22.0 laps), 2.71 L/lap</text>
+  </svg>
+  <figcaption>الوضع المتقدم: يمتد الشريط بالأخضر من خط المنتصف ما دمت تحت هدف الوقود للفترة، وبالأحمر ما دمت فوقه، مع الهدف لكل لفة على يمينه؛ والجدول يشرح السبب. Fuel per stop أحمر لأن الوقود الموجود لا يبلغ العلم.</figcaption>
+</figure>
+<h3>هدف تآكل الإطارات</h3>
+<p>اضبط إلى أي حدّ يمكن أن تتآكل مجموعة الإطارات، وكم يجب أن تدوم. مربع صغير لكل إطار يُظهر تآكل اللفة الأخيرة
+(أخضر حين يكون تحت ما احتاجته تلك اللفة، وأحمر حين يكون فوقه) وكم من التآكل لكل لفة يستطيع كل إطار تحمّله الآن. ويُلوَّن كل مربع
+أيضاً مباشرةً طوال اللفة. ويبدأ العدّاد من جديد كلما رُكّبت إطارات جديدة.</p>
+<ul>
+  <li><code>[TyreSave] TargetWearPercent</code>: أقصى تآكل مسموح، الافتراضي 70%.</li>
+  <li><code>[TyreSave] TargetMinutes</code>: كم يجب أن تدوم المجموعة، الافتراضي 100. اضبطه على 0 لإخفاء اللوحة.</li>
+</ul>
+<p>ما يعرضه المربع (<em>Tyre wear target</em> في قائمة الاختصارات؛ و<strong>Tyre max wear</strong> و
+<strong>Tyre target time</strong> على المقبض):</p>
+<ul>
+  <li>الرأس، مثلاً <em>TYRES  max 70%  |  34:10 / 100:00</em>: أقصى تآكل مسموح، ثم المدة التي قضتها المجموعة الحالية
+    مقابل المدة التي يجب أن تدومها.</li>
+  <li>في مربع كل إطار: <strong>Last</strong> (الأخير: تآكل اللفة الأخيرة بالنسبة المئوية، أخضر حين يكون تحت ما احتاجته تلك اللفة، وأحمر حين
+    يكون فوقه)، <strong>Avg</strong> (المتوسط: متوسط التآكل لكل لفة لهذه المجموعة، أخضر أو أحمر مقابل ما يلزم الآن) و
+    <strong>Need</strong> (المطلوب: التآكل لكل لفة الذي ما يزال الإطار يتحمّله ليدوم المدة). <strong>Over max</strong> (فوق الأقصى)، بالأحمر،
+    تعني أن الإطار تجاوز أقصى تآكل فعلاً. و<em>--</em> تعني غير معروف بعد.</li>
+  <li>في الزاوية الخارجية للمربع: العمر المتبقي بالنسبة المئوية، وكم لفة أخرى يدوم بمتوسطه قبل أن
+    يبلغ أقصى تآكل، مثلاً <em>62% 14 laps</em> (و<em>99+ laps</em> حين يكون التآكل منخفضاً جداً).</li>
+  <li>يتدرّج لون المربع من الأخضر إلى الأحمر خلال اللفة بحسب استهلاك ذلك الإطار لأقل أو أكثر من
+    حصة اللفة المخطط لها.</li>
+  <li>لا تُحتسب إلا اللفات النظيفة. تغيير الأمامية فقط يُبقي سجلّ الخلفية. ويستمر عدّاد المجموعة
+    أثناء إخفاء المربع.</li>
+</ul>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 200" role="img" aria-label="مخطط مربع هدف تآكل الإطارات">
+    <rect width="400" height="200" fill="#3b4048"/>
+    <text x="200" y="24" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">TYRES  max 70%  |  34:10 / 100:00</text>
+    <rect x="70" y="34" width="126" height="76" rx="8" fill="#1f5a2a"/>
+    <rect x="204" y="34" width="126" height="76" rx="8" fill="#6a1f1c"/>
+    <rect x="70" y="116" width="126" height="76" rx="8" fill="#26292e"/>
+    <rect x="204" y="116" width="126" height="76" rx="8" fill="#26292e"/>
+    <g font-family="Segoe UI, sans-serif" font-size="11" text-anchor="middle">
+      <text x="78" y="47" fill="#d9d9d9" font-size="9" text-anchor="start">71% 18 laps</text>
+      <text x="133" y="64" fill="#59f266">Last 1.42</text><text x="133" y="80" fill="#59f266">Avg 1.50</text><text x="133" y="96" fill="#f2f2f2">Need 1.66</text>
+      <text x="322" y="47" fill="#d9d9d9" font-size="9" text-anchor="end">58% 7 laps</text>
+      <text x="267" y="64" fill="#ff594d">Last 2.10</text><text x="267" y="80" fill="#ff594d">Avg 1.98</text><text x="267" y="96" fill="#f2f2f2">Need 1.71</text>
+      <text x="133" y="134" fill="#59f266">Last 1.10</text><text x="133" y="150" fill="#59f266">Avg 1.12</text><text x="133" y="166" fill="#f2f2f2">Need 1.80</text>
+      <text x="78" y="184" fill="#d9d9d9" font-size="9" text-anchor="start">80% 29 laps</text>
+      <text x="267" y="134" fill="#59f266">Last 1.05</text><text x="267" y="150" fill="#59f266">Avg 1.08</text><text x="267" y="166" fill="#f2f2f2">Need 1.82</text>
+      <text x="322" y="184" fill="#d9d9d9" font-size="9" text-anchor="end">81% 31 laps</text>
+    </g>
+  </svg>
+  <figcaption>هدف تآكل الإطارات: الأمامي الأيمن يستهلك أكثر مما يتحمّل (أحمر)، والأمامي الأيسر أقل (أخضر).</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="temps">حرارة الإطارات</h2>
+<div class="feature">
+  <div>
+    <p>بعد كل منعطف، تُظهر ثلاثة أشرطة لكل إطار ذروة حرارة السطح عبر المداس (الخارج، والوسط،
+    والداخل)، مرتّبة مثل السيارة من الأعلى. تتشارك الإطارات الأربعة مقياساً واحداً، فتُقارن مباشرةً. وأسخن
+    منطقة في أي إطار تكون بكامل الارتفاع.</p>
+    <p>اللون يُظهر الحرارة نفسها: <span class="swatch" style="background:#3f8cff"></span>بارد،
+    و<span class="swatch" style="background:#43a047"></span>ضمن النطاق المثالي و
+    <span class="swatch" style="background:#e53935"></span>ساخن. والإطارات التي حملت الحمل في ذلك المنعطف
+    تُرسم أكثر سطوعاً. والغرض منه الحكم على زاوية الكامبر: أن يكون الداخل أسخن قليلاً من الخارج هو الهدف المعتاد.</p>
+    <p>يسمّي العنوان المنعطف واتجاهه، مثلاً <em>Corner 12: right turn</em> (المنعطف 12: انعطاف يمين)؛ وقبل أول
+    منعطف يقرأ <em>Tyre temps - no corner yet</em> (لا منعطف بعد). والصف في قائمة الاختصارات هو <em>Tyre temps
+    (corner)</em>.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="مخطط أشرطة حرارة الإطارات">
+      <rect width="400" height="200" fill="#3b4048"/>
+      <rect x="95" y="12" width="210" height="176" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="200" y="34" fill="#cfd2d6" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Corner 12: right turn</text>
+      <g>
+        <rect x="115" y="70" width="14" height="30" fill="#43a047"/><rect x="133" y="62" width="14" height="38" fill="#43a047"/><rect x="151" y="52" width="14" height="48" fill="#e53935"/>
+        <rect x="235" y="78" width="14" height="22" fill="#43a047" opacity="0.5"/><rect x="253" y="74" width="14" height="26" fill="#43a047" opacity="0.5"/><rect x="271" y="80" width="14" height="20" fill="#3f8cff" opacity="0.5"/>
+        <rect x="115" y="132" width="14" height="40" fill="#43a047"/><rect x="133" y="136" width="14" height="36" fill="#43a047"/><rect x="151" y="130" width="14" height="42" fill="#43a047"/>
+        <rect x="235" y="148" width="14" height="24" fill="#3f8cff" opacity="0.5"/><rect x="253" y="146" width="14" height="26" fill="#43a047" opacity="0.5"/><rect x="271" y="150" width="14" height="22" fill="#3f8cff" opacity="0.5"/>
+      </g>
+    </svg>
+    <figcaption>منعطف إلى اليمين: الإطارات اليسرى حملت الحمل فرُسمت ساطعة.</figcaption>
+  </figure>
+</div>
+
+<h2 id="brakes">حرارة المكابح</h2>
+<div class="feature">
+  <div>
+    <p>حرارة أقراص المكابح في صفين مرتّبين مثل السيارة: الأمامي في الأعلى، والخلفي تحته، والعجلات اليسرى على
+    اليسار. يمكن لكل عجلة أن تُظهر حتى ثلاثة أرقام: <strong>now</strong> (الآن)، و<strong>min</strong> (الأدنى) و
+    <strong>max</strong> (الأعلى) في آخر لفة كاملة. الأدنى يخبرك إن كان المكبح يبرد أكثر من اللازم على الخطوط المستقيمة،
+    والأعلى إن كان يسخن أكثر من اللازم في الكبحات الكبيرة.</p>
+    <p>اختر الأعمدة من القائمة، تحت صف المربع نفسه ("Brake temps: now / last lap min / last lap max").
+    يُظهر الأدنى والأعلى "--" حتى تُكمل لفة. ومع إطفاء الأعمدة الثلاثة يقول المربع
+    <em>no columns on</em> (لا أعمدة مفعّلة).</p>
+    <p>اللون يتبع الحرارة: <span class="swatch" style="background:#5a9cff"></span>بارد،
+    و<span class="swatch" style="background:#4ccf5a"></span>جيد،
+    و<span class="swatch" style="background:#ff9a1a"></span>دافئ و
+    <span class="swatch" style="background:#ff3333"></span>ساخن، مع تدرّج بينها. لا يخبر rFactor 2
+    الإضافات بالحرارة المثالية لمكابح السيارة، لذا تختار الواجهة نطاقاً من اسم السيارة: Porsche Cup و
+    GT4 ‏200&ndash;650&deg;C، وGT3 ‏200&ndash;700، وGTE ‏250&ndash;700، وGP3/F3 ‏250&ndash;750، وسيارات التورينغ 150&ndash;600،
+    والمكابح الكربونية (Super Formula، IndyCar، LMP1، F1) حتى 900&ndash;1000. وأي سيارة أخرى، أو مع
+    <code>[BrakeTemps] AutoRanges=0</code>، تستخدم <code>ColdC</code> و<code>GoodFromC</code> و<code>GoodToC</code> و
+    <code>HotC</code> (الافتراضي 250 / 350 / 650 / 800 &deg;C).
+    تُعرض بالفهرنهايت حين يكون مربع السرعة بالميل/س. متوقف افتراضياً.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="مخطط مربع حرارة المكابح">
+      <rect width="400" height="150" fill="#3b4048"/>
+      <rect x="30" y="20" width="340" height="110" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="150" y="42" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">LEFT</text>
+      <text x="290" y="42" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">RIGHT</text>
+      <text x="110" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
+      <text x="250" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
+      <text x="150" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">min</text>
+      <text x="290" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">min</text>
+      <text x="190" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
+      <text x="330" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
+      <text x="45" y="88" fill="#e0e0e0" font-size="14" font-family="Segoe UI, sans-serif">Front</text>
+      <text x="110" y="88" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">520</text>
+      <text x="150" y="88" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">310</text>
+      <text x="190" y="88" fill="#ff9a1a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">720</text>
+      <text x="250" y="88" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">540</text>
+      <text x="290" y="88" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">320</text>
+      <text x="330" y="88" fill="#ff3333" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">810</text>
+      <text x="45" y="116" fill="#e0e0e0" font-size="14" font-family="Segoe UI, sans-serif">Rear</text>
+      <text x="110" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">410</text>
+      <text x="150" y="116" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">260</text>
+      <text x="190" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">560</text>
+      <text x="250" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">420</text>
+      <text x="290" y="116" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">270</text>
+      <text x="330" y="116" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">570</text>
+    </svg>
+    <figcaption>بلغ الأمامي الأيمن 810&deg;C في اللفة الأخيرة: ساخن جداً. وكل المكابح تهبط إلى النطاق الأزرق على الخطوط المستقيمة.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<!-- ============================================================ -->
+<h2 id="engine">حرارة المحرك</h2>
+<p>يعطي rFactor 2 الإضافات الحرارتين وعلامة لحالة السخونة الزائدة للمحرك، لكن لا يعطيها
+حدود السيارة. لذا يتعلّم المربع ما هو طبيعي لهذه السيارة من قيادتك أنت بسرعة في هذه الجلسة: الأبيض
+طبيعي، و<span class="swatch" style="background:#ffb300"></span>الكهرماني أعلى من الطبيعي بوضوح، و
+<span class="swatch" style="background:#e53935"></span>الأحمر يعني أن اللعبة تقول إن المحرك يسخن زيادة. ومقدار
+الارتفاع عن الطبيعي الذي يحوّله إلى الكهرماني هو <code>[EngineTemps] WaterAmberMargin</code> (الافتراضي 6&nbsp;&deg;C) و
+<code>OilAmberMargin</code> (الافتراضي 8&nbsp;&deg;C). بعض السيارات لا تبلّغ الإضافات بأي حرارة؛ عندئذ يقول المربع فقط "Engine temp OK" (حرارة المحرك جيدة)، أو "OVERHEATING" (سخونة زائدة) على الأحمر حين تقول اللعبة ذلك.</p>
+<p>يقرأ السطران <em>Water 92C</em> (الماء) و<em>Oil 105C</em> (الزيت). بعد دقيقتين من القيادة بسرعة، وبمجرد
+تعلّم الطبيعي، يُضاف الفرق عن الطبيعي بين قوسين: <em>Water 92C (+3)</em>.</p>
+<p>يُنقل المربع ويُغيَّر حجمه في وضع التخطيط. أطفئه بصفّ <em>Water / oil temps</em> في قائمة الاختصارات.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="مربع حرارة المحرك">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="125" y="16" width="150" height="56" rx="8" fill="#1e2126"/>
+    <text x="200" y="38" fill="#f2f2f2" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Water 92C  (+3)</text>
+    <text x="200" y="58" fill="#ffbf26" font-size="13" text-anchor="middle" font-family="Segoe UI, sans-serif">Oil 121C  (+11)</text>
+    <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">الزيت أعلى من الطبيعي بوضوح: كهرماني</text>
+  </svg>
+  <figcaption>حرارة الماء / الزيت: الزيت ساخن.</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="ffb">ردّ القوة: الشدّة والطيف</h2>
+<h3>شدّة FFB</h3>
+<p>القوة التي يرسلها rFactor 2 إلى مقودك الآن، كنسبة من الشدّة الكاملة (تُثبَّت عند ذروتها
+لحظة لتتمكن من قراءتها)، والأعلى حتى الآن في هذه اللفة، والأعلى في اللفة الأخيرة مع مقدار ما كان من تلك اللفة
+عند 100% (القصّ / clipping). إذا كان رقم القصّ مرتفعاً، فاخفض شدّة FFB للسيارة.</p>
+<p>يقرأ <em>FFB  85%   lap max 100%</em> (أقصى اللفة) في السطر الأول و<em>Last lap max 100%  clip 2.3%</em> (أقصى اللفة الأخيرة، القصّ) في
+السطر الثاني (لا يظهر رقم القصّ إلا من 0.05%؛ و<em>Last lap max --</em> قبل أول لفة كاملة).</p>
+<p>يُنقل المربع ويُغيَّر حجمه في وضع التخطيط. أطفئه بصفّ <em>FFB strength</em> في قائمة الاختصارات.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="مربع شدّة FFB">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="103" y="16" width="194" height="56" rx="8" fill="#1e2126"/>
+    <text x="200" y="38" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FFB  85%   lap max 100%</text>
+    <text x="200" y="58" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap max 100%  clip 2.3%</text>
+    <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">2.3% من اللفة الأخيرة بالقوة الكاملة</text>
+  </svg>
+  <figcaption>شدّة FFB: اللفة الأخيرة شهدت قصّاً في 2.3% من الوقت.</figcaption>
+</figure>
+<h3>طيف FFB</h3>
+<div class="feature">
+  <div>
+    <p>يُظهر الترددات التي يحتويها ردّ القوة الذي يرسله rFactor 2 إلى مقودك، مباشرةً، من 1 هرتز حتى
+    200 هرتز (نصف معدل FFB في اللعبة البالغ 400 هرتز، وهو أقصى ما تحمله تلك الإشارة). محور التردد لوغاريتمي،
+    ومعلّم عند النقاط نفسها التي يستخدمها معادل FFB في Moza Pit House (5، 10، 15، 25، 30، 40، 50، 60، 80، 100 هرتز، إضافة إلى
+    150 و200)، فتستطيع مقابلته مباشرةً بمعادلك.</p>
+    <p>يُرسم الخط بنطاقات لوغاريتمية، 5 لكل عَقد افتراضياً (نحو 1، 1.6، 2.5، 4، 6.3، 10، 16، 25، 40، 63، 100،
+    160 و200 هرتز). كل نقطة هي الطاقة المجمّعة لكل ما في نطاقها، فالنطاقات العليا، التي تغطي ترددات
+    أكثر، تقع أعلى قليلاً من الدنيا. و<code>[FfbGraph] BandsPerDecade=10</code> يعطي نطاقات أدق
+    بثلث أوكتاف؛ و<code>0</code> يرسم نقطة لكل 1 هرتز بدلاً من ذلك. يغطي الخط الحي نحو آخر ثانية
+    من القيادة ويتحدّث حتى 60 مرة في الثانية؛ و<code>Realtime=0</code> يحسب متوسطه على
+    <code>WindowSeconds</code> بدلاً من ذلك.</p>
+    <ul>
+      <li><strong>1&ndash;5 هرتز:</strong> ثقل التوجيه وهو يتراكم ويخفّ عبر المنعطفات (أما الحمل
+      الثابت نفسه فيُظهره مربع شدّة FFB).</li>
+      <li><strong>5&ndash;25 هرتز:</strong> الأرصفة والمطبّات وحركة السيارة.</li>
+      <li><strong>25 هرتز فأعلى:</strong> ملمس الطريق والاهتزاز والخشونة.</li>
+    </ul>
+    <p>المحور العمودي لوغاريتمي بالنسبة المئوية من القوة الكاملة، فتبقى التفاصيل الصغيرة مرئية بجانب قوى
+    التوجيه الكبيرة.</p>
+    <p><strong>Clipping %</strong> (نسبة القصّ، أعلى اليمين) هي مقدار ما قضته القوة عند 100% من آخر 10 ث. وأثناء
+    القصّ تُقطع تغيّرات القوة، فلا تشعر بشيء حتى تعود تحت 100%. القصّات القصيرة على
+    الأرصفة غير ضارة. أما القصّ المستمر عبر المنعطفات السريعة فيعني أن إعداد FFB للسيارة مرتفع جداً لتلك
+    السيارة.</p>
+    <p><span style="color:#ff4a3d"><strong>الخط الأحمر</strong></span> هو الطيف في لحظة آخر
+    قصّ، ويتلاشى خلال 2 ث. يُظهر ما دفعه فوق الحدّ. الأحمر الأعلى في الطرف المنخفض يعني
+    حمل المنعطف نفسه؛ والأحمر في الوسط يعني الأرصفة أو المطبّات.</p>
+    <p><strong>الخط المنقّط</strong> تحت الخط الحي هو متوسط طيف آخر لفة كاملة لك (وإلى أن
+    تكون لديك واحدة، طيف اللفة حتى الآن)، فترى ما هو طبيعي لهذه السيارة والحلبة
+    (<code>ShowLapAverage</code>). إذا كانت إشارة FFB في اللعبة أبطأ من 400 هرتز، يُعتَّم الجزء من المخطط فوق نصف
+    معدلها ويُعلَّم، مثلاً <em>not in signal above 180 Hz</em> (غير موجود في الإشارة فوق 180 هرتز). ومع عدم وصول أي قوة من اللعبة يقول <em>no FFB signal</em> (لا إشارة FFB).</p>
+    <p>يُظهر العنوان معدل الإشارة نفسها (عادةً 400 هرتز)، مثلاً <em>FFB spectrum  (live 1 s)  dotted: last
+    lap  signal 400 Hz</em> (طيف FFB - حي 1 ث - المنقّط: اللفة الأخيرة - الإشارة 400 هرتز)؛ و<em>(average)</em> (متوسط) بدلاً من <em>(live 1 s)</em> مع <code>Realtime=0</code>. يقرأ هذا المخطط ما ترسله اللعبة؛ ثم تعمل عليه بعد ذلك مرشّحات
+    قاعدة مقودك ومعادلها.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 220" role="img" aria-label="مخطط طيف FFB">
+      <rect width="400" height="220" fill="#3b4048"/>
+      <rect x="10" y="10" width="380" height="200" rx="8" fill="#212224"/>
+      <text x="22" y="30" fill="#bdbdbd" font-size="11" font-family="Segoe UI, sans-serif">FFB spectrum  (live, signal 400 Hz)</text>
+      <text x="378" y="30" fill="#ff5a4a" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Clipping 0.8%</text>
+      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097">
+        <line x1="44" y1="58" x2="378" y2="58" stroke="#4d4d4d"/><text x="40" y="61" text-anchor="end">100%</text>
+        <line x1="44" y1="108" x2="378" y2="108" stroke="#4d4d4d"/><text x="40" y="111" text-anchor="end">10%</text>
+        <line x1="44" y1="158" x2="378" y2="158" stroke="#4d4d4d"/><text x="40" y="161" text-anchor="end">1%</text>
+        <line x1="44" y1="178" x2="378" y2="178" stroke="#737373"/>
+      </g>
+      <g stroke="#111" stroke-width="2">
+        <line x1="44" y1="42" x2="44" y2="178"/><line x1="77.4" y1="42" x2="77.4" y2="178"/><line x1="110.8" y1="42" x2="110.8" y2="178"/>
+        <line x1="144.2" y1="42" x2="144.2" y2="178"/><line x1="177.6" y1="42" x2="177.6" y2="178"/><line x1="211" y1="42" x2="211" y2="178"/>
+        <line x1="244.4" y1="42" x2="244.4" y2="178"/><line x1="277.8" y1="42" x2="277.8" y2="178"/><line x1="311.2" y1="42" x2="311.2" y2="178"/>
+        <line x1="344.6" y1="42" x2="344.6" y2="178"/><line x1="378" y1="42" x2="378" y2="178"/>
+      </g>
+      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097" text-anchor="middle">
+        <text x="44" y="194">0Hz</text><text x="77.4" y="194">5</text><text x="110.8" y="194">10</text><text x="144.2" y="194">15</text>
+        <text x="177.6" y="194">25</text><text x="211" y="194">30</text><text x="244.4" y="194">40</text><text x="277.8" y="194">50</text>
+        <text x="311.2" y="194">60</text><text x="344.6" y="194">80</text><text x="378" y="194">100Hz</text>
+      </g>
+      <polyline fill="none" stroke="#ff2a1f" stroke-width="2.5" opacity="0.7"
+        points="47,50 54,56 61,64 67,70 74,74 81,80 87,86 94,90 101,92 107,95 114,97 121,96 127,99 134,103 141,108 147,110 154,113 161,115 167,119 174,123 181,128 187,131 194,133 201,136 207,138 214,140 221,141 227,143 234,145 241,147 247,148 254,150 261,151 267,153 274,154 281,155 287,157 294,158 301,159 307,160 314,161 321,162 327,163 334,165 341,166 347,166 354,167 361,168 367,169 374,170"/>
+      <polyline fill="none" stroke="#f26b26" stroke-width="3"
+        points="47,62 54,70 61,78 67,84 74,90 81,96 87,101 94,104 101,108 107,111 114,114 121,113 127,117 134,121 141,125 147,127 154,130 161,133 167,136 174,139 181,142 187,144 194,146 201,148 207,150 214,152 221,153 227,155 234,156 241,158 247,159 254,160 261,161 267,163 274,164 281,165 287,166 294,167 301,168 307,169 314,170 321,170 327,171 334,172 341,173 347,173 354,174 361,174 367,175 374,175"/>
+    </svg>
+    <figcaption>البرتقالي: الطيف الحي. الأحمر: لحظة آخر قصّ، وهو يتلاشى.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="conditions">حالة الحلبة والطقس</h2>
+<p>مربع لسباقات الطقس المتقلّب. في أعلاه يعطي توصية الإطارات:</p>
+<ul>
+  <li><span class="swatch" style="background:#59e666"></span><strong>SLICKS</strong> (إطارات ملساء): خط السباق جاف بما يكفي.</li>
+  <li><span class="swatch" style="background:#ffbf26"></span><strong>SLICKS - near crossover</strong> (ملساء - قرب نقطة التحوّل)، أو
+    <strong>wets soon</strong> (إطارات المطر قريباً) إن كانت تزداد بللاً: قريب من النقطة التي تصبح فيها إطارات المطر أسرع.</li>
+  <li><span class="swatch" style="background:#4d99ff"></span><strong>WETS</strong> (إطارات المطر): خط السباق مبتل بما يكفي
+    لإطارات المطر.</li>
+</ul>
+<p>تُضبط نقطة التحوّل بـ <code>[Conditions] WetsAtWetness</code> (الافتراضي 20% متوسط بلل
+خط السباق). تحت التوصية يُظهر مدى بلل خط السباق (المتوسط، إضافة إلى أجفّ أجزائه وأكثرها بللاً)، وشدّة
+المطر، وحرارة الحلبة والهواء، كلٌّ مع اتجاهه (يزداد بللاً أو يجف، يشتد أو
+يخفّ، وكم تغيّرت حرارة الحلبة في آخر 10 دقائق).</p>
+<h3>التوقعات</h3>
+<ul>
+  <li><strong>GAME forecast</strong> (توقعات اللعبة): توقعات rFactor 2 نفسها لهذه الجلسة (احتمال المطر، والحرارة، والسماء عند
+    خمس نقاط عبر الجلسة)، تُقرأ من اللعبة نفسها على جهازك.</li>
+  <li><strong>REAL forecast</strong> (التوقعات الحقيقية): التوقعات الساعية في العالم الحقيقي (احتمال المطر، وكميته، والحرارة) لـ
+    الحلبة الحقيقية، من خدمة <a href="https://open-meteo.com/">Open-Meteo</a> المجانية. لرؤية البيانات نفسها
+    التي تقرؤها الواجهة (مثال Spa؛ ضع إحداثيات حلبتك بدلاً منها):
+    <a href="https://api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;hourly=precipitation_probability,precipitation,temperature_2m&amp;forecast_hours=12&amp;timezone=GMT&amp;timeformat=unixtime">api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;…</a>.
+    هذا هو الجزء الوحيد من الإضافة الذي يستخدم الإنترنت،
+    وكل ما يرسله هو إحداثيات الحلبة على الخريطة. الحلبات المعروفة مُضمّنة. لأي حلبة أخرى، أضف
+    <code>CoordsLat_&lt;track name&gt;=</code> و<code>CoordsLon_&lt;track name&gt;=</code> تحت
+    <code>[Conditions]</code>. وهو <strong>متوقف افتراضياً</strong>: شغّله بصفّ <strong>Real weather forecast</strong> في قائمة الاختصارات أو <code>[Conditions] RealWeather=1</code>.</li>
+</ul>
+<p>كيف تُقرأ الأسطر:</p>
+<ul>
+  <li><em>Wet 12%  (5-20)  drying</em> (بلل 12% - يجف): متوسط بلل خط السباق، وأجفّ أجزائه وأكثرها بللاً، و
+    الاتجاه (<em>wetter</em> (يزداد بللاً)، <em>drying</em> (يجف) أو <em>steady</em> (ثابت)).</li>
+  <li><em>Rain 30%  heavier</em> (مطر 30% - يشتد): شدّة المطر، والاتجاه (<em>heavier</em> (يشتد)، <em>easing</em> (يخفّ) أو
+    <em>steady</em>).</li>
+  <li><em>Track 28C (+1.2/10m)  Air 20C</em> (الحلبة / الهواء): حرارة الحلبة مع تغيّرها خلال آخر 10 دقائق، وحرارة
+    الهواء.</li>
+  <li>أسطر توقعات اللعبة: <em>+25m  rain 40%  22C  light cloud</em> (<em>now</em> (الآن)، أو دقائق قادمة، أو ساعات مثل
+    <em>+1.5h</em>). والسماء واحدة من: clear (صافية)، light cloud (غيوم خفيفة)، part cloudy (غائمة جزئياً)، mostly cloudy (غائمة غالباً)، overcast (ملبّدة)، drizzle (رذاذ)، light rain (مطر خفيف)،
+    rain (مطر)، heavy rain (مطر غزير) أو storm (عاصفة).</li>
+  <li>أسطر التوقعات الحقيقية (حتى ثلاثة): <em>+2h  rain 40%  0.3mm  18C</em>. لا يظهر جزء REAL forecast إلا حين يكون مفعّلاً.</li>
+  <li>يكون سطر التوقعات أزرق فاتحاً عند احتمال مطر 20% أو أكثر، وأزرق عند 50% أو أكثر.</li>
+</ul>
+<p>حين يتعذّر عرض توقعات، يقول سطر رمادي السبب. توقعات اللعبة: <em>waiting</em> (انتظار)، <em>game web API not
+reachable</em> (تعذّر الوصول إلى واجهة الويب للعبة) (واجهة الويب لـ rFactor 2 على المنفذ 5397 متوقفة)، <em>no forecast from game</em> (لا توقعات من اللعبة)، <em>session has no
+end time</em> (لا وقت انتهاء للجلسة)، <em>no points left</em> (لم تبقَ نقاط) (تجاوزت الجلسة آخر نقطة توقع)، أو <em>not in force (real
+weather?)</em> (غير سارية - طقس حقيقي؟) (الحرارات لا تتطابق، مثلاً على خادم يستخدم الطقس الحقيقي). التوقعات الحقيقية:
+<em>waiting</em>، <em>track not in list (see INI)</em> (الحلبة ليست في القائمة - انظر INI)، <em>no internet / service down</em> (لا إنترنت / الخدمة متوقفة)، <em>forecast not
+understood</em> (التوقعات غير مفهومة) أو <em>forecast out of date</em> (التوقعات قديمة).</p>
+<p>يُنقل المربع ويُغيَّر حجمه في وضع التخطيط، وصفّ <strong>Track conditions</strong>
+في قائمة الاختصارات يطفئه.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 230" role="img" aria-label="مخطط مربع حالة الحلبة">
+    <rect width="400" height="230" fill="#3b4048"/>
+    <rect x="60" y="10" width="280" height="210" rx="8" fill="#1e2126"/>
+    <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+      <text x="200" y="38" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
+      <text x="200" y="62" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="79" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
+      <text x="200" y="96" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
+      <text x="200" y="120" fill="#ffd966" font-size="11">GAME forecast</text>
+      <text x="200" y="136" fill="#d9d9d9" font-size="11">now  rain 10%  18C  overcast</text>
+      <text x="200" y="151" fill="#99ccff" font-size="11">+25m  rain 40%  17C  light rain</text>
+      <text x="200" y="166" fill="#5999ff" font-size="11">+50m  rain 70%  16C  rain</text>
+      <text x="200" y="188" fill="#ffd966" font-size="11">REAL forecast</text>
+      <text x="200" y="205" fill="#d9d9d9" font-size="11">+1h  rain 15%  0.0mm  16C</text>
+    </g>
+  </svg>
+  <figcaption>حالة الحلبة: التوصية في الأعلى، والقراءات الحية، وتوقعات اللعبة والتوقعات الحقيقية (الحقيقية لا تظهر إلا حين تكون مفعّلة).</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="map">خريطة الحلبة</h2>
+<div class="feature">
+  <div>
+    <p>خريطة علوية للحلبة مع نقطة لكل سيارة وتسمية لكلٍّ منها، وسيارتك مميّزة. تُسجَّل
+    الخريطة من أول لفة نظيفة لك على حلبة جديدة وتُحفظ، فتكون جاهزة فوراً في المرة التالية.
+    إذا كان TinyPedal مثبّتاً وسبق أن سجّل الحلبة، تُستخدم خريطته بدلاً من ذلك
+    (<code>[TrackMap] TinyPedalMapDir</code>). يلائم المربع شكل الحلبة، وسهم صغير
+    <strong>N</strong> على قرص صغير فوق الزاوية العليا اليمنى للمربع مباشرةً يُظهر الشمال (خارج المربع، كي
+    لا تمرّ الحلبة عبره أبداً).</p>
+    <p>لنقطة كل سيارة لونها الخاص، مع رمز اسم قصير تحتها (الرموز التي قد تتداخل تُحذف،
+    والسيارة الأعلى في الترتيب تحتفظ بتسميتها). سيارتك نقطة أكبر بلونها الخاص
+    (<code>PlayerOwnColor</code>). السيارات في ممر الصيانة معتّمة بلا تسمية؛ والسيارات المنسحبة والسيارات في
+    المرآب لا تُعرض. و<code>ShowLabels=0</code> يخفي الرموز.</p>
+    <p>الرسائل داخل المربع: <em>Recording map</em> / <em>drive one clean lap</em> (تسجيل الخريطة / قُد لفة نظيفة واحدة) أثناء تسجيل أول خريطة
+    لحلبة؛ و<em>No map for &lt;track&gt;</em> (لا خريطة لـ &lt;الحلبة&gt;) (أو <em>No track map</em>) حين لا توجد خريطة والتسجيل
+    متوقف؛ و<em>Re-recording map: drive a clean lap</em> (إعادة تسجيل الخريطة: قُد لفة نظيفة) بعد أن تطلب خريطة جديدة.</p>
+    <h3>التلوين حسب القطاعات الصغيرة</h3>
+    <p>تُقسَّم اللفة إلى قطاعات صغيرة متساوية (80 افتراضياً، تُضبط بمنزلق في قائمة الاختصارات)، ويمكن
+    تلوين كلٍّ منها مقابل مرجع:</p>
+    <ul>
+      <li><span class="swatch" style="background:#26d940"></span>أخضر حيث كنت أسرع و
+      <span class="swatch" style="background:#e53935"></span>أحمر حيث كنت أبطأ؛</li>
+      <li><span class="swatch" style="background:#9e38f2"></span>بنفسجي حيث عادلت أو تفوّقت على أسرع زمن
+      سجّله أي أحد في فئتك عبر ذلك القطاع الصغير في هذه الجلسة.</li>
+    </ul>
+    <p>المرجع هو <strong>متوقف</strong>، أو <strong>أفضلك الشخصي</strong>، أو <strong>أفضلك في الجلسة</strong>
+    أو <strong>أسرع لفة في الجلسة لأي أحد في فئتك</strong>. انقر الصف في قائمة الاختصارات
+    لتغييره، أو استخدم إعداد المقبض <strong>Track map colour</strong>، أو أزرار المقود المضبوطة في <code>[TrackMap]</code>
+    كـ <code>DeltaPrevButton</code>/<code>DeltaNextButton</code> (لا شيء افتراضياً). وتعليق صغير فوق المربع
+    يقول أي مرجع مستخدم: <em>vs my PB</em>، <em>vs my SB</em> أو <em>vs session fastest</em> (مقابل أفضلي الشخصي / أفضلي في الجلسة / أسرع الجلسة) (ويُختصر إلى
+    <em>vs PB</em>، <em>vs SB</em>، <em>vs fastest</em> حين تضيق المساحة)، مع <em>(no lap yet)</em> (لا لفة بعد) حتى توجد
+    لفة للمقارنة بها.</p>
+    <h3>التدوير والعكس وإعادة التسجيل</h3>
+    <p>يمكن تدوير خريطة كل حلبة إلى أي زاوية، أو عكسها، أو التخلّص منها وتسجيلها من جديد في اللفة النظيفة
+    التالية، من قائمة الاختصارات أو من عناصر التحكم تحت الخريطة في وضع التخطيط. ويُحفظ الإعداد لتلك الحلبة.
+    في وضع التخطيط، عناصر التحكم تحت الخريطة هي منزلق <em>Map rotation  90 deg</em> (تدوير الخريطة) (من -180 إلى +180)، وزر
+    <em>Mirror</em> (عكس) والسطر <em>saved for &lt;track&gt;</em> (محفوظ لـ &lt;الحلبة&gt;).</p>
+    <p>إذا كانت خريطة محفوظة أو خريطة TinyPedal أطول أو أقصر بأكثر من 2% من الحلبة التي تبلّغ عنها اللعبة (بعد تحديث
+    للحلبة مثلاً)، تُمطّ نقاط السيارات والقطاعات الصغيرة لتلائمها، وتُسجَّل خريطة جديدة من
+    لفتك النظيفة التالية (مع تفعيل <code>RecordMissing</code>). وتحلّ الجديدة محلّها فور قبولها.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="مخطط خريطة الحلبة">
+      <rect width="400" height="240" fill="#3b4048"/>
+      <rect x="60" y="15" width="280" height="210" rx="12" fill="#0a0a0a" opacity="0.6"/>
+      <path d="M110 170 C 95 120, 120 60, 175 55 S 270 50, 290 85 S 300 150, 260 175 S 150 205, 110 170 Z"
+            fill="none" stroke="#1c1d20" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M110 170 C 95 120, 120 60, 175 55" fill="none" stroke="#26d940" stroke-width="6"/>
+      <path d="M175 55 S 230 50, 255 62" fill="none" stroke="#9e38f2" stroke-width="6"/>
+      <path d="M255 62 S 300 110, 285 140" fill="none" stroke="#e53935" stroke-width="6"/>
+      <path d="M285 140 S 220 195, 150 190" fill="none" stroke="#26d940" stroke-width="6"/>
+      <circle cx="150" cy="190" r="7" fill="#ffd54f" stroke="#111" stroke-width="2"/>
+      <circle cx="270" cy="160" r="6" fill="#e6e6e6" stroke="#111" stroke-width="2"/>
+      <circle cx="113" cy="118" r="6" fill="#e6e6e6" stroke="#111" stroke-width="2"/>
+      <text x="160" y="214" fill="#ffd54f" font-size="12" font-family="Segoe UI, sans-serif">You</text>
+      <text x="278" y="176" fill="#e6e6e6" font-size="12" font-family="Segoe UI, sans-serif">NOV</text>
+      <text x="74" y="110" fill="#e6e6e6" font-size="12" font-family="Segoe UI, sans-serif">SMI</text>
+      <polygon points="320,30 326,46 320,42 314,46" fill="#e6e6e6"/>
+      <text x="320" y="60" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">N</text>
+      <text x="75" y="36" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">vs session fastest</text>
+    </svg>
+    <figcaption>ملوّنة مقابل أسرع لفة في الجلسة: بنفسجي حيث تفوّقت على أفضل ما فعله أي أحد هناك.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="cues">الأصوات والتنبيهات</h2>
+<table>
+  <tr><th style="width:28%">التنبيه</th><th>وظيفته</th></tr>
+  <tr><td>DRS</td><td>صفّارة مزدوجة حين يصبح استخدام DRS مسموحاً، إضافة إلى لافتة "OPEN DRS" أو "DRS ENGAGED" (لوحتها
+    الخاصة، تحت شريط الفارق افتراضياً).</td></tr>
+</table>
+<p>تأتي صفّارة DRS مرة واحدة، لحظة السماح بـ DRS، ولا تتكرر ما دام مسموحاً. ونغمتها وطولها
+والفاصل بين الصفّارتين هي <code>[DrsCue] BeepFrequencyHz</code> و<code>BeepDurationMs</code> و
+<code>GapMs</code>؛ و<code>[DrsCue] Enabled=0</code> يُسكتها.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 150" role="img" aria-label="لافتة DRS ومربع Brake React">
+    <rect width="400" height="150" fill="#3b4048"/>
+    <rect x="130" y="14" width="140" height="34" rx="6" fill="#1e2126" stroke="#3ccf4e"/>
+    <text x="200" y="37" fill="#3ccf4e" font-size="16" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">OPEN DRS</text>
+    <text x="200" y="66" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">DRS مسموح: صفّارة مزدوجة + لافتة ("DRS ENGAGED" بعد فتحه)</text>
+    <rect x="30" y="88" width="340" height="28" rx="6" fill="#1e2126"/>
+    <text x="200" y="107" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Brake React 250ms avg | 230ms last | cue 300ms early</text>
+    <text x="200" y="136" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">صفّارة نقطة الكبح (متوقفة افتراضياً): رد فعلك عليها</text>
+  </svg>
+  <figcaption>لافتة DRS ومربع Brake React (رد فعل الكبح) الخاص بصفّارة نقطة الكبح.</figcaption>
+</figure>
+<div class="note">شغّل جهاز الصوت لديك قبل تشغيل rFactor 2. فاللعبة نفسها قد تتعطّل أثناء
+تحميل سيارة إذا بدأت دون جهاز صوت.</div>
+
+<h3 id="brakebeep">صفّارة نقطة الكبح</h3>
+<p>تُصفّر قبيل كل موضع بدأت فيه الكبح في أفضل لفة لك في الجلسة، تذكيراً بمكان
+نقطة كبحك. وهي <strong>متوقفة افتراضياً</strong>: فعّل صفّ <strong>Brake cue + beep</strong>
+في قائمة الاختصارات (أو اضبط <code>ShowBrakeCue=1</code> في <code>[Shortcuts]</code>).</p>
+<ul>
+  <li>تحتاج أولاً لفة كاملة صالحة. وحين تسجّل لفة أسرع، تحلّ نقاط كبحها محلّ القديمة.</li>
+  <li>تأتي الصفّارة قبل نقطة الكبح بـ 0.3 ث (<code>[BrakeCue] LeadTimeSeconds</code>)، فمع رد فعل
+    طبيعي تصل قدمك إلى الدواسة في المكان الصحيح تقريباً.</li>
+  <li>لا تُصفّر إلا الكبحات الكبيرة. منزلق <strong>Brake beep</strong> في قائمة الاختصارات يحدد مقدار السرعة التي يجب
+    أن تفقدها الكبحة في أفضل لفة لك لتحصل على صفّارة، من كل نقطة كبح حتى 150 كم/س. الافتراضي 50 كم/س.</li>
+  <li>مربع صغير <strong>Brake React</strong> قرب أسفل الشاشة يُظهر كم استغرقت لتلمس
+    الكبح بعد كل صفّارة، وكم مبكراً تأتي الصفّارة: <em>Brake React 250ms avg | 230ms last | cue 300ms
+    early</em> (المتوسط | الأخير | الإشارة مبكرة 300 مللي ثانية). يظهر بعد أول رد فعل مقاس، ويُنقل ويُغيَّر حجمه في وضع التخطيط مثل باقي اللوحات،
+    ويمكن إخفاؤه بـ <code>[BrakeCue] ShowReactionStats=0</code>.</li>
+  <li>مع <code>AdaptiveLeadTimeEnabled=1</code> (متوقف افتراضياً) يتبع زمن تقدّم الصفّارة متوسط
+    رد فعلك أنت بدلاً من 0.3 ث الثابتة، فتصل قدمك إلى الدواسة عند نقطة الكبح. وهو متوقف لأن
+    الكبح المتعمّد متأخراً عن أفضل لفة لك يبدو كرد فعل بطيء ويظل يقدّم الصفّارة أبكر.</li>
+  <li>تُسجَّل نقطة الكبح حيث يتجاوز الكبح 20% (<code>BrakeThreshold</code>)؛ والنقاط الأقرب من
+    15 م تُعد نقطة واحدة (<code>MinPointSpacingMeters</code>). لا صفّارات في ممر الصيانة.</li>
+  <li>نغمة الصفّارة وطولها هما <code>BeepFrequencyHz</code> و<code>BeepDurationMs</code> في
+    <code>[BrakeCue]</code>.</li>
+</ul>
+<div class="note">تتبع الصفّارة أفضل لفة لك أنت، لا لفة مثالية. تعامل معها كتذكير لا كهدف: إذا
+وجدت أنك تستطيع الكبح متأخراً، فافعل، وستنقل أفضل لفتك التالية الصفّارات معك.</div>
+
+<!-- ============================================================ -->
+<h2 id="cover">مربعات التغطية</h2>
+<div class="feature">
+  <div>
+    <p>مربعات بسيطة مستديرة الزوايا يمكنك وضعها في أي مكان، لإخفاء جزء من لوحة عدادات السيارة نفسها أو شاشتها الداخلية التي
+    تزاحم الواجهة. حتى أربعة، يُنقل كلٌّ منها ويُغيَّر حجمه (العرض والارتفاع كلٌّ على حدة، من أي زاوية) في وضع التخطيط.</p>
+    <p>تتشارك المربعات كلها درجة لون واحدة، من الأسود إلى الأبيض، وعتامة واحدة، وكلتاهما تُضبط بمنزلقات في قائمة
+    الاختصارات، تحت صفّ <em>Cover boxes</em> مباشرةً مع العدد ("Cover boxes: 2 (click for one more)"؛ وعند
+    أربعة يقرأ "click for just one" (انقر لواحد فقط))، أو بإعدادَي المقبض <strong>Cover box opacity</strong> و<strong>Cover box
+    shade</strong>. ويُحفظ العدد ودرجة اللون والعتامة والمواضع لكل سيارة. وتُرسم تحت كل لوحة أخرى. متوقفة افتراضياً: فعّل <em>Cover boxes</em> في
+    قائمة الاختصارات، ثم ضعها في وضع التخطيط.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 160" role="img" aria-label="مخطط مربع التغطية">
+      <rect width="400" height="160" fill="#3b4048"/>
+      <rect x="40" y="30" width="320" height="100" rx="10" fill="#22252a"/>
+      <text x="90" y="88" fill="#ff5a3d" font-size="30" font-weight="700" font-family="Consolas, monospace">6.8k</text>
+      <rect x="200" y="45" width="140" height="70" rx="12" fill="#0a0a0a"/>
+      <text x="270" y="140" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">مربع تغطية فوق شاشة العدادات</text>
+    </svg>
+    <figcaption>مربع تغطية واحد يخفي جزءاً من شاشة السيارة نفسها.</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="perf">إحصاءات زمن الإطار والقياس والساعة</h2>
+<p>مربع ثابت الحجم فيه FPS وزمن الإطار. يمكن تفعيل إحصاءات أخرى في قسم <code>[FrameLatency]</code>
+من ملف INI: زمن CPU وGPU لكل إطار، ونطاق FPS مع أدنى 1%، وذاكرة اللعبة RAM، وVRAM، وقدرة GPU (بطاقات
+AMD). ويبقى هذا المربع ظاهراً أيضاً خارج السيارة (المرآب، والمراقبة، والقوائم بعد جلستك الأولى) علامةً على أن
+الإضافة تعمل. ويمكن إظهار ساعة صغيرة
+أيضاً.</p>
+<p>المربع سطر واحد من الإحصاءات تفصل بينها أشرطة، في أعلى منتصف الشاشة افتراضياً (<code>AlignTop=1</code>؛
+و<code>AlignBottomRightCorner=1</code> يضعه في الزاوية السفلى اليمنى). يتحدّث مرتين في الثانية
+(<code>[Performance] UpdateHz</code>). كل إحصاء يمكنه عرضه، مع مفتاحه في <code>[FrameLatency]</code>:</p>
+<table>
+  <tr><th style="width:34%">النص على الشاشة</th><th>ما هو</th></tr>
+  <tr><td><em>FPS 142</em> (<code>ShowFps</code>، مفعّل)</td><td>الإطارات في الثانية.</td></tr>
+  <tr><td><em>Frame 7.0 ms</em> (<code>ShowFrameTime</code>، مفعّل)</td><td>الزمن لكل إطار.</td></tr>
+  <tr><td><em>Input Lag (est) 21 ms</em> (تأخر الإدخال - تقديري) (<code>ShowInputLagEstimate</code>، مفعّل في INI جديد)</td><td>تقدير تقريبي للزمن من إدخالك إلى الصورة (نصف خطوة فيزياء، وزمن CPU، ونصف إطار، وتأخر الشاشة)؛ ولا يشمل تأخر USB الخاص بمقودك. يحتاج تأخر الشاشة أدناه، فلا يظهر إلا في وضع ملء الشاشة الحصري.</td></tr>
+  <tr><td><em>Display Latency 12.3 ms</em> (تأخر الشاشة) (<code>ShowDisplayLatency</code>)</td><td>الزمن من تسليم اللعبة للإطار حتى عرضه، كما يبلّغ عنه Windows. فقط في ملء الشاشة الحصري؛ وإلا <em>Display Latency (needs fullscreen)</em> (يحتاج ملء الشاشة). وفوق 100 مللي ثانية يقرأ <em>&gt;100 ms</em>.</td></tr>
+  <tr><td><em>FPS 120-160 (1%low 110)</em> (<code>ShowFpsRange</code>)</td><td>أدنى وأعلى FPS، وأدنى 1%.</td></tr>
+  <tr><td><em>CPU 5.1 ms</em> / <em>GPU 6.2 ms</em> (<code>ShowCpuFrameTime</code>، <code>ShowGpuFrameTime</code>)</td><td>زمن CPU وGPU لكل إطار. رقم GPU لا يحسب إلا عمل rFactor 2 نفسه على بطاقة الرسوم.</td></tr>
+  <tr><td><em>HUD RAM 3.2 MB</em> (<code>ShowPluginRam</code>)</td><td>الذاكرة التي تستخدمها الواجهة نفسها.</td></tr>
+  <tr><td><em>rF2 RAM 9100 MB</em> (<code>ShowProcessRam</code>)</td><td>الذاكرة التي يستخدمها rFactor 2.</td></tr>
+  <tr><td><em>RAM ...</em> / <em>VRAM ...</em> (<code>ShowPcRam</code>، <code>ShowVram</code>)</td><td>انظر أدناه.</td></tr>
+  <tr><td><em>GPU 245 W</em> (<code>ShowGpuPower</code>)</td><td>استهلاك بطاقة الرسوم للطاقة؛ بطاقات AMD فقط.</td></tr>
+  <tr><td><em>Replay disk 1.24 GB, High fidelity</em> (<code>ShowReplay</code>)</td><td>انظر أدناه.</td></tr>
+</table>
+<p>كلها متوقفة افتراضياً ما لم يُذكر "مفعّل".</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 110" role="img" aria-label="سطر إحصاءات زمن الإطار والساعة">
+    <rect width="400" height="110" fill="#3b4048"/>
+    <rect x="16" y="14" width="300" height="26" rx="5" fill="#1e2126"/>
+    <text x="166" y="32" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">FPS 142 | Frame 7.0 ms | Input Lag (est) 21 ms</text>
+    <rect x="326" y="14" width="58" height="26" rx="5" fill="#1e2126"/>
+    <text x="355" y="32" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">21:47</text>
+    <rect x="16" y="56" width="368" height="26" rx="5" fill="#1e2126"/>
+    <text x="22" y="74" fill="#e6e6e6" font-size="10" font-family="Segoe UI, sans-serif">VRAM 9.8 used, rF2 8.1, 6.2 free GB |</text>
+    <text x="214" y="74" fill="#ffb326" font-size="10" font-family="Segoe UI, sans-serif">Replay disk 1.62 GB, High fidelity</text>
+    <text x="200" y="100" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">الأعلى: الإحصاءات الافتراضية والساعة؛ الأسفل: إحصاءات إضافية (الإعادة كهرمانية من 1.5 GB)</text>
+  </svg>
+  <figcaption>سطر إحصاءات زمن الإطار، والساعة، واثنان من الإحصاءات الإضافية.</figcaption>
+</figure>
+<p>إحصاء RAM (<code>ShowPcRam</code>) يقرأ <em>RAM 18.2 used, rF2 9.1, 13.8 free GB</em>: ذاكرة الجهاز كله
+المستخدمة، والجزء الذي يستخدمه rFactor 2، والمتاح. وإحصاء VRAM (<code>ShowVram</code>) يقرأ <em>VRAM 9.8 used,
+rF2 8.1, 6.2 free GB</em>: ذاكرة بطاقة الرسوم المستخدمة من كل شيء (الرقم نفسه الذي يُظهره RTSS وAfterburner)،
+والجزء الذي يستخدمه rFactor 2، والمتاح على البطاقة.</p>
+<p><strong>تسجيل الإعادة</strong> (<code>ShowReplay=1</code>، متوقف افتراضياً) يضيف كيف يسجّل rFactor 2
+الإعادة: <em>Replay off</em> (الإعادة متوقفة)، <em>Replay RAM</em> (الإعادة في الذاكرة)، أو <em>Replay disk 1.24 GB</em> (الإعادة على القرص) مع حجم التسجيل
+حتى الآن، يليه إعداد دقة الإعادة، مثلاً <strong>High fidelity</strong> (دقة عالية) (Low أو Medium أو High أو Max). يصبح الحجم كهرمانياً من 1.5 GB وأحمر من 1.9 GB: فقد لوحظ أن تسجيلاً
+بلغ 2 GB توقف ولم يُحفظ أبداً. والإعادة المحفوظة في الذاكرة لا يمكن قياسها وحدها؛ فهي جزء
+من rF2 RAM. تقرأ الإضافة هذه القيم من إعدادات الإعادة الخاصة بـ rFactor 2 (Record Replays وRecord To Memory وReplay
+Base Fidelity، في ملفك الشخصي): غيّرها في اللعبة، لا هنا. وتحت 1 GB يكون الحجم بالـ MB، و
+قبل ظهور ملف التسجيل يقرأ <em>Replay disk, High fidelity</em>.</p>
+<p><strong>الساعة</strong> (<em>Clock</em> في قائمة الاختصارات) تُظهر وقت جهازك، قرب أعلى اليمين
+افتراضياً؛ و<code>[Clock] ShowSeconds=1</code> يضيف الثواني.</p>
+<p><strong>DLL cost (by module)</strong>، المتوقف افتراضياً، يُظهر كم من الوقت تستغرقه الإضافة نفسها في كل إطار،
+مقسّماً حسب اللوحة، كشريط واحد مقسّم حسب الوحدة، الأكبر على اليسار، وكل جزء موسوم باسمه وحصته.
+يقرأ الرأس <em>DLL 0.412 ms/frame (render, 99.9% 1.20)   0.85% of a core   10 s</em>: متوسط الزمن لكل إطار
+على خيط العرض في اللعبة، وأبطأ 0.1% من الإطارات، وكل استخدام الإضافة للمعالج كحصة من نواة واحدة، خلال
+آخر 10 ثوانٍ (و<em>DLL cost: measuring...</em> (جارٍ القياس) في البداية). فعّله في قائمة الاختصارات إن أردت أن ترى كم تكلّف الواجهة، أو
+لتعرف أي لوحة تطفئها على جهاز بطيء. ويُنقل ويُغيَّر حجمه في وضع التخطيط.</p>
+<h3>مربع القياس (Benchmark)</h3>
+<p>متوقف افتراضياً؛ فعّله في قائمة الاختصارات (مجموعة Screen)، أو <code>[Benchmark] Enabled=1</code>. يُظهر المخطط العلوي FPS عبر اللفة من خط البداية/النهاية، مع الزمن على الأسفل ومسافة اللفة على الأعلى: <span style="color:#ddd">الأبيض</span> هو معدل وصول الإطارات فعلاً إلى الشاشة، والأزرق زمن إطار CPU والأحمر زمن إطار GPU، وكلاهما معروض كـ FPS. جدول في الزاوية السفلى اليسرى للمخطط يعطي لكلٍّ منها متوسط اللفة وأدنى 1% وأدنى 0.1% (الـ FPS الذي تهبط إليه أبطأ 1% و0.1% من إطاراتك). كل إطار من اللفة الحالية نقطة (تُصفَّر عند الخط)؛ والخط المحدَّد هو متوسط كل لفاتك المكتملة في هذه الجلسة عند كل نقطة من اللفة (يُحدَّث عند الخط)، فترى إن كانت هذه اللفة فوق معدل إطاراتك المعتاد هناك أو تحته. يبدأ المقياس من 0 لكنه يضغط الجزء الفارغ تحت أبطأ الإطارات في شريط رفيع، معلَّم بفاصل. المخطط السفلي مدرّج تكراري لزمن الإطار في اللفة الحالية، يُصفَّر عند الخط، واللفات السابقة باهتة خلفه: خطوات 0.01&nbsp;ms (بأدق ما تسمح به الشاشة)، والارتفاع = عدد إطارات اللفة هناك (بلا مقياس؛ الشكل هو المهم)، مكبّر إلى حيث تقع كل الإطارات تقريباً (20&nbsp;ms كحد أقصى)، مع خطوط منقّطة عند 60 و90 و120 و140 و144 و160 و240&nbsp;FPS. إطارات هذه اللفة نقاط؛ والخط المحدَّد هو متوسط توزيع لفاتك المكتملة. نطاقات تعلّم أين تقع أبطأ 1% و0.1% من إطارات اللفة، مع خطوط متقطعة عند كل حدّ، مطابقة لأدنى القيم في الجدول. تبدأ الفئات عند 0.1&nbsp;ms وتزداد دقة كلما امتلأت اللفة. انقر المدرّج لتحويله إلى FPS (خطوات 0.1&nbsp;FPS) والعودة. يظهر كل إطار هناك نقطةً تتلاشى خلال ثانية؛ ويُضغط الجزء الفارغ تحت أسرع الإطارات بالطريقة نفسها. القمة العالية الضيقة تعني السلاسة.</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 260" role="img" aria-label="مخطط مربع القياس">
+    <rect width="400" height="260" fill="#3b4048"/>
+    <rect x="14" y="10" width="372" height="240" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+    <text x="24" y="26" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">0 km      1 km      2 km      3 km   (مسافة اللفة)</text>
+    <circle cx="30" cy="144" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="40" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="49" cy="141" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="59" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="68" cy="139" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="78" cy="130" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="88" cy="128" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="97" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="107" cy="128" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="116" cy="127" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="126" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="136" cy="130" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="145" cy="136" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="155" cy="133" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="164" cy="137" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="174" cy="134" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="184" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="193" cy="147" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="203" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="212" cy="150" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="222" cy="151" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="232" cy="144" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="241" cy="153" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="251" cy="151" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="260" cy="146" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="270" cy="142" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="280" cy="150" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="289" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="299" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="308" cy="143" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="318" cy="138" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="328" cy="139" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="337" cy="131" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="347" cy="134" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="356" cy="129" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <circle cx="366" cy="135" r="1.6" fill="#dddddd" opacity="0.6"/>
+    <polyline points="30,146 40,148 49,143 59,144 68,141 78,132 88,130 97,138 107,130 116,129 126,138 136,132 145,138 155,135 164,139 174,136 184,144 193,149 203,148 212,152 222,153 232,146 241,155 251,153 260,148 270,144 280,152 289,145 299,145 308,145 318,140 328,141 337,133 347,136 356,131 366,137" fill="none" stroke="#dddddd" stroke-width="1.6"/>
+    <circle cx="30" cy="109" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="40" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="49" cy="97" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="59" cy="97" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="68" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="78" cy="100" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="88" cy="103" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="97" cy="101" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="107" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="116" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="126" cy="108" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="136" cy="113" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="145" cy="116" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="155" cy="122" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="164" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="174" cy="125" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="184" cy="124" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="193" cy="126" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="203" cy="121" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="212" cy="114" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="222" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="232" cy="120" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="241" cy="116" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="251" cy="110" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="260" cy="109" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="270" cy="101" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="280" cy="107" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="289" cy="102" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="299" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="308" cy="95" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="318" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="328" cy="107" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="337" cy="98" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="347" cy="108" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="356" cy="106" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <circle cx="366" cy="105" r="1.6" fill="#5aa0ff" opacity="0.6"/>
+    <polyline points="30,111 40,100 49,99 59,99 68,108 78,102 88,105 97,103 107,107 116,108 126,110 136,115 145,118 155,124 164,122 174,127 184,126 193,128 203,123 212,116 222,122 232,122 241,118 251,112 260,111 270,103 280,109 289,104 299,100 308,97 318,107 328,109 337,100 347,110 356,108 366,107" fill="none" stroke="#5aa0ff" stroke-width="1.6"/>
+    <circle cx="30" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="40" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="49" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="59" cy="70" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="68" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="78" cy="70" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="88" cy="80" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="97" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="107" cy="86" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="116" cy="89" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="126" cy="86" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="136" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="145" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="155" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="164" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="174" cy="89" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="184" cy="91" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="193" cy="93" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="203" cy="95" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="212" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="222" cy="85" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="232" cy="92" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="241" cy="83" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="251" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="260" cy="85" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="270" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="280" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="289" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="299" cy="77" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="308" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="318" cy="76" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="328" cy="78" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="337" cy="84" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="347" cy="81" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="356" cy="82" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <circle cx="366" cy="88" r="1.6" fill="#ff5a5a" opacity="0.6"/>
+    <polyline points="30,78 40,82 49,82 59,72 68,79 78,72 88,82 97,79 107,88 116,91 126,88 136,97 145,90 155,90 164,97 174,91 184,93 193,95 203,97 212,90 222,87 232,94 241,85 251,90 260,87 270,79 280,78 289,78 299,79 308,78 318,78 328,80 337,86 347,83 356,84 366,90" fill="none" stroke="#ff5a5a" stroke-width="1.6"/>
+    <rect x="30" y="140" width="150" height="16" fill="#000" opacity="0.5"/>
+    <text x="34" y="152" fill="#cfd2d6" font-size="9" font-family="Segoe UI, sans-serif">avg 142  1% 118  0.1% 104 FPS</text>
+    <line x1="24" y1="166" x2="376" y2="166" stroke="#3a3f47"/>
+    <rect x="275" y="172" width="30" height="66" fill="#ff5a5a" opacity="0.15"/><rect x="305" y="172" width="20" height="66" fill="#ff5a5a" opacity="0.3"/>
+    <polyline points="40,238 46,238 51,238 56,238 62,238 68,238 73,238 78,238 84,238 90,238 95,238 100,237 106,237 112,236 117,234 122,231 128,226 134,220 139,212 144,203 150,193 156,183 161,175 166,170 172,168 178,170 183,175 188,183 194,193 200,203 205,212 210,220 216,226 222,231 227,234 232,236 238,237 244,237 249,238 254,238 260,237 266,237 271,236 276,236 282,235 288,235 293,235 298,236 304,236 310,237 315,237 320,238 326,238 332,238 337,238 342,238 348,238 354,238 359,238 364,238" fill="none" stroke="#dddddd" stroke-width="1.6"/>
+    <line x1="117" y1="172" x2="117" y2="238" stroke="#9aa0a6" stroke-dasharray="2 3"/>
+    <text x="120" y="182" fill="#9aa0a6" font-size="9" font-family="Segoe UI, sans-serif">144 FPS</text>
+    <text x="279" y="182" fill="#ff9a9a" font-size="9" font-family="Segoe UI, sans-serif">1%  0.1%</text>
+    <text x="200" y="250" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">زمن الإطار (ms) - انقر للتحويل إلى FPS</text>
+  </svg>
+  <figcaption>الأعلى: FPS عبر اللفة (الأبيض العرض، الأزرق CPU، الأحمر GPU؛ النقاط هذه اللفة، والخط = متوسط جلستك). الأسفل: مدرّج زمن الإطار؛ القمة العالية الضيقة سلسة، والنطاقات المظلّلة هي أبطأ 1% / 0.1% من إطاراتك.</figcaption>
+</figure>
+<p>لا يُظهر خط GPU الأحمر عمل GPU الحقيقي إلا حين يكون GPU هو المحدِّد. وحين لا يكون كذلك (حدّ للإطارات، أو vsync أو محدودية CPU)، يقول المربع "GPU not limiting" (GPU ليس المحدِّد) (ولا يقول شيئاً في غير ذلك)، ويشمل الخط الأحمر عندئذ الوقت الذي قضاه GPU منتظراً. يظهر التحذير تحت <code>GpuBusyWarnPercent</code> (الافتراضي 95) ويقرأ <em>GPU not limiting (busy 72%) -- red includes GPU idle</em> (الأحمر يشمل خمول GPU)؛ وعلى بطاقة رسوم لا تستطيع الإبلاغ عن زمن GPU يقول <em>GPU timestamps unavailable on this device</em> (الطوابع الزمنية لـ GPU غير متاحة على هذا الجهاز). والتسمية الصغيرة في زاوية المدرّج، <em>click: FPS</em> أو <em>click: frame time</em>، تقول إلى ماذا تحوّل النقرة. اسحبه وغيّر حجمه في وضع التخطيط؛ ويُحفظ موضعه لكل سيارة.</p>
+<p>لترى كم يكلّف كل مربع، فعّل <strong>Box rate + cost labels</strong> في قائمة الاختصارات: عندئذ يُظهر كل مربع، في زاويته العليا اليمنى، كم مرة في الثانية يُعاد رسمه وكلفته لكل إطار بالمللي ثانية.</p>
+
+<!-- ============================================================ -->
+<h2 id="settings">الإعدادات والملفات</h2>
+<p>كل ما تغيّره قائمة الاختصارات ووضع التخطيط يُحفظ تلقائياً، بمجرد خروجك من السيارة
+(عودتك إلى المرآب أو إلى شاشة المراقبة). وما تتعلّمه الإضافة أثناء قيادتك (أفضل لفة، ونقاط الكبح، واستهلاك الوقود
+والإطارات، وحدّ الصيانة، ونقاط التبديل، وخرائط الحلبات) يُحفظ عند عبورك الخط. لا يُكتب شيء على القرص في
+أي لحظة أخرى، فلا يكلّفك الحفظ أي إطار. إذا تعطّلت اللعبة في منتصف فترة، لا يضيع إلا تعلّم تلك اللفة و
+تغييرات التخطيط أو الإعدادات التي أُجريت منذ ركوبك. وكل ما عدا ذلك (الألوان،
+والعتبات، والإحصاءات المعروضة، ومفاتيح الاختصار) موجود في <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code>. عدّله واللعبة
+مغلقة؛ وتسري القيم الجديدة في التشغيل التالي.</p>
+<p>بعض المفاتيح التي تستحق المعرفة: <code>[FuelSave] FuelBoxMode</code> يختار مربع الوقود البسيط أو المتقدم (وهو أيضاً في
+إعداد المقبض <strong>Fuel box</strong>). و<code>[PedalTrace] SpinAxle</code> (0 = كل العجلات، 1 = الخلفي، 2 = الأمامي)،
+و<code>SpinDeadzone</code> و<code>SpinFullScale</code> تضبط شريط دوران العجلات وتلوين مربع السرعة؛ ومحور الدفع
+يُحدَّد عادةً لكل سيارة تلقائياً. إذا تعذّر حفظ إعداد، يقول ذلك تحذير يظهر مرة واحدة.</p>
+<figure>
+  <svg viewBox="0 0 640 200" role="img" aria-label="كيف تُسمّى مفاتيح INI، ومتى تُحفظ البيانات">
+    <rect width="640" height="200" fill="#3b4048"/>
+    <text x="20" y="30" fill="#e8642a" font-size="14" font-family="Consolas, monospace">[Radar]</text>
+    <text x="20" y="52" fill="#cfd2d6" font-size="14" font-family="Consolas, monospace">CenterXFraction=0.50</text>
+    <text x="20" y="74" fill="#cfd2d6" font-size="14" font-family="Consolas, monospace">DangerColorR=1.00</text>
+    <text x="250" y="30" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">القسم = لوحة واحدة</text>
+    <text x="250" y="52" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...Fraction = حصة من الشاشة (0 يسار/أعلى، 1 يمين/أسفل)</text>
+    <text x="250" y="74" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...ColorR/G/B (وA) = اللون، من 0.00 إلى 1.00 لكلٍّ منها</text>
+    <text x="250" y="96" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...Pixels = الحجم بالبكسل؛ Show... / ...Enabled = 1 تشغيل، 0 إيقاف</text>
+    <line x1="20" y1="118" x2="620" y2="118" stroke="#5a606a"/>
+    <text x="20" y="140" fill="#cfd2d6" font-size="12" font-weight="600" font-family="Segoe UI, sans-serif">متى تُحفظ الأشياء</text>
+    <line x1="40" y1="170" x2="600" y2="170" stroke="#9aa0a6" stroke-width="2"/>
+    <circle cx="60" cy="170" r="6" fill="#9aa0a6"/>
+    <text x="60" y="192" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">ركوب السيارة</text>
+    <circle cx="200" cy="170" r="6" fill="#3ccf4e"/>
+    <text x="200" y="192" fill="#3ccf4e" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">عبور الخط: البيانات المتعلَّمة</text>
+    <circle cx="360" cy="170" r="6" fill="#3ccf4e"/>
+    <text x="360" y="192" fill="#3ccf4e" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">عبور الخط</text>
+    <circle cx="540" cy="170" r="6" fill="#e8642a"/>
+    <text x="540" y="192" fill="#e8642a" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">المرآب: التخطيط + الإعدادات</text>
+    <text x="280" y="160" fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">لا يُكتب شيء أثناء قيادتك لفة</text>
+  </svg>
+  <figcaption>قراءة ملف INI، واللحظات الوحيدة التي تكتب فيها الإضافة على القرص.</figcaption>
+</figure>
+<h3>مفاتيح الضبط حسب اللوحة</h3>
+<p>ألوان كل لوحة وأحجامها ومواضعها في قسمها الخاص من ملف INI، بالتسمية الموضّحة في الصورة أعلاه. المفاتيح التي تغيّر ما تفعله اللوحة، إضافة إلى ما سبق وصفه في قسمها:</p>
+<table>
+  <tr><th style="width:26%">القسم</th><th>المفاتيح</th></tr>
+  <tr><td><code>[Shortcuts]</code></td><td><code>RotaryLeftXFraction</code>/<code>RotaryLeftYFraction</code> و<code>RotaryRightXFraction</code>/<code>RotaryRightYFraction</code> و<code>RotaryListScale</code> تحدد موضع القوائم الدوّارة (وتُسحب أيضاً في وضع التخطيط)؛ و<code>KnobBoxCenterXFraction</code>/<code>YFraction</code>/<code>KnobBoxScale</code> مربع المقابض؛ و<code>StartupHintSeconds</code> تلميح البدء؛ و<code>ResetConfirmSeconds</code> مهلة تأكيد "Delete personal best". رموز مسح لوحة المفاتيح لعناصر تحكم rF2: <code>AbsUpKey</code>/<code>AbsDownKey</code>، <code>TcUpKey</code>/<code>TcDownKey</code>، <code>TcCutUpKey</code>/<code>TcCutDownKey</code>، <code>TcSlipUpKey</code>/<code>TcSlipDownKey</code>، <code>BiasForwardKey</code>/<code>BiasRearwardKey</code>، <code>FrontArbUpKey</code>/<code>FrontArbDownKey</code>، <code>RearArbUpKey</code>/<code>RearArbDownKey</code>، <code>FovUpKey</code>/<code>FovDownKey</code>، <code>SeatForeKey</code>/<code>SeatAftKey</code>، <code>SeatUpKey</code>/<code>SeatDownKey</code>، <code>HeadlightsKey</code>.</td></tr>
+  <tr><td><code>[TrackAlerts]</code></td><td><code>RangeMeters</code> (إلى أي مسافة أمامك يُبحث عن السيارات المتوقفة)، <code>StoppedKmh</code>، <code>SlowCornerFraction</code>، <code>GroupMeters</code>، <code>DwellSeconds</code>، <code>ShowSectorYellow</code>، <code>ShowPitLimitReminder</code>.</td></tr>
+  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>، <code>ShowNorth</code>، <code>ShowSectors</code>، <code>PlayerOwnColor</code>، <code>BackgroundAlpha</code>، <code>DeltaColourMode</code>، <code>DeltaSectorCount</code>، <code>DeltaAheadStrength</code>، <code>RotationDegrees</code>، <code>Mirror</code>، <code>LateralEnabled</code>/<code>LateralFlip</code>.</td></tr>
+  <tr><td><code>[FrameLatency]</code></td><td>أي الإحصاءات يعرضها مربع زمن الإطار: <code>ShowFps</code>، <code>ShowFpsRange</code>، <code>ShowFrameTime</code>، <code>ShowCpuFrameTime</code>، <code>ShowGpuFrameTime</code>، <code>ShowDisplayLatency</code>، <code>ShowInputLagEstimate</code>، <code>ShowGpuPower</code>، <code>ShowPluginRam</code>، <code>ShowProcessRam</code>، <code>ShowPcRam</code>، <code>ShowVram</code>، <code>ShowReplay</code>؛ وأين يقع: <code>AlignTop</code>، <code>AlignBottomRightCorner</code>.</td></tr>
+  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>، <code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>، <code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code> (متى تتحول السيارة إلى الأحمر وتضيء شريطاً جانبياً)، <code>UseRealCarSize</code>، <code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>، <code>FootprintBufferMeters</code>، <code>DangerFlashEnabled</code>، <code>SideBarMaxClosingSpeedMps</code>، <code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>، <code>SideBarFadeToGreenEnabled</code>، <code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>.</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = ميل/س)، <code>SlipFeedbackEnabled</code>، <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>، <code>SlipFeedbackBrakeInput</code>، <code>AbsTcBoxEnabled</code>، <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>، <code>TrueLimiterWarnFraction</code>، <code>NeutralWarnEnabled</code>، <code>FirstGearWarnEnabled</code>، <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (كم مبكراً تنطلق إشارة التبديل: متعلَّمة منك، أو ثابتة)، <code>ShiftCueMinThrottle</code>، <code>GearLearnMinThrottle</code>، <code>ShiftLearnOutlierBand</code>، <code>BlinkPeriodSeconds</code>، <code>IdleFadeSeconds</code>، <code>ShowShiftStats</code>.</td></tr>
+  <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code> (مربع PIT الاختياري)، <code>SpeedLimitKmh</code>، <code>OverLimitFarKmh</code>، <code>ShowLimitAndDelta</code>.</td></tr>
+  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>، <code>SpinDeadzone</code>/<code>SpinFullScale</code>، <code>SpinAxle</code>، <code>SlipIntensityMultiplier</code>، <code>IdleFadeSeconds</code>.</td></tr>
+  <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>، <code>AutoBarWindowEnabled</code>، <code>BarWindowMaxSeconds</code>، <code>FreezeAfterLineSeconds</code>، <code>TrendWindowSeconds</code>، <code>BarColorFadeSeconds</code>، <code>DrsScale</code>؛ الشريط: <code>SegmentCount</code>، <code>UseSessionReference</code>، <code>AccelLineEnabled</code>.</td></tr>
+  <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>، <code>MinPointSpacingMeters</code>، <code>MinSpeedDropKmh</code>، <code>LeadTimeSeconds</code>، <code>AdaptiveLeadTimeEnabled</code>، <code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>، <code>ShowReactionStats</code>، <code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>.</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>، <code>FuelMarginLaps</code> (متى تتحول صفوف الوقود إلى البرتقالي).</td></tr>
+  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>، <code>ShowTyre</code>، <code>PositionChangeHoldSeconds</code> (كم يدوم وميض الصف بعد تغيّر المركز).</td></tr>
+  <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>.</td></tr>
+  <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code> (تسميات المعدل والكلفة لكل مربع).</td></tr>
+  <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>.</td></tr>
+  <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>: كم مرة تتحدّث القياسات الخلفية (إحصاءات الإطارات، وقدرة GPU، والذاكرة)، الافتراضي 2.</td></tr>
+  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>، <code>GridMinorPixels</code>، <code>GridMajorPixels</code>: شبكة الالتقاط المعروضة في وضع التخطيط.</td></tr>
+  <tr><td><code>[Text]</code></td><td><code>Font</code>، <code>FontWeight</code> (وهما أيضاً في قائمة الاختصارات)، ومفاتيح خلفية النص.</td></tr>
+  <tr><td><code>[CoverBox]</code></td><td><code>Count</code>، <code>Grey</code>، <code>Alpha</code>، <code>CornerRadiusPixels</code>.</td></tr>
+  <tr><td><code>[DrsCue]</code></td><td><code>GapMs</code> (الفاصل بين صفّارتي DRS)، <code>BeepFrequencyHz</code>، <code>BeepDurationMs</code>.</td></tr>
+</table>
+<h3>البيانات المتعلَّمة لكل سيارة</h3>
+<p>أفضل اللفات، ونقاط الكبح، وأرقام الوقود، وملفات الوقود والإطارات، وحدّ الصيانة، ونقاط التبديل تُحفظ لكل طراز سيارة
+وحلبة (لم تعد سيارتا GT3 مختلفتان تتشاركان أفضل زمن شخصي واحد). طراز السيارة هو مجلد المركبة الذي يبلّغ عنه rFactor 2
+عبر واجهة الويب الخاصة به على جهازك (المنفذ 5397)؛ وإن كانت متوقفة يُستخدم اسم مشاركة السيارة. في المرة الأولى
+التي لا يكون فيها للسيارة ملف، تبدأ من الملف القديم الخاص بالفئة، والذي يبقى دون مساس. حذف الأفضل الشخصي يترك
+ملفاً صغيراً "cleared" (ممسوح) كي لا يعود أفضل الفئة القديم. أسماء الملفات مكوّنة من اسمي السيارة والحلبة؛ والأسماء
+التي فيها حروف غير لاتينية يُضاف إليها رمز قصير كي لا تتعارض.</p>
+<h3>فحص التحديثات</h3>
+<p>في كل مرة تبدأ فيها اللعبة، تسأل الإضافة GitHub مرة واحدة عن أحدث إصدار. إذا صدر إصدار أحدث،
+تقول ذلك رسالة (مرة واحدة، لمدة 15 ثانية) في أول مرة تكون فيها في المرآب، وليس أثناء القيادة أبداً،
+مع عنوان صفحة الإصدارات. لا يُنزَّل شيء ولا يُثبَّت: أنت من يحصل على الإصدار الجديد بنفسه. ولا يُرسل أي شيء
+عنك أيضاً؛ إذ يرى GitHub الطلب كأي زيارة لموقع ويب. وإن لم يكن هناك اتصال بالإنترنت، لا يظهر
+شيء. لإيقافه، أطفئ <strong>Update check</strong> في قائمة التشغيل/الإيقاف (قائمة الاختصارات أو المقبض الدوّار الأوسط)، أو اضبط
+<code>CheckForUpdates=0</code> تحت <code>[Updates]</code> في ملف INI.</p>
+<h3>التخطيطات لكل سيارة</h3>
+<p>أي اللوحات ظاهرة، وأين تقع، وما حجمها، يُحفظ بشكل منفصل لكل طراز سيارة. في المرة الأولى
+التي تقود فيها سيارة جديدة تبدأ من تخطيطك الحالي؛ وبعد ذلك، ركوب السيارة يعيد التخطيط
+الذي استخدمته فيها آخر مرة. ويُحفظ طول فترة الوقود وهدف تآكل الإطارات وزمنه مع التخطيط، فتحتفظ كل سيارة بقيمها الخاصة، وكذلك عدد مربعات التغطية ودرجة لونها وعتامتها.</p>
+<p>حين تركب سيارة، تقول رسالة لمدة 6 ث أي تخطيط مستخدم: <em>Car detected: &lt;car&gt; -- its saved
+HUD layout is loaded (saved per car)</em> (اكتُشفت السيارة -- حُمّل تخطيطها المحفوظ) لأول سيارة في اللعبة، و<em>Car changed: ...</em> حين تنتقل إلى
+سيارة أخرى لديك تخطيط لها، أو <em>New car detected: &lt;car&gt; -- HUD layout and settings now save for this
+car</em> (اكتُشفت سيارة جديدة -- يُحفظ التخطيط والإعدادات الآن لهذه السيارة) في المرة الأولى.</p>
+<table>
+  <tr><th style="width:42%">الملف أو المجلد (في <code>Bin64\Plugins</code>)</th><th>ما يحتويه</th></tr>
+  <tr><td><code>rF2SkrOverlayPublic.ini</code></td><td>كل الإعدادات ومواضع اللوحات.</td></tr>
+  <tr><td><code>rF2SkrOverlayPublic_Layouts.ini</code></td><td>تخطيط كل سيارة: أي اللوحات ظاهرة وأين تقع، إضافة إلى طول فترة الوقود وهدف تآكل الإطارات.</td></tr>
+  <tr><td><code>rF2SkrOverlayPublic_TrackMaps\</code></td><td>خرائط الحلبات المسجّلة، واحدة لكل حلبة.</td></tr>
+  <tr><td><code>FuelStats\</code></td><td>استهلاك الوقود المتعلَّم لكل سيارة وحلبة.</td></tr>
+  <tr><td><code>PitLimits\</code></td><td>حدّ السرعة المتعلَّم في ممر الصيانة لكل سيارة وحلبة.</td></tr>
+  <tr><td><code>PitLaneLimits\</code></td><td>حدّ السرعة في ممر الصيانة الذي تضبطه لكل حلبة (يُحفظ بمجرد خروجك من السيارة).</td></tr>
+  <tr><td><code>BestLaps\</code></td><td>أفضل لفة لك على الإطلاق لكل سيارة وحلبة، لشريط الفارق، ونقاط صفّارة نقطة الكبح.</td></tr>
+  <tr><td><code>ShiftTargets\</code></td><td>نقطة تبديلك وتوقيت الإشارة المتعلَّم لكل غيار، ملف واحد لكل مشاركة سيارة.</td></tr>
+  <tr><td><code>ShiftPoints\</code></td><td>نقاط التبديل القديمة لكل فئة؛ تُقرأ فقط لبدء سيارة ليس لها ملف ShiftTargets بعد.</td></tr>
+</table>
+<p>ملف السجل هو <code>Bin64\rF2SkrOverlayPublic.log</code>. ويُحتفظ بسجل التشغيل السابق باسم
+<code>rF2SkrOverlayPublic.prev.log</code>. أرسل هذين الملفين إن أبلغت عن مشكلة.</p>
+<h3>خط النص</h3>
+<p>صفّان قرب أسفل قائمة الاختصارات يغيّران الخط المستخدم لكل نصوص الواجهة. انقر
+<strong>Text font</strong> للتنقّل بين Auto وConsolas وDejaVu Sans Mono وLucida Console وCourier New، و
+<strong>Text weight</strong> للتنقّل بين Light وNormal وBold. يظهر التغيير فوراً ويُحفظ.</p>
+<p>الخيار Auto يستخدم خط Consolas من Windows، أو DejaVu Sans Mono المُضمّن في الإضافة حين لا يكون Consolas
+مثبّتاً. وهذه هي الحال عند تشغيل اللعبة على Linux عبر Steam (Proton)، حيث تغيب عادةً Consolas وLucida Console و
+Courier New أيضاً، فاختيارها يُظهر DejaVu Sans Mono بدلاً منها. إذا بدا النص رفيعاً أو صعب
+القراءة، فجرّب Normal أو Bold.</p>
+<h3>سجلّ تشخيصي اختياري</h3>
+<p>متوقف افتراضياً. فعّل هذه في ملف INI فقط إن طُلب منك ذلك، لأنها تجعل السجل أكبر بكثير:</p>
+<ul>
+  <li><code>[RelativeTiming] LogRaceGaps=1</code> &mdash; فجوات السباق كل 10 ث.</li>
+  <li><code>[LapDelta] ShowValidityDebug=1</code> &mdash; سطر صغير على الشاشة تحت شريط الفارق يُظهر إن كان
+    rFactor 2 يحتسب اللفة الحالية (مفيد إن لم يُظهر شريط الفارق مرجعاً أبداً).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="changes">التغييرات في هذا الإصدار</h2>
+<h3>جديد</h3>
+<ul>
+  <li>يشرح هذا الدليل الآن كل لوحة وصف وإعداد ورسالة تعرضها الإضافة.</li>
+  <li>مربع <strong>حرارة المكابح</strong>: الحالية، وأدنى وأعلى اللفة الأخيرة لكل عجلة، ملوّنة من البارد إلى الساخن. انظر <a href="#brakes">حرارة المكابح</a>.</li>
+  <li><strong>Radar range</strong> على المقبض: غيّر مدى الرادار أماماً وخلفاً بين 10 و15 و20 و25 م.</li>
+  <li>صفّ <strong>Fuel to target</strong> في جدول الوقود المتقدم: اللترات اللازمة لبلوغ نهاية الفترة،
+    وكم لديك من فائض أو نقص. انظر <a href="#stint">أهداف الفترة</a>.</li>
+</ul>
+<h3>تغيّر</h3>
+<ul>
+  <li>مربع <strong>توزيع الكبح</strong> يقرأ <code>BB 55F/45R</code> ويُظهر <strong>Moved fwd</strong> / <strong>Moved back</strong> بعد كل نقرة، ثم التغيير الكلي.</li>
+  <li>التوقيت النسبي في التمرين والتأهيل: يُظهر الرأس دائماً ساعة الجلسة (واللفات المتبقية مع حدّ لفات)؛ والسيارات في اللفة نفسها تستخدم فجوة التوقيت في rFactor 2، مطابقةً لمربع الفجوات.</li>
+  <li>طول فترة الوقود وهدف تآكل الإطارات وزمنه تُحفظ لكل سيارة.</li>
+  <li>الدليل متاح الآن بالبرتغالية (البرتغال والبرازيل) والإسبانية والفرنسية والإيطالية والصينية واليابانية والعربية (شريط اللغات في الأعلى).</li>
+  <li>مربع الوقود: صفّ جديد <strong>Fuel start / now</strong>؛ والعودة إلى المرآب تبدأ فترة جديدة.</li>
+  <li>مخطط الدواسات: أُزيل خط ردّ القوة؛ فهو يُظهر الوقود والكبح فقط.</li>
+  <li>الرادار: تتحرك السيارات الأخرى بسلاسة (المواضع مُستكملة على سجلّ عيّنات أطول).</li>
+  <li>وضع التخطيط (Ctrl+Shift+2) لا يُظهر إلا المربعات المفعّلة؛ والمربعات التي أطفأتها تبقى مخفية.</li>
+  <li>التوقيت النسبي: يبقى المتصدر دائماً في الأعلى (ويظهر مجدداً في الأسفل حين يسبقك بلفة)، مع فجوتك
+    إليه في صفّه؛ ولفات الفترة تحمل زمن الفترة بين قوسين. انظر <a href="#relative">التوقيت النسبي</a>.</li>
+  <li>المربع على يسار الغيار يقول <strong>PIT LIMITER ON</strong> بدلاً من PIT.</li>
+  <li>تحذير السيارة المتوقفة يبقى ثابتاً بدلاً من الوميض.</li>
+  <li>قائمة الاختصارات: عدد مربعات التغطية ودرجة لونها وعتامتها تقع مباشرةً تحت صفّ Cover boxes.</li>
+</ul>
+<h3>إصلاحات</h3>
+<ul>
+  <li>الرادار والأشرطة الجانبية: تتحرك السيارات بسلاسة بدلاً من القفز بين موضعين متقاربين.</li>
+  <li>المقابض الدوّارة: الإدارة مع عقارب الساعة تنزل في القوائم.</li>
+</ul>
+<p>الإصدارات السابقة: انظر CHANGELOG.md في مجلد المصدر أو على GitHub.</p>
+
+<h2 id="licence">الشيفرة المصدرية والترخيص</h2>
+<p>الشيفرة المصدرية الكاملة موجودة في مجلد <code>source</code>. لبنائها، شغّل <code>build.bat</code>، الذي يكتب
+ملف DLL في <code>build\</code>. ويحتاج أدوات بناء Visual Studio C++. السطر الأول من <code>build.bat</code>
+يستدعي <code>vcvars64.bat</code> في الموقع الافتراضي لـ Visual Studio 2026 Build Tools؛ غيّر ذلك المسار إن كان
+Visual Studio مثبّتاً في مكان آخر. Python اختياري: فهو يختم رقم الإصدار فقط.</p>
+<p>rF2SkrOverlayPublic برنامج حر، صادر بموجب <strong>رخصة GNU العمومية العامة، الإصدار 3</strong>؛ انظر
+<a href="LICENSE.html">LICENSE.html</a>. يمكنك استخدامه وتعديله ومشاركته. وإن شاركت نسخة معدّلة، فيجب أن تكون أيضاً بموجب
+GPL-3، مع شيفرتها المصدرية. الملفان <code>InternalsPlugin.hpp</code> و<code>PluginObjects.hpp</code> هما ترويستا حزمة تطوير الإضافات لـ rFactor 2 من Image Space
+Incorporated، مُضمّنتان كي تُبنى الشيفرة، وتبقيان خاضعتين لشروط ISI الخاصة.
+وخط DejaVu Sans Mono المُضمّن في DLL (<code>src\fonts</code>) خاضع لرخصته الحرة الخاصة؛ انظر
+<a href="FONT-LICENSE.html">FONT-LICENSE.html</a>.</p>
+<p>شكراً لمشروعين حرّين مفتوحي المصدر في محاكاة السباقات رُجع إلى شيفرتهما المصدرية أثناء كتابة هذا
+المشروع: <a href="https://github.com/TinyPedal/TinyPedal">TinyPedal</a> (GPL-3)، الواجهة، و
+<a href="https://gitlab.com/mr_belowski/CrewChiefV4">CrewChief</a> (MIT)، مهندس السباق والمراقب. فقد ساعدا في
+فهم كيفية حساب عدد من القراءات هنا (الوقود، والفجوات، ومنطق الصيانة والمراقب).</p>
+
+<footer>
+  أنشأه Paul Kiernan, Shamrock Kiernan Racing (SKR) &middot; Discord: paul_kiernan_27<br>
+  شكراً لمجتمع SRGP (simracing-gp.net) على الاختبار والملاحظات، ولـ
+  <a href="https://github.com/TinyPedal/TinyPedal">TinyPedal</a> و<a href="https://gitlab.com/mr_belowski/CrewChiefV4">CrewChief</a>
+  (كلاهما مفتوح المصدر)، اللذين رُجع إلى شيفرتهما المصدرية.
+  <br>هذه الترجمة آلية؛ إن كان أي شيء غير واضح، فالدليل الإنجليزي هو المرجع: <a href="rF2SkrOverlayPublic_Guide.html">rF2SkrOverlayPublic_Guide.html</a>.
+</footer>
+
+</div>
+</body>
+</html>

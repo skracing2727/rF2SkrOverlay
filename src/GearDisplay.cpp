@@ -1353,7 +1353,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Each can be switched off from the shortcut list (cfg.showAbs/showTc).
     const bool absOn = state.absActive && cfg.showAbs;
     const bool tcOn = state.tcActive && cfg.showTc;
-    char absTcBuf[12] = "";
+    char absTcBuf[20] = "";
     if (absOn && tcOn) strcpy_s(absTcBuf, "ABS TC");
     else if (absOn) strcpy_s(absTcBuf, "ABS");
     else if (tcOn) strcpy_s(absTcBuf, "TC");
@@ -1367,7 +1367,8 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const bool inPitLane = g_tyreWear.PlayerInPits();
     const bool pitOverSpeed = (state.speedLimiterOn || inPitLane) && pitLimitKmh > 0.0 && state.speedMs * 3.6 > pitLimitKmh + 0.5;
     const bool pitBox = state.speedLimiterOn || pitOverSpeed;
-    if (pitBox) strcpy_s(absTcBuf, pitOverSpeed ? "OVER SPEED" : "PIT");
+    // "PIT LIMITER ON" spelled out (user, 2026-11-25; was just "PIT").
+    if (pitBox) strcpy_s(absTcBuf, pitOverSpeed ? "OVER SPEED" : "PIT LIMITER ON");
 
     // Forced visible (with a placeholder) in layout mode -- otherwise a box
     // that only ever appears while ABS/TC is actively cutting could never be
@@ -1385,7 +1386,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // the box does not change width as ABS and TC come and go.
     // OVER SPEED is wider: the box grows (to the left, away from the gear
     // digit) only while it says that.
-    const float absTcTextW = renderer.MeasureText(pitOverSpeed ? "OVER SPEED" : "ABS TC", absTcTextHeightPx);
+    const float absTcTextW = renderer.MeasureText(pitBox ? absTcBuf : "ABS TC", absTcTextHeightPx);   // pit text sets its own width
     const float absTcPanelW = absTcTextW + bgPaddingPx * 2.0f;
     const float absTcCenterX = gearPanelCenterX - gearPanelW * 0.5f - absTcGapPx - absTcPanelW * 0.5f;
 
@@ -1994,7 +1995,6 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
 
     {
         char alertBuf[128] = "";
-        bool flash = false;
         if (ta.showSectorYellow)
         {
             for (int i = 0; i < 3; ++i)
@@ -2014,10 +2014,9 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
             sprintf_s(part, "%sSTOPPED %.0f m%s%s", alertBuf[0] ? "   " : "",
                       d, count, al.carOffTrack ? " OFF TRACK" : "");
             strcat_s(alertBuf, part);
-            flash = d <= ta.flashWithinMeters;
         }
         if (alertBuf[0])
-            drawLine(midX, alertBuf, !flash || blinkOn, ta.r, ta.g, ta.b);
+            drawLine(midX, alertBuf, true, ta.r, ta.g, ta.b);   // steady, no flashing (user, 2026-11-25)
     }
 
     // Full-course yellow, by stage (ScoringInfoV01::mYellowFlagState).

@@ -561,7 +561,7 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         for (int w = 0; w < 4; ++w) if (s_setSeconds[w] > setNow) setNow = s_setSeconds[w];
         const int a = static_cast<int>(setNow), b = static_cast<int>(cfg.targetMinutes * 60.0f + 0.5f);
         char head[96];
-        sprintf_s(head, "TYRES  max %.0f%%  |  %d:%02d / %d:%02d", cfg.targetWearPercent, a / 60, a % 60, b / 60, b % 60);
+        sprintf_s(head, "TYRES  target %.0f%% wear  |  set %d:%02d of %d:%02d", cfg.targetWearPercent, a / 60, a % 60, b / 60, b % 60);
         renderer.AddText(cx, top, head, headPx, 0.9f, 0.9f, 0.9f, 1.0f, Renderer::HAlign::Center);
     }
 
@@ -579,7 +579,7 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // The box texts refresh 5x a second (user, 2026-11-24): readable instead
     // of twitching at the 25 Hz rebuild, which stays for the box colours.
     // Layout mode always shows the live values.
-    struct WheelText { char l1[48], l2[48], l3[48], pct[32]; float t[3], a[3]; };
+    struct WheelText { char l1[48], l2[48], l3[48], pct[48]; float t[3], a[3]; };
     static WheelText s_wt[4];
     static bool s_wtValid = false;
     static ULONGLONG s_wtMs = 0;
@@ -614,11 +614,11 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.AddFilledRoundedRect(bx, by, boxHalfW, boxHalfH, 8.0f * s, 0.0f, r, g, b, 0.75f);
 
         char l1[48], l2[48];
-        if (live && s_lastLap[w] > 0.0) sprintf_s(l1, "Last %.2f", s_lastLap[w]);
-        else strcpy_s(l1, "Last --");
-        if (haveTarget) sprintf_s(l2, "Need %.2f", s_target[w]);
-        else if (overMax) strcpy_s(l2, "Over max");
-        else strcpy_s(l2, "Need --");
+        if (live && s_lastLap[w] > 0.0) sprintf_s(l1, "Last lap %.2f%%", s_lastLap[w]);
+        else strcpy_s(l1, "Last lap --");
+        if (haveTarget) sprintf_s(l2, "Max/lap %.2f%%", s_target[w]);
+        else if (overMax) strcpy_s(l2, "Over target");
+        else strcpy_s(l2, "Max/lap --");
 
         float tr = 1.0f, tg = 1.0f, tb = 1.0f;
         if (live && s_lastLap[w] > 0.0 && s_lastLapTarget[w] >= 0.0)
@@ -633,14 +633,14 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         float ar = 0.95f, ag = 0.95f, ab = 0.95f;
         if (live && avg > 0.0)
         {
-            sprintf_s(l3, "Avg %.2f", avg);
+            sprintf_s(l3, "Average %.2f%%", avg);
             if (haveTarget || overMax)
             {
                 const bool over = avg > s_target[w];
                 ar = over ? 1.0f : 0.35f; ag = over ? 0.35f : 0.95f; ab = over ? 0.3f : 0.4f;
             }
         }
-        else strcpy_s(l3, "Avg --");
+        else strcpy_s(l3, "Average --");
         // Top row: corner line first, then the three; bottom row: the three,
         // then the corner line -- each tyre's corner text on the car's side.
         WheelText& wt = s_wt[w];
@@ -661,17 +661,25 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             // % left, and laps left to the target max wear at the set's
             // average wear per lap.
-            char pct[32];
+            char pct[48];
             const double rem = live ? tyres.wheel[w].remainingPercent : 100.0;
             if (live && avg > 0.0)
             {
                 double laps = (cfg.targetWearPercent - worn[w]) / avg;
                 if (laps < 0.0) laps = 0.0;
                 // Capped so very low wear cannot spill into the next box (F20/F27).
-                if (laps >= 100.0) sprintf_s(pct, "%.0f%% 99+ laps", rem);
-                else sprintf_s(pct, "%.0f%% %.0f laps", rem, floor(laps));
+                // All "remain" (user, 2026-11-30): % of tyre left, laps
+                // left to the target max wear, and that as time at the
+                // clean-lap pace.
+                if (laps >= 100.0) sprintf_s(pct, "Remain %.0f%%, 99+ laps", rem);
+                else if (s_pace > 5.0)
+                {
+                    const int sec = static_cast<int>(floor(laps) * s_pace);
+                    sprintf_s(pct, "Remain %.0f%%, %.0f laps, %d:%02d", rem, floor(laps), sec / 60, sec % 60);
+                }
+                else sprintf_s(pct, "Remain %.0f%%, %.0f laps", rem, floor(laps));
             }
-            else sprintf_s(pct, "%.0f%%", rem);
+            else sprintf_s(pct, "Remain %.0f%%", rem);
             if (wtDue) strcpy_s(wt.pct, pct);
             const float tx = col == 0 ? bx - boxHalfW + inset : bx + boxHalfW - inset;
             const float ty = row == 0 ? boxTop : boxTop + 3.0f * textPx;

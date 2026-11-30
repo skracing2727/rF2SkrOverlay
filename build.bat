@@ -65,6 +65,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 ^
   ..\src\FuelSave.cpp ^
   ..\src\TyreSave.cpp ^
   ..\src\EngineTemps.cpp ^
+  ..\src\BrakeTemps.cpp ^
   ..\src\Benchmark.cpp ^
   ..\src\FfbLevel.cpp ^
   ..\src\Conditions.cpp ^

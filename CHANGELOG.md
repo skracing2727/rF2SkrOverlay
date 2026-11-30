@@ -1,5 +1,36 @@
 # Changelog
 
+## 26.11.30.2 (includes 26.11.25.7)
+
+### Guide
+- The guide now explains every panel, row, setting and message, is reorganised (engine temps, force feedback and Benchmark in their own logical sections), and comes in **Portuguese (Portugal and Brazil), Spanish, French, Italian, Chinese, Japanese and Arabic** too (language bar at the top of each). The translations are machine-made; the English guide is the reference.
+
+### Changed (since 26.11.25.7)
+- **Brake bias** box reads `BB 55F/45R` and shows Moved fwd / Moved back after each click, then the total change since the garage.
+- **Relative timing**: in practice and qualifying the header always shows the session clock (and laps left with a lap limit); cars on your lap use rF2's own timing gap, so the standings and gap box agree.
+- Fuel stint length and tyre-wear target and time are remembered **per car**.
+
+### Added
+- **Brake temperatures** box: per wheel now / last-lap min / max, columns picked in the list, colour gradient blue-green-orange-red (thresholds in `[BrakeTemps]`). Off by default.
+- **Radar range** knob setting: 10, 15, 20 or 25 m ahead and behind.
+- **Fuel to target** row in the advanced fuel table: litres needed to reach the stint target and how much spare or short you are.
+
+### Changed
+- Fuel box: a **Fuel start / now** row; the garage stall starts a new stint (before, only a refuel did).
+- Pedal trace: force-feedback line removed; throttle and brake only.
+- Radar: default rear range raised to 25 m.
+- Layout mode (Ctrl+Shift+2) only shows the boxes that are turned on.
+- Radar: other cars move smoothly; their positions are interpolated over a longer sample history.
+- **Stopped-car warning** stays steady instead of flashing when you get close.
+- **Timing tower**: the leader always stays at the top (and can show again lower down when he is lapping you), with your gap to him in his row.
+- **Timing tower**: the stint laps show the stint time in brackets.
+- **Shortcut list**: the cover-box count, shade and opacity sit right under the Cover boxes row.
+- **Gear box**: the pit box says PIT LIMITER ON.
+
+### Fixed
+- **Radar and side bars**: cars move smoothly instead of jumping between two close positions.
+- **Rotary knobs**: a clockwise turn now moves down the lists (it went up).
+
 ## 26.11.25.4
 
 ### Changed
