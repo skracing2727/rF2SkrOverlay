@@ -260,12 +260,36 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         else
         {
             Row& load = fuelRows[fuelRowCount++];
-            strcpy_s(load.label, "Fuel Load");
+            strcpy_s(load.label, "Current Fuel Load");
             sprintf_s(load.value, "%.1f L", fuel.fuelLoad);
             load.alert = false;
 
+            // Right under Fuel Load, so the two can be compared at a glance
+            // (user, 2026-12-01).
+            if (fuel.fuelNeededForSession >= 0.0)
+            {
+                fuelInsufficient = fuel.fuelNeededForSession > fuel.fuelLoad;
+                Row& need = fuelRows[fuelRowCount++];
+                strcpy_s(need.label, "Fuel Required to Finish");
+                sprintf_s(need.value, "%.1f L", fuel.fuelNeededForSession);
+                // Red once the session would need more fuel than is loaded
+                // -- a stop is actually required, not just informational.
+                need.alert = fuelInsufficient;
+
+                // Same comparison as one signed number, so the driver isn't
+                // subtracting "Fuel Required to Finish" from "Fuel Load" themselves.
+                Row& delta = fuelRows[fuelRowCount++];
+                // Named by its sign (user, 2026-12-01): "Fuel Excess 22.3 L" or
+                // "Fuel Deficit 4.1 L" instead of a signed "Fuel Delta".
+                const double spare = fuel.fuelLoad - fuel.fuelNeededForSession;
+                strcpy_s(delta.label, spare >= 0.0 ? "Fuel Excess" : "Fuel Deficit");
+                sprintf_s(delta.value, "%.1f L", fabs(spare));
+                delta.alert = false;
+                delta.status = spare >= 0.0 ? RowStatus::Good : RowStatus::Short;   // green / red
+            }
+
             Row& time = fuelRows[fuelRowCount++];
-            strcpy_s(time.label, "Time Remaining");
+            strcpy_s(time.label, "Fuel Lasts (time)");
             FormatTimeLeft(fuel.timeLeftSeconds, time.value, sizeof(time.value));
             time.alert = false;
             // Only a TIMED race has a race-minutes figure to compare
@@ -287,7 +311,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             if (lapsFromFuel >= 0.0)
             {
                 Row& lapsLeft = fuelRows[fuelRowCount++];
-                strcpy_s(lapsLeft.label, "Laps Remaining");
+                strcpy_s(lapsLeft.label, "Fuel Lasts (laps)");
                 sprintf_s(lapsLeft.value, "%.1f laps", lapsFromFuel);
                 lapsLeft.alert = false;
                 // A lap race is compared against its exact remaining laps
@@ -324,31 +348,13 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 s_lastFuelTier = fuelTier;
             }
 
-            if (fuel.fuelNeededForSession >= 0.0)
-            {
-                fuelInsufficient = fuel.fuelNeededForSession > fuel.fuelLoad;
-                Row& need = fuelRows[fuelRowCount++];
-                strcpy_s(need.label, "Fuel To Finish");
-                sprintf_s(need.value, "%.1f L", fuel.fuelNeededForSession);
-                // Red once the session would need more fuel than is loaded
-                // -- a stop is actually required, not just informational.
-                need.alert = fuelInsufficient;
-
-                // Same comparison as one signed number, so the driver isn't
-                // subtracting "Fuel To Finish" from "Fuel Load" themselves.
-                Row& delta = fuelRows[fuelRowCount++];
-                strcpy_s(delta.label, "Fuel Delta");
-                sprintf_s(delta.value, "%+.1f L", fuel.fuelLoad - fuel.fuelNeededForSession);
-                delta.alert = fuelInsufficient;
-            }
-
             if (fuel.fuelRequiredForRace >= 0.0)
             {
                 // The WHOLE race's requirement from the start -- distinct
                 // from "Fuel To Finish" above, which is only the remaining
                 // laps/time from right now.
                 Row& total = fuelRows[fuelRowCount++];
-                strcpy_s(total.label, "Full Race Fuel");
+                strcpy_s(total.label, "Estimated Fuel, Full Race");
                 sprintf_s(total.value, "%.1f L", fuel.fuelRequiredForRace);
                 total.alert = false;
             }
@@ -622,8 +628,8 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     {
         return static_cast<float>(rows) * lineStep - cfg.lineGapPx * uiScale;
     };
-    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Stint Time", "Fuel Load", "Time Remaining",
-                                      "Laps Remaining", "Fuel To Finish", "Fuel Delta", "Full Race Fuel" }, fuelTextPx)
+    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Stint Time", "Current Fuel Load", "Fuel Lasts (time)",
+                                      "Fuel Lasts (laps)", "Fuel Required to Finish", "Fuel Excess", "Fuel Deficit", "Estimated Fuel, Full Race" }, fuelTextPx)
                          + fuelColumnGapPx
                          + maxTextW({ "888 min / 888.8 laps", ">99:59  marginal", "888.8 laps  marginal", "+888.8 L" }, fuelTextPx);
     const float fuelResH = rowsH(6, fuelLineStep, fuelUiScale);   // race: load, time, laps, need, delta, total

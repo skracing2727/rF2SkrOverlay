@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">rFactor 2 用の車載ドライビング HUD &middot; バージョン 26.12.01.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">rFactor 2 用の車載ドライビング HUD &middot; バージョン 26.12.01.4 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -188,7 +188,9 @@ rFactor 2 自身の <em>Toggle Cursor</em>（カーソル切替）操作です�
 <p>各パネルには INI の <code>[Shortcuts]</code> セクションに専用のホットキー枠もあります（英字、数字、または
 <code>F1</code>&ndash;<code>F12</code> で、常に <kbd>Ctrl</kbd>+<kbd>Shift</kbd> と組み合わせます。<code>Unassigned</code> または
 空欄 = キーなし）。初回起動時に作成される INI にはこれらのキーがすでに入っており、ショートカット一覧では各
-行の横にキーが表示されます:</p>
+行の横にキーが表示されます。主要なキーも同じ方法で変更できます: <code>List</code>（1）、<code>LayoutMode</code>（2）、
+<code>AlwaysOnToggle</code>（A）、<code>MasterToggle</code>（H）、<code>ResetSessionBest</code>（5）、
+<code>ResetPersonalBest</code>（6）。<code>ListScale</code> はショートカット一覧の大きさを設定します。</p>
 <table>
   <tr><th style="width:34%">Ctrl+Shift+</th><th>機能</th></tr>
   <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar（レーダー） / Side proximity bars（サイド接近バー）</td></tr>
@@ -230,9 +232,10 @@ rFactor 2 自身の <em>Toggle Cursor</em>（カーソル切替）操作です�
 <p>メッセージボックスはレイアウトモードでドラッグできます。サイズは <code>MessageScale</code> です。</p>
 <h3>レイアウトモード</h3>
 <p>レイアウトモード中は、上部のバナーに <em>LAYOUT MODE -- drag a panel to move it, a corner square to
-resize. Ctrl+Shift+2 to exit.</em>（レイアウトモード — パネルをドラッグで移動、角の四角でサイズ変更。Ctrl+Shift+2 で終了）と表示され、2 行目にマウスカーソルの案内が出ます。車内では rFactor 2 の
-<em>Toggle Cursor</em> がどのキーか、車外では <em>Not in the car -- these are remembered positions. Layout mode works best
-while driving.</em>（車外です — 記憶された位置です。レイアウトモードは走行中が最適です）。バナー自体もドラッグしてどかせます。パネルの背後にはグリッドが描かれ
+resize. Ctrl+Shift+2 to exit.</em>（レイアウトモード — パネルをドラッグで移動、角の四角でサイズ変更。Ctrl+Shift+2 で終了）と表示され、続く行にマウスカーソルの案内が出ます。車内では <em>Toggle Cursor (&lt;key&gt;) to show/hide the mouse for
+dragging.</em>（Toggle Cursor キーでマウスを表示／非表示にしてドラッグ）、車外では <em>Not in the car -- these are remembered positions. Layout mode works best
+while driving.</em>（車外です — 記憶された位置です。レイアウトモードは走行中が最適です）と <em>Get in the car and press &lt;key&gt; (rF2 Controls: "Toggle Cursor") to free the
+mouse.</em>（車に乗ってキー（rF2 のコントロール設定 "Toggle Cursor"）を押すとマウスが使えます）。バナー自体もドラッグしてどかせます。パネルの背後にはグリッドが描かれ
 （<code>[Layout] GridEnabled</code>）、画面の中心線が最も明るく表示されます。サイズ変更中のパネルには <em>1.25x</em> のように
 倍率が表示されます。パネルサイズは 0.5x から 2.5x までです。各ボックスは配置した時点で取りうる最大サイズ（最多の行数、最長のテキスト）を占めるため、後で大きくなって隣のボックスにはみ出すことはありません。レイアウトモードではその最大サイズが描かれます。</p>
 
@@ -264,8 +267,8 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
   <tr><td>TRACK &amp; WEATHER（コース &amp; 天候）</td><td><em>Track map</em>（トラックマップ）、<em>Track conditions</em>（路面状況）、<em>Real weather forecast</em>（実際の天気予報）。</td></tr>
   <tr><td>SCREEN（画面）</td><td><em>Clock</em>、<em>Cover boxes</em>（カバーボックス）（その下に <em>Cover boxes: 2 (click for one more)</em>（クリックで 1 つ追加）、<em>Cover box shade (0% white)</em>（色合い、白 0%）、<em>Cover box opacity (100%)</em>（不透明度））、<em>Frametime stats</em>、<em>Benchmark (FPS per lap)</em>（ベンチマーク、周回ごとの FPS）、<em>DLL cost (by module)</em>（DLL コスト、モジュール別）、<em>Update check (GitHub, at game start)</em>（アップデート確認、ゲーム起動時に GitHub）。</td></tr>
   <tr><td>ロータリーのヘルプ</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>（ロータリー: Home/End でオン／オフ一覧、Insert/Delete で左の設定、PgUp/PgDn で右の設定）、続いて割り当て済みのホイールボタン（または "Bind keys in the INI"（INI でキーを割り当てて）の案内）。</td></tr>
-  <tr><td>オプション</td><td><em>[x] ABS indicator (gear box)</em>（ABS インジケーター、ギアボックス）、<em>[x] TC indicator (gear box)</em>（TC インジケーター）、<em>Track map colour: &lt;mode&gt; (click to change)</em>（トラックマップの配色、クリックで変更）、スライダー <em>Track map mini-sectors (80 per lap)</em>（ミニセクター、1 周 80）、現在のサーキット用の <em>Track map rotation (0 deg, this circuit)</em>（回転、このサーキット）、<em>[ ] Track map mirrored</em>（反転）、<em>&gt;&gt; Re-record this track map</em>（このマップを再記録）（クリック後は <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em>（次のクリーンラップで再記録、クリックで取消）と表示）、スライダー <em>Brake beep: only stops losing 50+ km/h</em>（ブレーキビープ: 50 km/h 以上減速する所のみ）（または <em>every braking point</em>（全ブレーキングポイント））、<em>Text font: Auto (Consolas) (click to change)</em>（文字フォント）、<em>Text weight: Light (click to change)</em>（文字の太さ）、<em>[ ] Box rate + cost labels (Hz, ms per frame)</em>（ボックスの更新頻度 + コスト表示）。</td></tr>
-  <tr><td>下部</td><td>バージョン（<em>ver. 26.12.01.2</em>）、作者と謝辞の行。</td></tr>
+  <tr><td>オプション</td><td><em>[x] ABS indicator (gear box)</em>（ABS インジケーター、ギアボックス）、<em>[x] TC indicator (gear box)</em>（TC インジケーター）、<em>Track map colour: &lt;mode&gt; (click to change)</em>（トラックマップの配色、クリックで変更）（<code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> を設定している場合は <em>(click, or wheel btn 5/6)</em>（クリック、またはホイールボタン 5/6））、スライダー <em>Track map mini-sectors (80 per lap)</em>（ミニセクター、1 周 80）、現在のサーキット用の <em>Track map rotation (0 deg, this circuit)</em>（回転、このサーキット）、<em>[ ] Track map mirrored</em>（反転）、<em>&gt;&gt; Re-record this track map</em>（このマップを再記録）（クリック後は <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em>（次のクリーンラップで再記録、クリックで取消）と表示）、スライダー <em>Brake beep: only stops losing 50+ km/h</em>（ブレーキビープ: 50 km/h 以上減速する所のみ）（または <em>every braking point</em>（全ブレーキングポイント））、<em>Text font: Auto (Consolas) (click to change)</em>（文字フォント）、<em>Text weight: Light (click to change)</em>（文字の太さ）、<em>[ ] Box rate + cost labels (Hz, ms per frame)</em>（ボックスの更新頻度 + コスト表示）。</td></tr>
+  <tr><td>下部</td><td>バージョン（<em>ver. 26.12.01.4</em>）、作者と謝辞の行。</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> は順位表のギャップと履歴を消去します（たとえばリスタートで狂った後など）。
 ギャップは 1 周後に戻ります。オン／オフのロータリー一覧では、この項目はオン／オフの代わりに <em>press to reset</em>（押してリセット）
@@ -293,7 +296,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.4</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">ホバー: パネルの位置</text>
@@ -349,12 +352,14 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
 各一覧はハイライト位置に関係なく同じ幅を保ち、左端に番号、右側にハイライト中の設定の値が表示されます。
 回したり押したりするとハイライトが移動し、上端または下端の最後の行に達すると、一覧が 5 行スライドしてハイライトが中央に戻ります。
 下部のボックスには両方のノブの設定が表示されます。左が <strong>L</strong>、右が <strong>R</strong> で、
-こちらも固定幅です（長い値は短縮されます）。各一覧の上の行には、その一覧に作用するホイールボタン
-（オン／オフ切替、または値の変更）が表示されます。設定は色分けされたグループで、次の順に並びます:
+こちらも固定幅です（長い値は短縮されます）。各一覧の上の行には、その一覧に作用するホイールボタンが表示されます:
+オン／オフ一覧の上には <em>Button 23 or Enter switches on / off</em>（ボタン 23 または Enter でオン／オフ）（ボタンがない場合は <em>No on/off button set ([Shortcuts]
+ElementToggleButton)</em>）、設定一覧の上には <em>Buttons 20 / 21 change the value</em>（ボタン 20 / 21 で値を変更）
+（それらのボタンが未設定なら何も表示されません）。設定は色分けされたグループで、次の順に並びます:
 <span style="color:#ff7373">ブレーキとシャシー</span>（ABS、ブレーキバイアス、フロントとリアのアンチロールバー）、
 <span style="color:#ff9e33">エンジンと TC</span>（トラクションコントロール、TC パワーカット、TC スリップ、エンジンミクスチャー、シフト
 ポイント）、
-<span style="color:#73f280">ストラテジー</span>（燃料スティント長、燃料ボックスのシンプル／アドバンスト、タイヤ最大摩耗、タイヤ目標時間）、
+<span style="color:#73f280">ストラテジー</span>（燃料スティント長、燃料ボックスのシンプル／アドバンスト、必要ストップ数、タイヤ最大摩耗、タイヤ目標時間）、
 <span style="color:#cc99ff">HUD</span>（ピットレーン速度制限、トラックマップの配色、レーダー範囲: 前後 10、15、20、25 m）、
 <span style="color:#bfbfbf">カバーボックス</span>（不透明度、色合い）、
 <span style="color:#73b8ff">ドライビングポジション</span>（視野角、シート前後、シート高さ）、
@@ -395,7 +400,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
   <tr><td><code>RightKnobPrevButton</code> / <code>RightKnobNextButton</code></td><td>右の設定一覧で上／下</td></tr>
   <tr><td><code>RightSettingUpButton</code> / <code>RightSettingDownButton</code></td><td>右の設定の値を変更</td></tr>
 </table>
-<p><strong>ノブボックスの表示タイミング</strong>（下部の <em>L</em> と <em>R</em> の帯）：ノブ用のホイールボタンを設定している場合（<code>[Shortcuts]</code> の左・右・中央ノブの Prev/Next ボタンのいずれかが 0 より大きい）、走行中ずっと表示され、2つのノブの現在の設定をいつでも確認できます。設定していない場合は、ノブのキーを使ってから 5 秒間（オン/オフ一覧を使った後は 10.5 秒間）表示されて消えます。レイアウトモードでは常に表示されます。<code>[Shortcuts] ShowKnobBox=0</code> で完全に非表示にできます。</p>
+<p><strong>ノブボックスの表示タイミング</strong>（下部の <em>L</em> と <em>R</em> の帯）：ノブ用のホイールボタンを設定している場合（<code>[Shortcuts]</code> の左・右・中央ノブの Prev/Next ボタンのいずれかが 0 より大きい）、走行中ずっと表示され、2つのノブの現在の設定をいつでも確認できます。設定していない場合は、ノブのキーを使ってから 5 秒間（<code>[Shortcuts] KnobNeighbourSeconds</code>。オン/オフ一覧を使った後は 10.5 秒間）表示されて消えます。レイアウトモードでは常に表示されます。<code>[Shortcuts] ShowKnobBox=0</code> で完全に非表示にできます。</p>
 <p><strong>例: エンコーダーが 3 つある Moza ホイール。</strong>このホイールでは左エンコーダーがボタン 26 と 27、右エンコーダーが 30 と 31、中央エンコーダーが 28 と 29 を送ります（番号は環境によって異なる場合があります。<code>joy.cpl</code> で確認してください）。左エンコーダーで左ノブが変更する設定を選び、その横の 2 つのボタン（20 と 21）で値を変えます。右エンコーダーとボタン 33、34 は右ノブで同じことをします。中央エンコーダーで HUD ボックスのオン／オフ一覧をスクロールし、ボタン 23（または <kbd>Enter</kbd>）で選択中のボックスをオン／オフします:</p>
 <pre>[Shortcuts]
 LeftKnobPrevButton=26
@@ -825,11 +830,14 @@ ElementToggleButton=23</pre>
 <h2 id="relative">リラティブタイム</h2>
 <div class="feature">
   <div>
-    <p><strong>レース中:</strong> リーダーと、レース順位で自分のすぐ前後にいる車を表示します。表示台数は
-    ショートカット一覧のスライダーで設定します。<strong>練習走行と予選</strong>（およびコース順で表示するレース）では、
-    コース上で物理的に最も近い車を表示し、<strong>リーダーは常に最上段に固定</strong>されます。その行のギャップは
+    <p><strong>レースを含むすべてのセッション:</strong> 何周目かに関係なく、コース上で物理的に最も近い車を表示し、
+    <strong>リーダーは常に最上段に固定</strong>されます。表示台数はショートカット一覧のスライダーで設定します。その行のギャップは
     <em>自分から</em>リーダーまでのギャップです。リーダーがすぐ後ろにいて周回遅れにしようとしているときは、コース上の位置にも
-    もう一度表示されます。</p>
+    もう一度表示されます。コース上の車がごく少ないときは、空になる側（前に誰もいない、または後ろに誰もいない）に、
+    周回の反対側で最も近い車が表示されます。</p>
+    <p><strong>代わりにレース順位で:</strong> <code>[RelativeTiming] RaceTrackOrder=0</code> にすると、レースではリーダーと
+    レース順位で自分のすぐ前後にいる車を表示します。このとき、周回が異なり、コース上で自分から 10 秒以内にいる車
+    （<code>TrackRelativeThresholdSeconds</code>）は、コース上の位置に 2 行目が追加されます。</p>
     <p>ヘッダーには <strong>Stint</strong>（スティント）周回数と括弧内のスティント時間が表示されます。例: <code>Stint 5.3 (12:34)</code>
     （どちらもピットアウトごとにリセット）。続いて周回数とレースの残りが表示されます。練習走行と予選では常にセッション時計を表示し、セッションに周回制限もあれば残り周回も表示します（例: <code>12:34 remain, 1 lap</code>）。自分と同一周回の車のギャップは rFactor 2 自身のライブタイミングのギャップなので、ギャップボックスと一致します。</p>
     <table>
@@ -837,7 +845,7 @@ ElementToggleButton=23</pre>
       <tr><td>順位</td><td>レースでの順位。</td></tr>
       <tr><td>カーナンバー</td><td><em>Car numbers (standings)</em> がオンのときのみ: <em>#7</em>。</td></tr>
       <tr><td>+/-</td><td>前周に上げた（<span style="color:#3fd14a">緑</span>）または落とした（<span style="color:#ff4040">赤</span>）順位。</td></tr>
-      <tr><td>名前</td><td>14 文字に短縮されます。自分の行は <em>Name (you)</em>（名前（自分））と表示され、専用の色で背後に薄いバーが付きます。自分が周回遅れにした車は青、自分より 1 周以上先行している車は赤で表示されます。コース上の位置に 2 回目に表示される車は、名前の後に周回差が付きます。例: <em>M. Rossi +1L</em>。</td></tr>
+      <tr><td>名前</td><td>14 文字に短縮されます。自分の行は <em>Name (you)</em>（名前（自分））と表示され、専用の色で背後に薄いバーが付きます。自分が周回遅れにした車は青、自分より 1 周以上先行している車は赤で表示されます。<code>RaceTrackOrder=0</code> のとき、コース上の位置に 2 回目に表示される車は、名前の後に周回差が付きます。例: <em>M. Rossi +1L</em>。</td></tr>
       <tr><td>ギャップ</td><td>その車までの秒数で、ギャップが縮まっているか広がっているかで色分けされます。自分の行は空欄、ピット内の車は <em>PIT</em>（ピット）。周回の異なる車は、自分の最近の典型的なラップタイムを使って秒に換算されます。</td></tr>
       <tr><td>周回</td><td>周回の異なる車について、自分より何周先行（<em>+1</em>）または遅れ（<em>-1</em>）ているか。</td></tr>
       <tr><td>前周タイム</td><td>相手の前周が自分より速ければ赤、自分の方が速ければ緑、セッション最速ラップなら<span style="color:#bf59ff">紫</span>。</td></tr>
@@ -896,14 +904,14 @@ ElementToggleButton=23</pre>
       <tr><td>Fuel Remaining（残り燃料）</td><td>現在タンク内の燃料が持つ時間と周回数。</td></tr>
       <tr><td>Stint Time（スティント時間）</td><td>現在のスティントの経過時間。</td></tr>
       <tr><td colspan="2"><strong>レース</strong></td></tr>
-      <tr><td>Fuel Load（燃料搭載量）</td><td>タンク内のリットル数。</td></tr>
-      <tr><td>Time Remaining（燃料残り時間）</td><td>その燃料が持つ時間。時間制レースでは、レース残り時間に対して色分けされます。</td></tr>
-      <tr><td>Laps Remaining（燃料残り周回）</td><td>その燃料で走れる周回数。残り周回数に対して色分けされます。</td></tr>
-      <tr><td>Fuel To Finish（完走必要燃料）</td><td>ゴールまでに必要なリットル数。手持ちより多いと赤。</td></tr>
-      <tr><td>Fuel Delta（燃料差）</td><td>Fuel Load から Fuel To Finish を引いた値: プラスは余裕、マイナス（赤）は不足。</td></tr>
-      <tr><td>Full Race Fuel（レース全体燃料）</td><td>スタートからレース全体に必要なリットル数。</td></tr>
+      <tr><td>Current Fuel Load（現在の燃料搭載量）</td><td>現在タンク内にあるリットル数。</td></tr>
+      <tr><td>Fuel Required to Finish（完走必要燃料）</td><td>ここからゴールまでに必要なリットル数。手持ちより多いと赤。搭載量のすぐ下にあるので、2 つを比べられます。</td></tr>
+      <tr><td>Fuel Excess / Fuel Deficit（燃料の余剰／不足）</td><td>上の 2 行の差。名前は結果に応じて変わり、値に符号はありません: 余裕があれば緑で <em>Fuel Excess 2.4 L</em>、足りなければ赤で <em>Fuel Deficit 4.1 L</em>。</td></tr>
+      <tr><td>Fuel Lasts (time)（燃料が持つ時間）</td><td>現在のペースでタンク内の燃料が持つ時間（セッション時計ではありません）。時間制レースでは、レース残り時間に対して色分けされます。</td></tr>
+      <tr><td>Fuel Lasts (laps)（燃料が持つ周回）</td><td>タンク内の燃料で走れる周回数。残り周回数に対して色分けされます。</td></tr>
+      <tr><td>Estimated Fuel, Full Race（レース全体の推定燃料）</td><td>スタートからレース全距離に必要なリットル数。</td></tr>
     </table>
-    <p>Time Remaining と Laps Remaining は、燃料に余裕があれば<span class="swatch" style="background:#3ccf4e"></span>緑、
+    <p>Fuel Lasts (time) と Fuel Lasts (laps) は、燃料に余裕があれば<span class="swatch" style="background:#3ccf4e"></span>緑、
     余裕が 2 分または 1 周未満なら値の後に <em>marginal</em>（ぎりぎり）が付いて<span class="swatch" style="background:#ff9919"></span>オレンジ
     （<code>[FuelTyrePanel] FuelMarginMinutes</code>、
     <code>FuelMarginLaps</code>）、ゴール前に燃料が尽きるなら<span class="swatch" style="background:#e53935"></span>赤です。
@@ -912,7 +920,8 @@ ElementToggleButton=23</pre>
     <h3>タイヤ</h3>
     <p>見出し <em>Wear %/lap</em>（摩耗 %/周）の下に、車と同じ配置（FL、FR、RL、RR）の 2&times;2 グリッドで各
     タイヤのこの周の摩耗を % で表示します。そのタイヤが最近の平均の 1.5 倍を超える速さで摩耗していると数字が赤になります。
-    レースでは、終了時の残りが 40% 未満になりそうなタイヤの数字はオレンジ、20% 未満なら赤で色付けされます。</p>
+    レースでは、終了時の残りが 40% 未満になりそうなタイヤの数字はオレンジ、20% 未満なら赤で色付けされます。コントロールラインを越えると、走り終えた周の値が 5 秒間画面に残り
+    （<code>[FuelTyrePanel] TyreFreezeAfterLineSeconds</code>）、その後に新しい周の値が表示され始めます。</p>
     <ul>
       <li><strong>To 20% Life</strong>（寿命 20% まで）: 最初に 20% に達するタイヤと、それまでの時間。例:
       <em>FR 24 min</em>。</li>
@@ -930,10 +939,10 @@ ElementToggleButton=23</pre>
       <rect width="400" height="230" fill="#3b4048"/>
       <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
         <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
-        <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
-        <text x="26" y="58" font-size="12" fill="#cfd2d6">Laps Remaining</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
-        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
-        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
+        <text x="26" y="38" font-size="12" fill="#cfd2d6">Current Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Required to Finish</text><text x="180" y="58" font-size="12" text-anchor="end">39.7 L</text>
+        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel Excess</text><text x="180" y="78" font-size="12" text-anchor="end" fill="#3fd14a">2.4 L</text>
+        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Lasts (laps)</text><text x="180" y="98" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
         <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
         <text x="218" y="56" font-size="20">BB 56.4F/43.6R</text>
         <text x="218" y="86" font-size="15" fill="#3fd14a">Moved fwd</text>
@@ -1053,14 +1062,17 @@ ElementToggleButton=23</pre>
 <ul>
   <li>ヘッダー。例: <em>TYRES  target 70% wear  |  set 34:10 of 100:00</em>: 許容最大摩耗、続いて現在のセットの
     使用時間と、持たせるべき時間。</li>
-  <li>各タイヤのボックス内: <strong>Last lap</strong>（前周: 前周の摩耗、例 <em>0.42%</em>。その周の許容量以下なら緑、超えたら
+  <li>各タイヤに専用のボックスがあり、どれも上から同じ行が並びます: タイヤ名と残り寿命 %
+    （<em>FL  Remain 87%</em>）、平均ペースで最大摩耗に達するまであと何周持つか
+    （<em>Lasts 12 laps</em>。摩耗が非常に少ないときは <em>Lasts 99+ laps</em>）、そしてそれをクリーンラップのペースで換算した時間
+    （<em>Lasts 0h 18m</em>。ペースが分かると表示され、それまでは <em>--</em>）。</li>
+  <li>その下: <strong>Last lap</strong>（前周: 前周の摩耗、例 <em>0.42%</em>。その周の許容量以下なら緑、超えたら
     赤）、<strong>Max/lap</strong>（1 周あたり上限: 時間を持たせるためにそのタイヤに今後許される 1 周あたりの摩耗）、
     <strong>Average</strong>（平均: このセットの 1 周あたり平均摩耗、現在の必要量に対して緑または赤）。赤の <strong>Over target</strong>（目標超過）は、
     タイヤがすでに最大摩耗を超えていることを意味します。<em>--</em> はまだ不明です。</li>
-  <li>ボックスの外側の角: 残り寿命 %、平均ペースで最大摩耗に達するまであと何周持つか、そしてそれをクリーンラップのペースで換算した時間。
-    例: <em>Remain 62%, 14 laps, 18:30</em>（摩耗が非常に少ないときは <em>99+ laps</em>。時間はペースが分かると表示）。</li>
   <li>ボックスの色は、そのタイヤがその周の許容量を計画より少なく使うか多く使うかに応じて、周回中に緑から赤へ
     変化します。</li>
+  <li>ヘッダーを含むボックス全体の背後に影付きパネルが 1 枚あり、最も長いテキストに合わせた大きさなので、何もはみ出しません。</li>
   <li>クリーンラップだけが数えられます。フロントだけを交換した場合、リアの履歴は保持されます。ボックスを非表示にしていても
     セットの時計は動き続けます。</li>
 </ul>
@@ -1284,7 +1296,7 @@ ElementToggleButton=23</pre>
 <ul>
   <li><span class="swatch" style="background:#59e666"></span><strong>SLICKS</strong>（スリック）: レーシングラインが十分に乾いています。</li>
   <li><span class="swatch" style="background:#ffbf26"></span><strong>SLICKS - near crossover</strong>（スリック — 切替点付近）、または
-    濡れてきている場合は <strong>wets soon</strong>（まもなくウェット）: ウェットの方が速くなる切替点に近い状態です。</li>
+    濡れてきている場合は <strong>wets soon</strong>（まもなくウェット）: ウェットの方が速くなる切替点まで濡れ具合 5% 以内（<code>[Conditions] NearMargin</code>）、またはラインの最も濡れた部分がすでに切替点を超えている状態です。</li>
   <li><span class="swatch" style="background:#4d99ff"></span><strong>WETS</strong>（ウェット）: レーシングラインがウェットタイヤに十分なほど
     濡れています。</li>
 </ul>
@@ -1307,7 +1319,7 @@ ElementToggleButton=23</pre>
 </ul>
 <p>各行の読み方:</p>
 <ul>
-  <li><em>Wet 12%  (5-20)  drying</em>（濡れ 12%（5-20）乾燥中）: レーシングラインの平均濡れ具合、最も乾いた部分と最も濡れた部分、
+  <li><em>Wet 12%  range 5-20%  drying</em>（濡れ 12%、範囲 5-20%、乾燥中）: レーシングラインの平均濡れ具合、最も乾いた部分から最も濡れた部分までの範囲、
     傾向（<em>wetter</em>（濡れてきている）、<em>drying</em>（乾いてきている）、<em>steady</em>（安定））。</li>
   <li><em>Rain 30%  heavier</em>（雨 30% 強まる）: 雨の強さと傾向（<em>heavier</em>（強まる）、<em>easing</em>（弱まる）、
     <em>steady</em>）。</li>
@@ -1340,7 +1352,7 @@ understood</em>（予報を解釈できない）、<em>forecast out of date</em>
       <rect x="104" y="48" width="64" height="8" fill="#cfd2d6" opacity="0.35"/>
       <rect x="152" y="46" width="6" height="12" fill="#ffbf26"/>
       <rect x="132" y="45" width="3" height="14" fill="#ffffff"/>
-      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  range 6-22%  wetter</text>
       <text x="200" y="93" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
       <text x="200" y="110" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
       <text x="200" y="138" fill="#ffd966" font-size="11">GAME forecast</text>
@@ -1753,13 +1765,15 @@ Base Fidelity）から読み取ります。変更はここではなくゲーム�
   <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>、<code>ShowNorth</code>、<code>ShowSectors</code>、<code>PlayerOwnColor</code>、<code>BackgroundAlpha</code>、<code>DeltaColourMode</code>、<code>DeltaSectorCount</code>、<code>DeltaAheadStrength</code>、<code>RotationDegrees</code>、<code>Mirror</code>、<code>LateralEnabled</code>/<code>LateralFlip</code>。</td></tr>
   <tr><td><code>[FrameLatency]</code></td><td>フレームタイムボックスに表示する統計: <code>ShowFps</code>、<code>ShowFpsRange</code>、<code>ShowFrameTime</code>、<code>ShowCpuFrameTime</code>、<code>ShowGpuFrameTime</code>、<code>ShowDisplayLatency</code>、<code>ShowInputLagEstimate</code>、<code>ShowGpuPower</code>、<code>ShowPluginRam</code>、<code>ShowProcessRam</code>、<code>ShowPcRam</code>、<code>ShowVram</code>、<code>ShowReplay</code>。配置: <code>AlignTop</code>、<code>AlignBottomRightCorner</code>。</td></tr>
   <tr><td><code>[Radar]</code></td><td><code>Enabled</code>、<code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>、<code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code>（車が赤くなりサイドバーが点灯する距離）、<code>UseRealCarSize</code>、<code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>、<code>FootprintBufferMeters</code>、<code>DangerFlashEnabled</code>、<code>SideBarMaxClosingSpeedMps</code>、<code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>、<code>SideBarFadeToGreenEnabled</code>、<code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>。</td></tr>
-  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code>（0 = mph）、<code>SlipFeedbackEnabled</code>、<code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>、<code>SlipFeedbackBrakeInput</code>、<code>AbsTcBoxEnabled</code>、<code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>、<code>TrueLimiterWarnFraction</code>、<code>NeutralWarnEnabled</code>、<code>FirstGearWarnEnabled</code>、<code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code>（シフトの合図をどれだけ早く出すか: 自分から学習、または固定）、<code>ShiftCueMinThrottle</code>、<code>GearLearnMinThrottle</code>、<code>ShiftLearnOutlierBand</code>、<code>BlinkPeriodSeconds</code>、<code>IdleFadeSeconds</code>、<code>ShowShiftStats</code>。</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code>（0 = mph）、<code>SlipFeedbackEnabled</code>、<code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>、<code>SlipFeedbackBrakeInput</code>、<code>AbsTcBoxEnabled</code>、<code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>、<code>TrueLimiterWarnFraction</code>、<code>NeutralWarnEnabled</code>、<code>FirstGearWarnEnabled</code>、<code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code>（シフトの合図をどれだけ早く出すか: 自分から学習、または固定）、<code>ShiftCueMinThrottle</code>、<code>GearLearnMinThrottle</code>、<code>ShiftLearnOutlierBand</code>、<code>BlinkPeriodSeconds</code>、<code>IdleFadeSeconds</code>、<code>ShowShiftStats</code>、<code>RevLimiterRpmFraction</code>（シフトポイントを設定する前のシフトポイント、既定は最大回転数の 96%）、<code>AbsTcThreshold</code>（ABS や TC が点灯するまでに、車のブレーキやスロットルがペダルよりどれだけ削られる必要があるか、既定 5%）、<code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code>（ロックやスピンがどれだけ続くと速度ボックスに色が付くか、色が最低どれだけ残るか）、<code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code>（どのシフト反応を数えるか）、<code>SpeedEnabled</code>（0 で速度ボックスを非表示）。</td></tr>
   <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code>（任意の PIT ボックス）、<code>SpeedLimitKmh</code>、<code>OverLimitFarKmh</code>、<code>ShowLimitAndDelta</code>。</td></tr>
   <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>、<code>SpinDeadzone</code>/<code>SpinFullScale</code>、<code>SpinAxle</code>、<code>SlipIntensityMultiplier</code>、<code>IdleFadeSeconds</code>。</td></tr>
   <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>、<code>AutoBarWindowEnabled</code>、<code>BarWindowMaxSeconds</code>、<code>FreezeAfterLineSeconds</code>、<code>TrendWindowSeconds</code>、<code>BarColorFadeSeconds</code>、<code>DrsScale</code>。ストリップ: <code>SegmentCount</code>、<code>UseSessionReference</code>、<code>AccelLineEnabled</code>。</td></tr>
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>、<code>MinPointSpacingMeters</code>、<code>MinSpeedDropKmh</code>、<code>LeadTimeSeconds</code>、<code>AdaptiveLeadTimeEnabled</code>、<code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>、<code>ShowReactionStats</code>、<code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>。</td></tr>
-  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>、<code>FuelMarginLaps</code>（燃料の行がオレンジになる条件）。</td></tr>
-  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>、<code>ShowTyre</code>、<code>PositionChangeHoldSeconds</code>（順位変動後に行が光る時間）。</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>、<code>FuelMarginLaps</code>（燃料の行がオレンジになる条件）、<code>TyreFreezeAfterLineSeconds</code>。</td></tr>
+  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>、<code>ShowTyre</code>、<code>PositionChangeHoldSeconds</code>（順位変動後に行が光る時間）、<code>PositionChangeDebounceSeconds</code>（新しい順位が確定するまでに保つ必要のある時間、既定 1 秒）、<code>RaceTrackOrder</code>、<code>TrackRelativeThresholdSeconds</code>。</td></tr>
+  <tr><td><code>[TyreTemps]</code></td><td>コーナーの開始と終了の判定: <code>CornerEnterG</code>/<code>CornerExitG</code>（横 0.5 / 0.3 g）、<code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>、<code>TailSeconds</code>（その後も温度を記録する時間）、<code>MinCornerSeconds</code>（これより短いものは無視）。色: <code>BarColdC</code>/<code>BarHotC</code>（70 / 100 &deg;C）、<code>BarMinRangeC</code>（バーの高さを引き伸ばす最小範囲）。内側と外側が逆に見える場合は <code>SwapInsideOutside</code>。</td></tr>
+  <tr><td><code>[FfbGraph]</code></td><td><code>ClipLevel</code>（クリッピングとみなす力、既定 99.5%）、<code>ClipFadeSeconds</code>（赤い線のフェード）、<code>MinPercent</code>/<code>MaxPercent</code>（縦軸の目盛り）、<code>BandsPerDecade</code>、<code>Realtime</code>、<code>WindowSeconds</code>、<code>ShowLapAverage</code>。</td></tr>
   <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>。</td></tr>
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code>（ボックスごとの更新頻度とコストの表示）。</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>。</td></tr>
@@ -1817,29 +1831,33 @@ Normal か Bold を試してください。</p>
 <p>既定でオフです。ログが大幅に大きくなるので、依頼された場合にのみ INI でオンにしてください:</p>
 <ul>
   <li><code>[RelativeTiming] LogRaceGaps=1</code> &mdash; 10 秒ごとのレースギャップ。</li>
+  <li><code>[RelativeTiming] LogSdkGapFields=1</code> &mdash; rFactor 2 自身のギャップ値を 1 秒ごとに記録。</li>
+  <li><code>[DllCost] LogSpikes=1</code> &mdash; 走行 10 秒ごとに、プラグインのコストが最も大きかったフレームと、そこに含まれていたパネル。</li>
+  <li><code>[Radar] LogOrientationDebug=1</code> &mdash; レーダーが読み取った各車の位置と向き。</li>
   <li><code>[LapDelta] ShowValidityDebug=1</code> &mdash; デルタバーの下に、rFactor 2 が現在の周を
     カウントしているかどうかを示す小さな画面表示の行（デルタバーに基準がまったく表示されない場合に便利）。</li>
 </ul>
 
 <!-- ============================================================ -->
 <h2 id="changes">このバージョンでの変更点</h2>
-<h3>新機能</h3>
-<ul>
-  <li><strong>ノブ設定が rFactor 2 のキー割り当てを使用</strong>: TC、TC パワーカット、TC スリップ、ミクスチャー、ABS、アンチロール
-    バー、ブレーキバランス、視野角、シート、ヘッドライトが、rFactor 2 で割り当てたキーボードのキーを押すようになり、変更は数秒で反映されます。INI のキーは引き続き優先されます。
-    新しいメッセージ <em>no key set</em> と <em>wheel only: add key in rF2</em>。<a href="#knobkeys">rFactor 2 のキーを押す設定</a>を参照。</li>
-  <li><strong>路面状況</strong>: 予報をタイル（空のアイコン、降水 %、気温）で表示し、ウェットゲージを追加。
-    <code>[Conditions] HideDryForecast=1</code> で晴れの日はタイルを隠します。<a href="#conditions">路面状況</a>を参照。</li>
-  <li>このガイドでロータリーメニューを実際のホイール例で説明し、オーバーレイが Linux（Steam Proton）で動作することも記載しました。</li>
-</ul>
 <h3>変更</h3>
 <ul>
-  <li>各ボックスは配置時に最大サイズを占めるようになり、大きくなって隣と重なることがなくなりました。</li>
-  <li>ブレーキ反応ボックスが勝手に順位表の下へ移動しなくなり、置いた場所に留まります。</li>
-  <li>表記: "left" の代わりに "remain"（Fuel Remaining、Time Remaining、Laps Remaining、Stint remain、Pit stops
-    remain、順位表ヘッダーの <em>12:34 remain</em>）。</li>
-  <li>タイヤ摩耗目標ボックス: ヘッダー <em>TYRES  target 70% wear  |  set 10:00 of 30:00</em>、行 <em>Last lap</em>、
-    <em>Average</em>、<em>Max/lap</em>、<em>Over target</em>、角 <em>Remain 78%, 12 laps, 18:30</em>。</li>
+  <li><strong>燃料ボックス</strong>のレース用の行の名前と順序を変更: <em>Current Fuel Load</em>、そのすぐ下に <em>Fuel Required to
+    Finish</em>、<em>Fuel Excess</em> / <em>Fuel Deficit</em>（結果に応じた名前、緑または赤、符号なし）、
+    <em>Fuel Lasts (time)</em>、<em>Fuel Lasts (laps)</em>、<em>Estimated Fuel, Full Race</em>。
+    <a href="#fueltyre">燃料、タイヤ、ブレーキバイアス</a>を参照。</li>
+  <li><strong>ノブ設定ボックス</strong>: ノブ用のホイールボタンを設定している場合だけ常に表示され、それ以外はノブのキーを使った後に
+    数秒間表示されます。<a href="#rotaries">ロータリーメニュー</a>を参照。</li>
+  <li><strong>Tyre-wear target</strong> ボックス: タイヤごとに 1 つのボックスで、どれも同じ行: <em>FL  Remain 87%</em>、
+    <em>Lasts 12 laps</em>、<em>Lasts 0h 18m</em>、続いて Last lap / Average / Max per lap（以前の角の行
+    <em>Remain 87%, 12 laps, 18:00</em> は時計のように読め、角の間を移動していました）。</li>
+  <li><strong>路面状況</strong>: 濡れの行は <em>Wet 40%  (0-60)</em> ではなく
+    <em>Wet 40%  range 0-60%</em> と表示されます。</li>
+</ul>
+<h3>修正</h3>
+<ul>
+  <li><strong>タイヤ摩耗目標</strong>ボックス: テキストが影からはみ出さなくなりました。ヘッダーを含むボックス全体の背後に
+    パネルが 1 枚置かれます。</li>
 </ul>
 <p>以前のバージョン: ソースフォルダー内または GitHub の CHANGELOG.md を参照してください。</p>
 

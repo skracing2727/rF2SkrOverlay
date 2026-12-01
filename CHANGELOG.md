@@ -1,5 +1,15 @@
 # Changelog
 
+## 26.12.01.4
+
+### Changed
+- **Fuel box** (races) rows renamed and reordered: Current Fuel Load, Fuel Required to Finish (right under the load), Fuel Excess / Fuel Deficit (replaces the signed Fuel Delta: named by the sign, unsigned value, green when spare, red when short), Fuel Lasts (time) (was Time Remaining: how long the tank lasts at current pace, not the session clock), Fuel Lasts (laps) (was Laps Remaining), Estimated Fuel, Full Race (was Full Race Fuel).
+- **Tyre-wear target** box: one box per tyre, same lines in each: `FL  Remain 87%`, `Lasts 12 laps`, `Lasts 0h 18m`, then Last lap / Average / Max per lap (replaces the corner line `Remain 87%, 12 laps, 18:00`).
+- **Track conditions**: wet line reads `Wet 40%  range 0-60%` (was `Wet 40%  (0-60)`).
+
+### Fixed
+- **Tyre-wear target** box: text no longer spills outside the shading; boxes are sized for the longest text and one shaded panel sits behind the whole box, header included.
+
 ## 26.12.01.2
 
 ### Added

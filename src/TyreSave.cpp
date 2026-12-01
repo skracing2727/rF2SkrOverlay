@@ -1,4 +1,5 @@
 #include "TyreSave.h"
+#include <initializer_list>
 #include "TyreWear.h"
 #include "FuelStore.h"
 #include "Renderer.h"
@@ -537,24 +538,37 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float inset = 6.0f * s;
     // Sized to the content, no dead space (2026-11-23): the corner line plus
     // the three lines stacked tight, and as wide as the widest corner text.
-    const float boxHalfW = renderer.MeasureText("100% 99 laps", cornerPx) * 0.5f + 2.0f * inset;
-    const float boxHalfH = (cornerPx + 3.0f * textPx) * 0.5f + inset;
+    // Widest text each box can show (user, 2026-12-01: text was spilling
+    // out of the boxes after the "Remain ..., laps, time" wording).
+    // One tyre per box (user, 2026-12-01): "FL  Remain 100%" on top, then
+    // laps and time it lasts on their own lines, then the three wear lines.
+    const float boxHalfW = (std::max)({ renderer.MeasureText("RR  Remain 100%", cornerPx),
+                                        renderer.MeasureText("Lasts 99+ laps", textPx),
+                                        renderer.MeasureText("Lasts 88h 88m", textPx),
+                                        renderer.MeasureText("Last lap 88.88%", textPx),
+                                        renderer.MeasureText("Max/lap 88.88%", textPx),
+                                        renderer.MeasureText("Average 88.88%", textPx),
+                                        renderer.MeasureText("Over target", textPx) }) * 0.5f + 2.0f * inset;
+    const float boxHalfH = (cornerPx + 5.0f * textPx) * 0.5f + inset;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
     // Registered as wide as the header too, so layout mode covers it (F27).
-    const float headHalfW = renderer.MeasureText("TYRES  max 100%  |  100:00 / 100:00", headPx) * 0.5f;
+    const float headHalfW = renderer.MeasureText("TYRES  target 88% wear  |  set 888:88 of 888:88", headPx) * 0.5f + 2.0f * inset;
     const float gridHalfW = 2.0f * boxHalfW + gap * 0.5f;
     const float totalHalfW = headHalfW > gridHalfW ? headHalfW : gridHalfW;
-    const float totalHalfH = 2.0f * boxHalfH + gap * 0.5f + (headPx + gap) * 0.5f;
+    const float totalHalfH = 2.0f * boxHalfH + gap * 0.5f + (headPx + gap) * 0.5f + inset;
     Layout::Register("Tyre wear target", "TyreSave", "CenterXFraction", "CenterYFraction",
                      &cfg.centerXFraction, &cfg.centerYFraction,
                      cx, cy, totalHalfW, totalHalfH, &cfg.scale, "Scale");
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
+    // One shaded plate behind the whole box, header included, so no text is
+    // ever outside a shaded area (user, 2026-12-01).
+    renderer.AddFilledRoundedRect(cx, cy, totalHalfW, totalHalfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.55f);
 
     // Header: target and how far into the set's time.
-    const float top = cy - totalHalfH;
+    const float top = cy - totalHalfH + inset;
     {
         // The oldest set's clock (wheels can differ after a partial change).
         double setNow = 0.0;
@@ -579,7 +593,7 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // The box texts refresh 5x a second (user, 2026-11-24): readable instead
     // of twitching at the 25 Hz rebuild, which stays for the box colours.
     // Layout mode always shows the live values.
-    struct WheelText { char l1[48], l2[48], l3[48], pct[48]; float t[3], a[3]; };
+    struct WheelText { char l1[48], l2[48], l3[48], pct[48], laps[48], time[48]; float t[3], a[3]; };
     static WheelText s_wt[4];
     static bool s_wtValid = false;
     static ULONGLONG s_wtMs = 0;
@@ -641,51 +655,40 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             }
         }
         else strcpy_s(l3, "Average --");
-        // Top row: corner line first, then the three; bottom row: the three,
-        // then the corner line -- each tyre's corner text on the car's side.
         WheelText& wt = s_wt[w];
         if (wtDue)
         {
             strcpy_s(wt.l1, l1); strcpy_s(wt.l2, l2); strcpy_s(wt.l3, l3);
             wt.t[0] = tr; wt.t[1] = tg; wt.t[2] = tb; wt.a[0] = ar; wt.a[1] = ag; wt.a[2] = ab;
-        }
-        const float boxTop = by - boxHalfH + inset;
-        const float linesTop = row == 0 ? boxTop + cornerPx : boxTop;
-        renderer.AddText(bx, linesTop, wt.l1, textPx, wt.t[0], wt.t[1], wt.t[2], 1.0f, Renderer::HAlign::Center);
-        renderer.AddText(bx, linesTop + textPx, wt.l3, textPx, wt.a[0], wt.a[1], wt.a[2], 1.0f, Renderer::HAlign::Center);
-        renderer.AddText(bx, linesTop + 2.0f * textPx, wt.l2, textPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
-
-        // Tyre life left, in the box's outer corner -- the car's own corner
-        // for that tyre (FL top-left ... RR bottom-right).
-        if (live || placeholder)
-        {
-            // % left, and laps left to the target max wear at the set's
-            // average wear per lap.
-            char pct[48];
+            // Tyre left, then how long it lasts to the target max wear at the
+            // set's average wear per lap: laps, and that as time at the
+            // clean-lap pace (h and m).
+            static const char* const kName[4] = { "FL", "FR", "RL", "RR" };
             const double rem = live ? tyres.wheel[w].remainingPercent : 100.0;
+            sprintf_s(wt.pct, "%s  Remain %.0f%%", kName[w], rem);
+            strcpy_s(wt.laps, "Lasts -- laps");
+            strcpy_s(wt.time, "Lasts --");
             if (live && avg > 0.0)
             {
                 double laps = (cfg.targetWearPercent - worn[w]) / avg;
                 if (laps < 0.0) laps = 0.0;
-                // Capped so very low wear cannot spill into the next box (F20/F27).
-                // All "remain" (user, 2026-11-30): % of tyre left, laps
-                // left to the target max wear, and that as time at the
-                // clean-lap pace.
-                if (laps >= 100.0) sprintf_s(pct, "Remain %.0f%%, 99+ laps", rem);
-                else if (s_pace > 5.0)
+                if (laps >= 100.0) strcpy_s(wt.laps, "Lasts 99+ laps");
+                else sprintf_s(wt.laps, "Lasts %.0f laps", floor(laps));
+                if (s_pace > 5.0 && laps < 100.0)
                 {
-                    const int sec = static_cast<int>(floor(laps) * s_pace);
-                    sprintf_s(pct, "Remain %.0f%%, %.0f laps, %d:%02d", rem, floor(laps), sec / 60, sec % 60);
+                    const int m = static_cast<int>(floor(laps) * s_pace / 60.0);
+                    sprintf_s(wt.time, "Lasts %dh %02dm", m / 60, m % 60);
                 }
-                else sprintf_s(pct, "Remain %.0f%%, %.0f laps", rem, floor(laps));
             }
-            else sprintf_s(pct, "Remain %.0f%%", rem);
-            if (wtDue) strcpy_s(wt.pct, pct);
-            const float tx = col == 0 ? bx - boxHalfW + inset : bx + boxHalfW - inset;
-            const float ty = row == 0 ? boxTop : boxTop + 3.0f * textPx;
-            renderer.AddText(tx, ty, wt.pct, cornerPx, 0.85f, 0.85f, 0.85f, 0.95f,
-                             col == 0 ? Renderer::HAlign::Left : Renderer::HAlign::Right);
         }
+        float y = by - boxHalfH + inset;
+        renderer.AddText(bx, y, wt.pct, cornerPx, 1.0f, 0.85f, 0.4f, 1.0f, Renderer::HAlign::Center);
+        y += cornerPx;
+        renderer.AddText(bx, y, wt.laps, textPx, 0.9f, 0.9f, 0.9f, 1.0f, Renderer::HAlign::Center); y += textPx;
+        renderer.AddText(bx, y, wt.time, textPx, 0.9f, 0.9f, 0.9f, 1.0f, Renderer::HAlign::Center); y += textPx;
+        renderer.AddText(bx, y, wt.l1, textPx, wt.t[0], wt.t[1], wt.t[2], 1.0f, Renderer::HAlign::Center); y += textPx;
+        renderer.AddText(bx, y, wt.l3, textPx, wt.a[0], wt.a[1], wt.a[2], 1.0f, Renderer::HAlign::Center); y += textPx;
+        renderer.AddText(bx, y, wt.l2, textPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
     }
 
     renderer.SetTextBackground(prevBg);

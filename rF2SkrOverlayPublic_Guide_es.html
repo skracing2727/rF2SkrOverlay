@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">HUD de conducción en cabina para rFactor 2 &middot; versión 26.12.01.2 &middot; por Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">HUD de conducción en cabina para rFactor 2 &middot; versión 26.12.01.4 &middot; por Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -188,7 +188,9 @@ bound" [sin asignar].</div>
 <p>Cada panel tiene además su propia ranura de tecla rápida en la sección <code>[Shortcuts]</code> del INI (una letra, un dígito o
 <code>F1</code>&ndash;<code>F12</code>, siempre con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>; <code>Unassigned</code> o
 vacío = sin tecla). El INI que se crea en la primera ejecución ya rellena estas teclas; la lista de atajos muestra la tecla de cada
-fila junto a ella:</p>
+fila junto a ella. Las teclas principales se cambian del mismo modo: <code>List</code> (1), <code>LayoutMode</code> (2),
+<code>AlwaysOnToggle</code> (A), <code>MasterToggle</code> (H), <code>ResetSessionBest</code> (5) y
+<code>ResetPersonalBest</code> (6). <code>ListScale</code> fija el tamaño de la lista de atajos.</p>
 <table>
   <tr><th style="width:34%">Ctrl+Shift+</th><th>Qué hace</th></tr>
   <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar / Side proximity bars [barras de proximidad lateral]</td></tr>
@@ -230,9 +232,10 @@ clave <code>FuelTyre</code> ya no se usa (las tres cajas de combustible y neumá
 <p>La caja de mensajes se puede arrastrar en modo disposición; su tamaño es <code>MessageScale</code>.</p>
 <h3>Modo disposición</h3>
 <p>Mientras el modo disposición está activo, un aviso arriba dice <em>LAYOUT MODE -- drag a panel to move it, a corner square to
-resize. Ctrl+Shift+2 to exit.</em>, con una segunda línea sobre el cursor del ratón: dentro del coche, qué tecla es el
-<em>Toggle Cursor</em> de rFactor 2; fuera del coche, <em>Not in the car -- these are remembered positions. Layout mode works best
-while driving.</em> [fuera del coche: son posiciones guardadas; funciona mejor conduciendo]. El propio aviso se puede apartar arrastrándolo. Detrás de los paneles se dibuja una cuadrícula
+resize. Ctrl+Shift+2 to exit.</em>, con más líneas sobre el cursor del ratón: dentro del coche, <em>Toggle Cursor (&lt;key&gt;) to show/hide the mouse for
+dragging.</em> [muestra/oculta el ratón para arrastrar]; fuera del coche, <em>Not in the car -- these are remembered positions. Layout mode works best
+while driving.</em> [fuera del coche: son posiciones guardadas; funciona mejor conduciendo] y <em>Get in the car and press &lt;key&gt; (rF2 Controls: "Toggle Cursor") to free the
+mouse.</em> [súbete al coche y pulsa la tecla para liberar el ratón]. El propio aviso se puede apartar arrastrándolo. Detrás de los paneles se dibuja una cuadrícula
 (<code>[Layout] GridEnabled</code>), con las líneas centrales de la pantalla más brillantes, y un panel que se está redimensionando muestra su tamaño
 como un número, por ejemplo <em>1.25x</em>. Los tamaños de panel van de 0.5x a 2.5x. Cada caja ocupa su mayor tamaño posible (más filas, texto más largo) al colocarla, así nunca crece después ni invade a sus vecinas; en modo disposición se dibuja ese tamaño completo.</p>
 
@@ -264,8 +267,8 @@ como un número, por ejemplo <em>1.25x</em>. Los tamaños de panel van de 0.5x a
   <tr><td>TRACK &amp; WEATHER</td><td><em>Track map</em>, <em>Track conditions</em>, <em>Real weather forecast</em>.</td></tr>
   <tr><td>SCREEN</td><td><em>Clock</em>, <em>Cover boxes</em> (con <em>Cover boxes: 2 (click for one more)</em>, <em>Cover box shade (0% white)</em> y <em>Cover box opacity (100%)</em> debajo), <em>Frametime stats</em>, <em>Benchmark (FPS per lap)</em>, <em>DLL cost (by module)</em>, <em>Update check (GitHub, at game start)</em>.</td></tr>
   <tr><td>Ayuda de rotativos</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, y después los botones del volante que hayas asignado (o el recordatorio "Bind keys in the INI").</td></tr>
-  <tr><td>Opciones</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em>; el deslizador <em>Track map mini-sectors (80 per lap)</em>; para el circuito actual <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> y <em>&gt;&gt; Re-record this track map</em> (que pasa a decir <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> tras hacer clic); el deslizador <em>Brake beep: only stops losing 50+ km/h</em> (o <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>Parte inferior</td><td>La versión (<em>ver. 26.12.01.2</em>), el autor y las líneas de agradecimientos.</td></tr>
+  <tr><td>Opciones</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em> (o <em>(click, or wheel btn 5/6)</em> cuando <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> están configurados); el deslizador <em>Track map mini-sectors (80 per lap)</em>; para el circuito actual <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> y <em>&gt;&gt; Re-record this track map</em> (que pasa a decir <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> tras hacer clic); el deslizador <em>Brake beep: only stops losing 50+ km/h</em> (o <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
+  <tr><td>Parte inferior</td><td>La versión (<em>ver. 26.12.01.4</em>), el autor y las líneas de agradecimientos.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> borra las diferencias y el historial de la clasificación (por ejemplo, después de que un reinicio
 los desajustara); las diferencias vuelven tras una vuelta. En la lista rotativa on/off esta entrada muestra <em>press to reset</em>
@@ -293,7 +296,7 @@ pantalla, arrastra la barra de desplazamiento de su lateral.</p>
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.4</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">al pasar: dónde está</text>
@@ -350,12 +353,14 @@ derecho y la lista on/off a la derecha. Cada lista mantiene el mismo ancho sea c
 numeradas a la izquierda y el valor del ajuste seleccionado a la derecha. La selección se mueve al girar o pulsar;
 cuando llega a la última línea de arriba o de abajo, la lista se desplaza 5 líneas para que la selección vuelva al centro.
 La caja inferior muestra los ajustes de ambos mandos, <strong>L</strong> a la izquierda y <strong>R</strong> a la derecha,
-también con ancho fijo (los valores largos se acortan). Una línea sobre cada lista indica el botón del volante que actúa sobre ella
-(activar/desactivar o cambiar el valor). Los ajustes vienen en grupos de colores, en este orden:
+también con ancho fijo (los valores largos se acortan). Una línea sobre cada lista indica el botón del volante que actúa sobre ella:
+<em>Button 23 or Enter switches on / off</em> sobre la lista de activar/desactivar (<em>No on/off button set ([Shortcuts]
+ElementToggleButton)</em> cuando no hay ninguno), y <em>Buttons 20 / 21 change the value</em> sobre una lista de ajustes
+(nada cuando esos botones no están configurados). Los ajustes vienen en grupos de colores, en este orden:
 <span style="color:#ff7373">frenos y chasis</span> (ABS, reparto de frenada, barra estabilizadora delantera y trasera),
 <span style="color:#ff9e33">motor y TC</span> (control de tracción, corte de potencia del TC, deslizamiento del TC, mezcla del motor, punto
 de cambio),
-<span style="color:#73f280">estrategia</span> (duración del stint de combustible, caja de combustible simple/avanzada, desgaste máximo de neumáticos, tiempo objetivo de neumáticos),
+<span style="color:#73f280">estrategia</span> (duración del stint de combustible, caja de combustible simple/avanzada, paradas obligatorias, desgaste máximo de neumáticos, tiempo objetivo de neumáticos),
 <span style="color:#cc99ff">HUD</span> (límite del pit lane, color del mapa del circuito, alcance del radar: 10, 15, 20 o 25 m delante y detrás),
 <span style="color:#bfbfbf">cajas de cobertura</span> (opacidad, tono),
 <span style="color:#73b8ff">posición de conducción</span> (campo de visión, asiento adelante/atrás, altura del asiento) y
@@ -381,7 +386,7 @@ en sentido antihorario) sube la selección; girar en sentido horario la baja. Lo
   <tr><td>Field of view, Seat fore/aft, Seat height</td><td>Pulsa las teclas de rFactor 2; se muestra en pasos como los ajustes de chasis.</td></tr>
   <tr><td>Headlights</td><td>Una pulsación de la tecla de faros por giro, en cualquier sentido (un giro termina cuando el mando queda quieto medio segundo). Muestra <em>on</em>, <em>off</em>, <em>turn to switch</em>, <em>no key set</em> o <em>wheel only: add key in rF2</em>.</td></tr>
 </table>
-<p><strong>Cuándo se muestra la caja de los mandos giratorios</strong> (la franja con <em>L</em> y <em>R</em> abajo): si has configurado botones del volante para los mandos (cualquier botón Prev/Next del mando izquierdo, derecho o central en <code>[Shortcuts]</code> mayor que 0), se queda en pantalla mientras conduces, para que siempre veas en qué están los dos mandos. Sin ellos, aparece 5 segundos después de usar una tecla de los mandos (10,5 segundos tras usar la lista de activar/desactivar) y luego se oculta. En el modo de diseño se muestra siempre. <code>[Shortcuts] ShowKnobBox=0</code> la oculta por completo.</p>
+<p><strong>Cuándo se muestra la caja de los mandos giratorios</strong> (la franja con <em>L</em> y <em>R</em> abajo): si has configurado botones del volante para los mandos (cualquier botón Prev/Next del mando izquierdo, derecho o central en <code>[Shortcuts]</code> mayor que 0), se queda en pantalla mientras conduces, para que siempre veas en qué están los dos mandos. Sin ellos, aparece 5 segundos después de usar una tecla de los mandos (<code>[Shortcuts] KnobNeighbourSeconds</code>; 10,5 segundos tras usar la lista de activar/desactivar) y luego se oculta. En el modo de diseño se muestra siempre. <code>[Shortcuts] ShowKnobBox=0</code> la oculta por completo.</p>
 <p>Las pulsaciones de teclas solo se envían mientras estás en el coche y rFactor 2 es la ventana en primer plano, así que no se escribe nada
 en otros programas.</p>
 <p><strong>Los botones del volante no vienen configurados</strong>, porque cada volante numera sus botones de forma distinta. Para usar
@@ -829,11 +834,14 @@ por clic (ver <a href="#warnings">Avisos sobre el salpicadero</a>).</p>
 <h2 id="relative">Tiempos relativos</h2>
 <div class="feature">
   <div>
-    <p><strong>En carrera:</strong> el líder más los coches justo delante y detrás de ti en el orden de carrera. Cuántos
-    se muestran se fija con el deslizador de la lista de atajos. <strong>En libres y clasificación</strong> (y en
-    carreras listadas por orden en pista): los coches físicamente más cercanos a ti en la pista, con el <strong>líder siempre fijo
-    arriba</strong>. La diferencia de su fila muestra <em>tu</em> diferencia con él; cuando está justo detrás, doblándote, también
-    aparece más abajo en su lugar en la pista.</p>
+    <p><strong>En todas las sesiones, carreras incluidas:</strong> los coches físicamente más cercanos a ti en la pista, sea cual
+    sea la vuelta en la que estén, con el <strong>líder siempre fijo arriba</strong>. Cuántos se muestran se fija con el
+    deslizador de la lista de atajos. La diferencia de su fila muestra <em>tu</em> diferencia con él; cuando está justo detrás, doblándote,
+    también aparece más abajo en su lugar en la pista. Con muy pocos coches en pista, un lado que quedaría vacío
+    (nadie delante, o nadie detrás) muestra el coche más cercano en el otro sentido de la vuelta.</p>
+    <p><strong>Orden de carrera como alternativa:</strong> <code>[RelativeTiming] RaceTrackOrder=0</code> muestra las carreras como el líder
+    más los coches justo delante y detrás de ti en el orden de carrera. Un coche en otra vuelta que esté a menos de 10 s de ti
+    en pista (<code>TrackRelativeThresholdSeconds</code>) recibe entonces una segunda fila en su lugar en la pista.</p>
     <p>La cabecera muestra las vueltas del <strong>Stint</strong> con el tiempo del stint entre paréntesis, p. ej. <code>Stint 5.3 (12:34)</code>
     (ambos se reinician en cada salida de boxes), luego el número de vueltas y lo que queda de carrera. En libres y clasificación siempre muestra el reloj de la sesión, más las vueltas restantes si la sesión también tiene límite de vueltas (p. ej. <code>12:34 remain, 1 lap</code>). Para un coche en la misma vuelta que tú, la diferencia es la propia diferencia en vivo de rFactor 2, así que coincide con la caja de diferencias.</p>
     <table>
@@ -841,7 +849,7 @@ por clic (ver <a href="#warnings">Avisos sobre el salpicadero</a>).</p>
       <tr><td>Posición</td><td>Posición en carrera.</td></tr>
       <tr><td>Dorsal</td><td>Solo con <em>Car numbers (standings)</em> activado: <em>#7</em>.</td></tr>
       <tr><td>+/-</td><td>Posiciones ganadas (<span style="color:#3fd14a">verde</span>) o perdidas (<span style="color:#ff4040">rojo</span>) en la última vuelta.</td></tr>
-      <tr><td>Nombre</td><td>Acortado a 14 letras. Tu propia fila dice <em>Name (you)</em>, en su propio color con una barra tenue detrás. Los coches que has doblado se muestran en azul; los coches que van una vuelta o más por delante de ti, en rojo. Un coche mostrado por segunda vez en su lugar en la pista lleva su diferencia de vueltas tras el nombre, p. ej. <em>M. Rossi +1L</em>.</td></tr>
+      <tr><td>Nombre</td><td>Acortado a 14 letras. Tu propia fila dice <em>Name (you)</em>, en su propio color con una barra tenue detrás. Los coches que has doblado se muestran en azul; los coches que van una vuelta o más por delante de ti, en rojo. Con <code>RaceTrackOrder=0</code>, un coche mostrado por segunda vez en su lugar en la pista lleva su diferencia de vueltas tras el nombre, p. ej. <em>M. Rossi +1L</em>.</td></tr>
       <tr><td>Diferencia</td><td>Segundos hasta ese coche, coloreados según si la diferencia se cierra o se abre; en blanco en tu propia fila y <em>PIT</em> para un coche en boxes. Los coches en otra vuelta se convierten a segundos usando tu tiempo de vuelta reciente típico.</td></tr>
       <tr><td>Vueltas</td><td>Para un coche en otra vuelta: cuántas vueltas va por delante (<em>+1</em>) o por detrás (<em>-1</em>) de ti.</td></tr>
       <tr><td>Última vuelta</td><td>Rojo si su última vuelta fue mejor que la tuya, verde si la tuya fue más rápida, <span style="color:#bf59ff">morado</span> si es la vuelta más rápida de la sesión.</td></tr>
@@ -900,14 +908,14 @@ por clic (ver <a href="#warnings">Avisos sobre el salpicadero</a>).</p>
       <tr><td>Fuel Remaining</td><td>Lo que dura ahora el combustible del depósito, en minutos y vueltas.</td></tr>
       <tr><td>Stint Time</td><td>Cuánto lleva el stint actual.</td></tr>
       <tr><td colspan="2"><strong>Carreras</strong></td></tr>
-      <tr><td>Fuel Load</td><td>Litros en el depósito.</td></tr>
-      <tr><td>Time Remaining</td><td>Cuánto dura ese combustible. En una carrera por tiempo se colorea según el tiempo de carrera restante.</td></tr>
-      <tr><td>Laps Remaining</td><td>Cuántas vueltas dura ese combustible, coloreado según las vueltas que quedan por dar.</td></tr>
-      <tr><td>Fuel To Finish</td><td>Litros necesarios para llegar al final; en rojo cuando es más de lo que tienes.</td></tr>
-      <tr><td>Fuel Delta</td><td>Fuel Load menos Fuel To Finish: positivo es sobrante, negativo (rojo) es que falta.</td></tr>
-      <tr><td>Full Race Fuel</td><td>Litros que necesita toda la carrera desde la salida.</td></tr>
+      <tr><td>Current Fuel Load</td><td>Litros en el depósito ahora.</td></tr>
+      <tr><td>Fuel Required to Finish</td><td>Litros necesarios para llegar al final desde aquí; en rojo cuando es más de lo que tienes. Está justo debajo de la carga para poder compararlas.</td></tr>
+      <tr><td>Fuel Excess / Fuel Deficit</td><td>La diferencia entre las dos filas anteriores. El nombre sigue al resultado y el valor no lleva signo: <em>Fuel Excess 2.4 L</em> en verde cuando te sobra, <em>Fuel Deficit 4.1 L</em> en rojo cuando te falta.</td></tr>
+      <tr><td>Fuel Lasts (time)</td><td>Cuánto dura el combustible del depósito a tu ritmo actual (no el reloj de la sesión). En una carrera por tiempo se colorea según el tiempo de carrera restante.</td></tr>
+      <tr><td>Fuel Lasts (laps)</td><td>Cuántas vueltas dura el combustible del depósito, coloreado según las vueltas que quedan por dar.</td></tr>
+      <tr><td>Estimated Fuel, Full Race</td><td>Litros que necesita toda la distancia de la carrera desde la salida.</td></tr>
     </table>
-    <p>Time Remaining y Laps Remaining están en <span class="swatch" style="background:#3ccf4e"></span>verde con combustible
+    <p>Fuel Lasts (time) y Fuel Lasts (laps) están en <span class="swatch" style="background:#3ccf4e"></span>verde con combustible
     de sobra, en <span class="swatch" style="background:#ff9919"></span>naranja con <em>marginal</em> tras el valor cuando
     sobran menos de 2 minutos o 1 vuelta (<code>[FuelTyrePanel] FuelMarginMinutes</code>,
     <code>FuelMarginLaps</code>), y en <span class="swatch" style="background:#e53935"></span>rojo cuando el combustible se acaba
@@ -917,7 +925,8 @@ por clic (ver <a href="#warnings">Avisos sobre el salpicadero</a>).</p>
     <p>Bajo la cabecera <em>Wear %/lap</em>, una cuadrícula de 2&times;2 dispuesta como el coche (FL, FR, RL, RR) da el desgaste de cada
     neumático en esta vuelta en %. Un número se pone rojo cuando ese neumático se desgasta más de 1,5 veces más rápido que su
     media reciente. En carrera, el número de un neumático también se tiñe de naranja cuando va camino de quedarse con menos del 40% al
-    final, y de rojo con menos del 20%.</p>
+    final, y de rojo con menos del 20%. En la línea, la vuelta que acabas de terminar se queda en pantalla 5 s
+    (<code>[FuelTyrePanel] TyreFreezeAfterLineSeconds</code>) antes de que empiecen las cifras de la nueva vuelta.</p>
     <ul>
       <li><strong>To 20% Life</strong> [hasta 20% de vida]: el neumático que llegará primero al 20% y cuánto falta, p. ej.
       <em>FR 24 min</em>.</li>
@@ -935,10 +944,10 @@ por clic (ver <a href="#warnings">Avisos sobre el salpicadero</a>).</p>
       <rect width="400" height="230" fill="#3b4048"/>
       <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
         <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
-        <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
-        <text x="26" y="58" font-size="12" fill="#cfd2d6">Laps Remaining</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
-        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
-        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
+        <text x="26" y="38" font-size="12" fill="#cfd2d6">Current Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Required to Finish</text><text x="180" y="58" font-size="12" text-anchor="end">39.7 L</text>
+        <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel Excess</text><text x="180" y="78" font-size="12" text-anchor="end" fill="#3fd14a">2.4 L</text>
+        <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Lasts (laps)</text><text x="180" y="98" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
         <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
         <text x="218" y="56" font-size="20">BB 56.4F/43.6R</text>
         <text x="218" y="86" font-size="15" fill="#3fd14a">Moved fwd</text>
@@ -1058,16 +1067,18 @@ también se tiñe en vivo durante la vuelta. El reloj vuelve a empezar cada vez 
 <ul>
   <li>La cabecera, p. ej. <em>TYRES  target 70% wear  |  set 34:10 of 100:00</em>: el desgaste máximo permitido, y luego cuánto
     tiempo lleva montado el juego actual frente a cuánto debe durar.</li>
-  <li>En la caja de cada neumático: <strong>Last lap</strong> (el desgaste de la última vuelta, p. ej. <em>0.42%</em>, verde si está por debajo de lo que
+  <li>Cada neumático tiene su propia caja con las mismas líneas, de arriba abajo: el nombre del neumático y su vida restante en %
+    (<em>FL  Remain 87%</em>), cuántas vueltas más dura a su media antes de llegar al desgaste máximo
+    (<em>Lasts 12 laps</em>, <em>Lasts 99+ laps</em> con desgaste muy bajo), y eso en tiempo a tu ritmo de vueltas limpias
+    (<em>Lasts 0h 18m</em>, se muestra cuando se conoce un ritmo; <em>--</em> antes).</li>
+  <li>Debajo de esas: <strong>Last lap</strong> (el desgaste de la última vuelta, p. ej. <em>0.42%</em>, verde si está por debajo de lo que
     necesitaba esa vuelta, rojo si está por encima), <strong>Max/lap</strong> (el desgaste por vuelta que el neumático aún puede permitirse para durar el tiempo)
     y <strong>Average</strong> (el desgaste medio por vuelta en este juego, verde o rojo frente a lo que se necesita ahora).
     <strong>Over target</strong>, en rojo, significa que el neumático ya ha pasado el desgaste máximo. <em>--</em> significa que aún no se
     conoce.</li>
-  <li>En la esquina exterior de la caja: la vida restante en %, cuántas vueltas más dura a su media antes de
-    llegar al desgaste máximo, y eso en tiempo a tu ritmo de vueltas limpias, p. ej. <em>Remain 62%, 14 laps, 18:30</em>
-    (<em>99+ laps</em> con desgaste muy bajo; el tiempo aparece cuando se conoce un ritmo).</li>
   <li>El color de la caja va de verde a rojo durante la vuelta según ese neumático gaste menos o más de lo
     previsto para la vuelta.</li>
+  <li>Un único panel sombreado queda detrás de toda la caja, cabecera incluida, con el tamaño del texto más largo, para que nada se salga.</li>
   <li>Solo cuentan las vueltas limpias. Cambiar solo los delanteros conserva el historial de los traseros. El reloj del juego sigue corriendo mientras
     la caja está oculta.</li>
 </ul>
@@ -1292,7 +1303,8 @@ segunda (la cifra de clip solo aparece a partir del 0,05%; <em>Last lap max --</
 <ul>
   <li><span class="swatch" style="background:#59e666"></span><strong>SLICKS</strong> [slicks]: la trazada está lo bastante seca.</li>
   <li><span class="swatch" style="background:#ffbf26"></span><strong>SLICKS - near crossover</strong> [cerca del punto de cambio], o
-    <strong>wets soon</strong> [pronto lluvia] si se está mojando más: cerca del punto en que los neumáticos de lluvia pasan a ser más rápidos.</li>
+    <strong>wets soon</strong> [pronto lluvia] si se está mojando más: a menos de un 5% de humedad del punto en que los neumáticos de lluvia pasan a ser más rápidos (<code>[Conditions] NearMargin</code>), o la
+    parte más mojada de la trazada ya lo ha superado.</li>
   <li><span class="swatch" style="background:#4d99ff"></span><strong>WETS</strong> [lluvia]: la trazada está lo bastante mojada
     para neumáticos de lluvia.</li>
 </ul>
@@ -1315,7 +1327,7 @@ amainando, y cuánto ha cambiado la temperatura de pista en los últimos 10 minu
 </ul>
 <p>Cómo se leen las líneas:</p>
 <ul>
-  <li><em>Wet 12%  (5-20)  drying</em>: la humedad media de la trazada, sus partes más seca y más mojada, y la
+  <li><em>Wet 12%  range 5-20%  drying</em>: la humedad media de la trazada, el rango de su parte más seca a la más mojada, y la
     tendencia (<em>wetter</em> [más mojada], <em>drying</em> [secándose] o <em>steady</em> [estable]).</li>
   <li><em>Rain 30%  heavier</em>: con qué intensidad llueve, y la tendencia (<em>heavier</em> [más fuerte], <em>easing</em> [amainando] o
     <em>steady</em>).</li>
@@ -1350,7 +1362,7 @@ de la lista de atajos la desactiva.</p>
       <rect x="104" y="48" width="64" height="8" fill="#cfd2d6" opacity="0.35"/>
       <rect x="152" y="46" width="6" height="12" fill="#ffbf26"/>
       <rect x="132" y="45" width="3" height="14" fill="#ffffff"/>
-      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  range 6-22%  wetter</text>
       <text x="200" y="93" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
       <text x="200" y="110" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
       <text x="200" y="138" fill="#ffd966" font-size="11">GAME forecast</text>
@@ -1764,13 +1776,15 @@ normalmente se determina por coche. Si un ajuste no se puede guardar, un aviso �
   <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>, <code>ShowNorth</code>, <code>ShowSectors</code>, <code>PlayerOwnColor</code>, <code>BackgroundAlpha</code>, <code>DeltaColourMode</code>, <code>DeltaSectorCount</code>, <code>DeltaAheadStrength</code>, <code>RotationDegrees</code>, <code>Mirror</code>, <code>LateralEnabled</code>/<code>LateralFlip</code>.</td></tr>
   <tr><td><code>[FrameLatency]</code></td><td>Qué estadísticas muestra la caja de tiempo de frame: <code>ShowFps</code>, <code>ShowFpsRange</code>, <code>ShowFrameTime</code>, <code>ShowCpuFrameTime</code>, <code>ShowGpuFrameTime</code>, <code>ShowDisplayLatency</code>, <code>ShowInputLagEstimate</code>, <code>ShowGpuPower</code>, <code>ShowPluginRam</code>, <code>ShowProcessRam</code>, <code>ShowPcRam</code>, <code>ShowVram</code>, <code>ShowReplay</code>; dónde se sitúa: <code>AlignTop</code>, <code>AlignBottomRightCorner</code>.</td></tr>
   <tr><td><code>[Radar]</code></td><td><code>Enabled</code>, <code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>, <code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code> (cuándo un coche se pone rojo y enciende una barra lateral), <code>UseRealCarSize</code>, <code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>, <code>FootprintBufferMeters</code>, <code>DangerFlashEnabled</code>, <code>SideBarMaxClosingSpeedMps</code>, <code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>, <code>SideBarFadeToGreenEnabled</code>, <code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>.</td></tr>
-  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (con cuánta antelación se dispara la señal de cambio: aprendida de ti, o fija), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>IdleFadeSeconds</code>, <code>ShowShiftStats</code>.</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (con cuánta antelación se dispara la señal de cambio: aprendida de ti, o fija), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>IdleFadeSeconds</code>, <code>ShowShiftStats</code>, <code>RevLimiterRpmFraction</code> (el punto de cambio antes de que fijes uno, por defecto el 96% de las RPM máximas), <code>AbsTcThreshold</code> (cuánto por debajo de tu pedal tiene que recortarse el freno o el acelerador del coche antes de que se encienda el ABS o el TC, por defecto 5%), <code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code> (cuánto debe durar un bloqueo o patinaje antes de que la caja de velocidad cambie de color, y el tiempo mínimo que se mantiene el color), <code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code> (qué reacciones de cambio cuentan), <code>SpeedEnabled</code> (0 oculta la caja de velocidad).</td></tr>
   <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code> (la caja PIT opcional), <code>SpeedLimitKmh</code>, <code>OverLimitFarKmh</code>, <code>ShowLimitAndDelta</code>.</td></tr>
   <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>, <code>SpinDeadzone</code>/<code>SpinFullScale</code>, <code>SpinAxle</code>, <code>SlipIntensityMultiplier</code>, <code>IdleFadeSeconds</code>.</td></tr>
   <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>, <code>AutoBarWindowEnabled</code>, <code>BarWindowMaxSeconds</code>, <code>FreezeAfterLineSeconds</code>, <code>TrendWindowSeconds</code>, <code>BarColorFadeSeconds</code>, <code>DrsScale</code>; franja: <code>SegmentCount</code>, <code>UseSessionReference</code>, <code>AccelLineEnabled</code>.</td></tr>
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>, <code>MinPointSpacingMeters</code>, <code>MinSpeedDropKmh</code>, <code>LeadTimeSeconds</code>, <code>AdaptiveLeadTimeEnabled</code>, <code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>, <code>ShowReactionStats</code>, <code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>.</td></tr>
-  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (cuándo las filas de combustible pasan a naranja).</td></tr>
-  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>, <code>ShowTyre</code>, <code>PositionChangeHoldSeconds</code> (cuánto tiempo destella una fila tras un cambio de posición).</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (cuándo las filas de combustible pasan a naranja), <code>TyreFreezeAfterLineSeconds</code>.</td></tr>
+  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>, <code>ShowTyre</code>, <code>PositionChangeHoldSeconds</code> (cuánto tiempo destella una fila tras un cambio de posición), <code>PositionChangeDebounceSeconds</code> (cuánto debe mantenerse una nueva posición antes de contar, por defecto 1 s), <code>RaceTrackOrder</code>, <code>TrackRelativeThresholdSeconds</code>.</td></tr>
+  <tr><td><code>[TyreTemps]</code></td><td>Cuándo empieza y termina una curva: <code>CornerEnterG</code>/<code>CornerExitG</code> (0.5 / 0.3 g lateral), <code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>, <code>TailSeconds</code> (temperaturas que se siguen registrando después), <code>MinCornerSeconds</code> (las más cortas se ignoran); colores: <code>BarColdC</code>/<code>BarHotC</code> (70 / 100 &deg;C), <code>BarMinRangeC</code> (el rango mínimo sobre el que se estiran las alturas de las barras); <code>SwapInsideOutside</code> si interior y exterior parecen invertidos.</td></tr>
+  <tr><td><code>[FfbGraph]</code></td><td><code>ClipLevel</code> (fuerza que cuenta como clipping, por defecto 99.5%), <code>ClipFadeSeconds</code> (el desvanecimiento de la línea roja), <code>MinPercent</code>/<code>MaxPercent</code> (escala vertical), <code>BandsPerDecade</code>, <code>Realtime</code>, <code>WindowSeconds</code>, <code>ShowLapAverage</code>.</td></tr>
   <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>.</td></tr>
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code> (las etiquetas de frecuencia y coste por caja).</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>.</td></tr>
@@ -1828,32 +1842,33 @@ leer, prueba Normal o Bold.</p>
 <p>Desactivado por defecto. Activa esto en el INI solo si te lo piden, porque hace el log mucho más grande:</p>
 <ul>
   <li><code>[RelativeTiming] LogRaceGaps=1</code> &mdash; diferencias de carrera cada 10 s.</li>
+  <li><code>[RelativeTiming] LogSdkGapFields=1</code> &mdash; las propias cifras de diferencia de rFactor 2 una vez por segundo.</li>
+  <li><code>[DllCost] LogSpikes=1</code> &mdash; cada 10 s de conducción, los frames que más le costaron al plugin y qué paneles había en ellos.</li>
+  <li><code>[Radar] LogOrientationDebug=1</code> &mdash; la posición y el rumbo de cada coche tal como los lee el radar.</li>
   <li><code>[LapDelta] ShowValidityDebug=1</code> &mdash; una pequeña línea en pantalla bajo la barra de delta que muestra si
     rFactor 2 está contando la vuelta actual (útil si la barra de delta nunca muestra una referencia).</li>
 </ul>
 
 <!-- ============================================================ -->
 <h2 id="changes">Cambios en esta versión</h2>
-<h3>Nuevo</h3>
-<ul>
-  <li><strong>Los ajustes del mando usan tus asignaciones de teclas de rFactor 2</strong>: TC, corte de potencia del TC, deslizamiento del TC, mezcla, ABS, barras
-    estabilizadoras, reparto de frenada, campo de visión, asiento y faros pulsan ahora la tecla de teclado que asignaste en rFactor 2, detectada
-    a los pocos segundos de un cambio. Una tecla del INI sigue teniendo prioridad. Nuevos mensajes <em>no key set</em> y <em>wheel only: add key in
-    rF2</em>. Ver <a href="#knobkeys">Ajustes que pulsan teclas de rFactor 2</a>.</li>
-  <li><strong>Estado de la pista</strong>: previsiones dibujadas como casillas (icono del cielo, % de lluvia, temperatura) y un indicador de humedad;
-    <code>[Conditions] HideDryForecast=1</code> oculta las casillas en un día seco. Ver <a href="#conditions">Estado
-    de la pista</a>.</li>
-  <li>La guía explica los menús rotativos con un ejemplo completo de volante, e indica que el overlay funciona en Linux
-    (Steam Proton).</li>
-</ul>
 <h3>Cambiado</h3>
 <ul>
-  <li>Cada caja ocupa su mayor tamaño al colocarla, así las cajas ya no crecen ni se solapan con sus vecinas.</li>
-  <li>La caja de reacción de frenada ya no se mueve sola debajo de la clasificación; se queda donde la pusiste.</li>
-  <li>Textos: "remain" en lugar de "left" (Fuel Remaining, Time Remaining, Laps Remaining, Stint remain, Pit stops
-    remain, <em>12:34 remain</em> en la cabecera de la clasificación).</li>
-  <li>Caja del objetivo de desgaste de neumáticos: cabecera <em>TYRES  target 70% wear  |  set 10:00 of 30:00</em>; filas <em>Last lap</em>,
-    <em>Average</em>, <em>Max/lap</em>; <em>Over target</em>; esquina <em>Remain 78%, 12 laps, 18:30</em>.</li>
+  <li><strong>Caja de combustible</strong>: filas renombradas y reordenadas en carrera: <em>Current Fuel Load</em>, <em>Fuel Required to
+    Finish</em> justo debajo, <em>Fuel Excess</em> / <em>Fuel Deficit</em> (con el nombre del resultado, en verde o rojo, sin
+    signo), <em>Fuel Lasts (time)</em>, <em>Fuel Lasts (laps)</em> y <em>Estimated Fuel, Full Race</em>. Ver
+    <a href="#fueltyre">Combustible, neumáticos y reparto de frenada</a>.</li>
+  <li><strong>Caja de ajustes de los mandos</strong>: solo se queda en pantalla cuando hay botones del volante configurados para los mandos; si no, aparece
+    unos segundos después de usar una tecla de los mandos. Ver <a href="#rotaries">Menús rotativos</a>.</li>
+  <li>Caja <strong>Tyre-wear target</strong>: una caja por neumático con las mismas líneas en cada una: <em>FL  Remain 87%</em>,
+    <em>Lasts 12 laps</em>, <em>Lasts 0h 18m</em>, y luego Last lap / Average / Max per lap (la antigua línea de la esquina
+    <em>Remain 87%, 12 laps, 18:00</em> parecía un reloj y cambiaba de esquina).</li>
+  <li><strong>Estado de la pista</strong>: la línea de humedad dice <em>Wet 40%  range 0-60%</em> en lugar de
+    <em>Wet 40%  (0-60)</em>.</li>
+</ul>
+<h3>Corregido</h3>
+<ul>
+  <li>Caja del <strong>objetivo de desgaste de neumáticos</strong>: el texto ya no se sale del sombreado; ahora un único panel queda detrás de
+    toda la caja, cabecera incluida.</li>
 </ul>
 <p>Versiones anteriores: ver CHANGELOG.md en la carpeta del código fuente o en GitHub.</p>
 

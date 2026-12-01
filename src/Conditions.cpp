@@ -94,7 +94,8 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float textPx = 32.0f * s;
     const float bigPx = 44.0f * s;
     const float pad = 10.0f * s;
-    const float halfW = 210.0f * s;
+    // At least as wide as the widest wet line (user, 2026-12-01: "range" wording).
+    const float halfW = fmaxf(210.0f * s, renderer.MeasureText("Wet 100%  range 100-100%  wetter", textPx) * 0.5f + 2.0f * pad);
     // Forecasts: game (rF2's own) and real (Open-Meteo), up to 5 tiles each.
     Weather::GamePoint gp[5];
     Weather::RealPoint rp[5];
@@ -192,7 +193,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.AddFilledRect(x0 + bw * fminf(fmaxf(wet, 0.0f), 1.0f), by, 3.0f * s, bh * 0.8f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
         y += bh + pad;
     }
-    sprintf_s(line, "Wet %.0f%%  (%.0f-%.0f)  %s", wet * 100.0f, now.wetMin * 100.0f, now.wetMax * 100.0f,
+    sprintf_s(line, "Wet %.0f%%  range %.0f-%.0f%%  %s", wet * 100.0f, now.wetMin * 100.0f, now.wetMax * 100.0f,
               haveW ? trend(dWet, 0.002f, "wetter", "drying") : "");
     renderer.AddText(cx, y, line, textPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
     y += textPx + pad;
