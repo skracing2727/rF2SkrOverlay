@@ -1,5 +1,22 @@
 # Changelog
 
+## 26.12.01.2
+
+### Added
+- **Knob settings use your rFactor 2 key bindings**: field of view, mixture, TC, TC power cut, TC slip, headlights, front/rear ARB, ABS, brake bias and seat now press the keyboard key bound in rF2's own Controls (`UserData\player\Controller.JSON`, checked every 2 s, re-read only when it changes). A non-zero INI key (`[Shortcuts] TcCutUpKey=` etc.) still wins. The knob box says `no key set` (nothing bound) or `wheel only: add key in rF2` (bound only to a wheel button; the overlay can only press keyboard keys).
+- **Track conditions**: forecast tiles (time, sky icon, rain %, temperature; up to 5 points) and a wetness gauge (wets crossover band, driest-wettest band, average marker). New `[Conditions] HideDryForecast=1` (default) shows the tiles only when some point reaches 20% rain.
+
+### Changed
+- Every box reserves its biggest size when placed, so boxes no longer grow and overlap.
+- The brake reaction box no longer moves itself below the standings.
+- **Knob setting box** stays on screen only when knob wheel buttons are set (any Left/Right/Centre knob Prev/Next button > 0); otherwise it shows for 5 s after a knob key is used (10.5 s after the on/off list) and always in layout mode. `ShowKnobBox=0` still hides it completely.
+- Standings footer: the fastest-lap driver name is cut to 14 characters, so the reserved width stays reasonable.
+- "remain" instead of "left": Fuel Remaining, Time Remaining, Laps Remaining, Stint remain, Pit stops remain, `12:34 remain` in the standings header.
+- Tyre-wear target box wording: `TYRES  target 70% wear  |  set 10:00 of 30:00`, Last lap / Average / Max/lap, Over target, `Remain 78%, 12 laps, 18:30`.
+
+### Guide
+- Knob key bindings explained with a diagram; rotary menus explained with a worked Moza wheel example; Linux (Steam Proton) note; forecast tiles and gauge; how to hide the knob box (`[Shortcuts] ShowKnobBox=0`).
+
 ## 26.11.30.2 (includes 26.11.25.7)
 
 ### Guide

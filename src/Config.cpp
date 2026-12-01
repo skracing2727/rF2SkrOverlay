@@ -1408,6 +1408,16 @@ void Config::Load()
     sc.seatAftKey = ReadInt("Shortcuts", "SeatAftKey", sc.seatAftKey);
     sc.seatUpKey = ReadInt("Shortcuts", "SeatUpKey", sc.seatUpKey);
     sc.seatDownKey = ReadInt("Shortcuts", "SeatDownKey", sc.seatDownKey);
+    // Which knob keys the INI really sets (else rF2's own binding is used).
+    {
+        static const char* const kKnobKeyNames[] = { "FovUpKey", "FovDownKey", "MixtureUpKey", "MixtureDownKey", "TcUpKey", "TcDownKey", "TcCutUpKey", "TcCutDownKey", "TcSlipUpKey", "TcSlipDownKey", "HeadlightsKey", "FrontArbUpKey", "FrontArbDownKey", "RearArbUpKey", "RearArbDownKey", "AbsUpKey", "AbsDownKey", "BiasForwardKey", "BiasRearwardKey", "SeatForeKey", "SeatAftKey", "SeatUpKey", "SeatDownKey" };
+        sc.iniKeySet = 0;
+        for (int i = 0; i < 23; ++i)
+        {
+            char b[16] = "";
+            if (GetPrivateProfileStringA("Shortcuts", kKnobKeyNames[i], "", b, sizeof(b), s_iniPath) > 0) sc.iniKeySet |= 1u << i;
+        }
+    }
     sc.elementToggleButton = ReadInt("Shortcuts", "ElementToggleButton", sc.elementToggleButton);
     sc.centreKnobPrevButton = ReadInt("Shortcuts", "CentreKnobPrevButton", sc.centreKnobPrevButton);
     sc.centreKnobNextButton = ReadInt("Shortcuts", "CentreKnobNextButton", sc.centreKnobNextButton);
@@ -2109,6 +2119,7 @@ void Config::Load()
     cnd.wetsAtWetness = ReadFloat("Conditions", "WetsAtWetness", cnd.wetsAtWetness);
     cnd.nearMargin = ReadFloat("Conditions", "NearMargin", cnd.nearMargin);
     cnd.realWeather = ReadBool("Conditions", "RealWeather", cnd.realWeather);
+    cnd.hideDryForecast = ReadBool("Conditions", "HideDryForecast", cnd.hideDryForecast);
     cnd.centerXFraction = ReadFloat("Conditions", "CenterXFraction", cnd.centerXFraction);
     cnd.centerYFraction = ReadFloat("Conditions", "CenterYFraction", cnd.centerYFraction);
     cnd.scale = ReadFloat("Conditions", "Scale", cnd.scale);

@@ -640,16 +640,13 @@ bool BrakeCue::Draw(Renderer& renderer, int screenWidth, int screenHeight)
               state.leadTimeInUseSeconds * 1000.0);
 
     const float centerX = screenWidth * cfg.reactionStatsCenterXFraction;
-    // Below the STANDINGS table, not just below the gear display. The
-    // configured fraction is only a floor: the standings table's height
-    // varies with how many cars are in range, and it is drawn after this
-    // widget, so a fixed fraction simply got painted over -- which is exactly
-    // what was happening. Take whichever is lower.
-    const float configuredY = screenHeight * cfg.reactionStatsCenterYFraction;
-    const float belowStandingsY = RelativeTiming::BottomEdgeY(screenWidth, screenHeight)
-                                + textHeightPx * 0.5f + bgPaddingPx * 2.0f;
-    const float centerY = (belowStandingsY > configuredY) ? belowStandingsY : configuredY;
-    const float textW = renderer.MeasureText(buf, textHeightPx);
+    // Just the configured position: it used to move itself below the
+    // standings, but the standings now register at their biggest size, so
+    // the box stays where it was placed (user, 2026-12-01).
+    const float centerY = screenHeight * cfg.reactionStatsCenterYFraction;
+    // Registered at its biggest size (user, 2026-12-01): width from a
+    // worst-case template, not the live numbers, so it never grows.
+    const float textW = renderer.MeasureText("Brake React -8888ms avg | -8888ms last | cue -8888ms early", textHeightPx);
 
     if (cfg.reactionStatsBgEnabled)
     {

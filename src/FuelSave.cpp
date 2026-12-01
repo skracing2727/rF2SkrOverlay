@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 
 // Lap target aimed at the stint length, a learned fuel-use profile, and a
 // stint projection.
@@ -610,15 +611,32 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         for (int r = 0; r < 3; ++r)
             for (int c = 0; c < 3; ++c)
                 colW[c] = (std::max)(colW[c], renderer.MeasureText(rows[r][c], infoPx));
-        const float halfW = (colW[0] + colW[1] + colW[2] + 2.0f * infoPx) * 0.5f + pad;
+        // Registered at its biggest size (user, 2026-12-01): widths from
+        // '8'-digit templates, not live text; the plate shrinks to the live
+        // width around the box's centre (fixed height, so nothing moves).
+        float resW[3] = {};
+        {
+            const char* const tmpl[3][5] = {
+                { "Fuel", "Lasts", "", "", "" },
+                { "At stint start", "888.8 L", "888:88 (888.8 laps)", "888.8 laps", "--" },
+                { "Now", "888.8 L", "888:88 (888.8 laps)", "888.8 laps", "--" } };
+            for (int c = 0; c < 3; ++c)
+                for (int i = 0; i < 5; ++i)
+                    resW[c] = (std::max)(resW[c], renderer.MeasureText(tmpl[c][i], infoPx));
+        }
+        if (Layout::Active())
+            for (int c = 0; c < 3; ++c) colW[c] = resW[c];
+        for (int c = 0; c < 3; ++c) colW[c] = (std::min)(colW[c], resW[c]);
+        const float halfW = (resW[0] + resW[1] + resW[2] + 2.0f * infoPx) * 0.5f + pad;
+        const float drawHalfW = (colW[0] + colW[1] + colW[2] + 2.0f * infoPx) * 0.5f + pad;
         const float halfH = rowStep * 1.5f + pad * 0.5f;
         Layout::Register("Fuel save", "FuelSave", "CenterXFraction", "CenterYFraction",
                          &cfg.centerXFraction, &cfg.centerYFraction, cx, cy, halfW, halfH, &cfg.scale, "Scale");
         // Standard panel plate (0.08 grey, 60%); shapes draw before text.
-        renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
-        const float left = cx - halfW + pad;
+        renderer.AddFilledRoundedRect(cx, cy, drawHalfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+        const float left = cx - drawHalfW + pad;
         const float col1R = left + colW[0] + infoPx + colW[1];
-        const float col2R = cx + halfW - pad;
+        const float col2R = cx + drawHalfW - pad;
         const float top = cy - rowStep * 1.5f;
         for (int r = 0; r < 3; ++r)
         {
@@ -636,9 +654,20 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     constexpr int kRows = 7;
     const float tableH = rowStep * kRows + pad;
+    // Registered at its biggest size (user, 2026-12-01): the table's widest
+    // possible label + value from '8'-digit templates, not live text.
+    float resLabelW = 0.0f, resValueW = 0.0f;
+    for (const char* t : { "Stint remain", "Fuel lasts", "Fuel to target", "Pit stops remain",
+                           "Fuel per stop", "Fuel for last stop", "Fuel start / now", "Stint target" })
+        resLabelW = (std::max)(resLabelW, renderer.MeasureText(t, infoPx));
+    for (const char* t : { "888.8 L / 888.8 L", "888:88 (888.8 laps), 88.88 L/lap", "888:88 (888.8 laps)",
+                           "888.8 L, 888.8 spare", "888.8 L, 888.8 short", "8 (required)", "888.8 L each",
+                           "0 L, just stop", "none, 888.8 L spare", "add 888.8 L in all", "-- (race only)" })
+        resValueW = (std::max)(resValueW, renderer.MeasureText(t, infoPx));
+    const float resTableHalfW = (std::max)(barHalfW, (resLabelW + resValueW + 2.0f * infoPx) * 0.5f + pad);
     Layout::Register("Fuel save", "FuelSave", "CenterXFraction", "CenterYFraction",
                      &cfg.centerXFraction, &cfg.centerYFraction,
-                     cx, cy + (gap + tableH) * 0.5f, barHalfW, barHalfH + (gap + tableH) * 0.5f,
+                     cx, cy + (gap + tableH) * 0.5f, resTableHalfW, barHalfH + (gap + tableH) * 0.5f,
                      &cfg.scale, "Scale");
 
     const bool haveTarget = fuel.valid && s_target > 0.0;
@@ -890,7 +919,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         labelW = (std::max)(labelW, renderer.MeasureText(labels[row], infoPx));
         valueW = (std::max)(valueW, renderer.MeasureText(values[row], infoPx));
     }
-    const float tableHalfW = (std::max)(barHalfW, (labelW + valueW + 2.0f * infoPx) * 0.5f + pad);
+    // Never wider than the registered size; layout mode shows all of it.
+    const float tableHalfW = Layout::Active() ? resTableHalfW
+                           : (std::min)(resTableHalfW, (std::max)(barHalfW, (labelW + valueW + 2.0f * infoPx) * 0.5f + pad));
     const float left = cx - tableHalfW, right = cx + tableHalfW;
     // Standard panel plate (0.08 grey, 60%); shapes draw before text.
     renderer.AddFilledRoundedRect(cx, top + rowStep * kRows * 0.5f, tableHalfW, rowStep * kRows * 0.5f + pad * 0.5f, 8.0f * s, 0.0f,

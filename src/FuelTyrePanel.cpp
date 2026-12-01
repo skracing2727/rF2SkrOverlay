@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <tuple>
 
 namespace
@@ -606,6 +607,36 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         setupGroupH = static_cast<float>(setupRowCount) * brakeLineStep - cfg.lineGapPx * brakeBiasUiScale;
     }
 
+    // Registered at its biggest size (user, 2026-12-01): each box reserves
+    // its worst-case row count and template widths (longest label, '8'-digit
+    // value templates), so rows appearing or longer numbers never grow it
+    // past where it was placed. The live (smaller) size is still what gets a
+    // background, anchored to the box's top-left corner.
+    auto maxTextW = [&](std::initializer_list<const char*> list, float px)
+    {
+        float w = 0.0f;
+        for (const char* s : list) w = (std::max)(w, renderer.MeasureText(s, px));
+        return w;
+    };
+    auto rowsH = [&](int rows, float lineStep, float uiScale)
+    {
+        return static_cast<float>(rows) * lineStep - cfg.lineGapPx * uiScale;
+    };
+    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Stint Time", "Fuel Load", "Time Remaining",
+                                      "Laps Remaining", "Fuel To Finish", "Fuel Delta", "Full Race Fuel" }, fuelTextPx)
+                         + fuelColumnGapPx
+                         + maxTextW({ "888 min / 888.8 laps", ">99:59  marginal", "888.8 laps  marginal", "+888.8 L" }, fuelTextPx);
+    const float fuelResH = rowsH(6, fuelLineStep, fuelUiScale);   // race: load, time, laps, need, delta, total
+    const float tyreResW = (std::max)({ renderer.MeasureText("99.9", tyresTextPx) * 2.0f + tyresColumnGapPx * 2.0f,
+                                        renderer.MeasureText(kTyreHeader, tyresTextPx),
+                                        maxTextW({ "To 20% Life", "Tyre @ Stint End", "Tyre @ Race End" }, tyresTextPx)
+                                        + tyresColumnGapPx
+                                        + maxTextW({ "RR >999 min", "RR 888 min", "RR 888%" }, tyresTextPx) });
+    const float tyreResH = rowsH(5, tyresLineStep, tyresUiScale);
+    const float setupResW = maxTextW({ "BB" }, brakeTextPx) + brakeColumnGapPx
+                          + maxTextW({ "88.8F/88.8R", "Moved back", "Moved fwd", "88.8% back", "88.8% fwd" }, brakeTextPx);
+    const float setupResH = rowsH(2, brakeLineStep, brakeBiasUiScale);
+
     // ---- Fuel, Tyres and Brake Bias are three INDEPENDENT boxes -- each
     // its own background, its own Layout::Register drag/resize handle, its
     // own scale. -1 on a box's own position fraction means "not dragged
@@ -636,8 +667,12 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // they only differ in their content and geometry.
     auto beginBox = [&](const char* layoutName, const char* iniSection,
                         float* posXFraction, float* posYFraction, float* scale,
-                        float groupW, float groupH) -> std::tuple<float, float, float, float>
+                        float groupW, float groupH, float resW, float resH) -> std::tuple<float, float, float, float>
     {
+        // Never past the reserved size; in layout mode show the whole of it.
+        if (Layout::Active()) { groupW = resW; groupH = resH; }
+        groupW = (std::min)(groupW, resW);
+        groupH = (std::min)(groupH, resH);
         const float boxUiScale = static_cast<float>(screenHeight) / 2160.0f * (*scale);
         const float boxBgPaddingPx = cfg.bgPaddingPx * boxUiScale;
         const float boxBgCornerRadiusPx = cfg.bgCornerRadiusPx * boxUiScale;
@@ -651,10 +686,16 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                              ? ((prevBottomY >= 0.0f) ? (prevBottomY + groupGapPx) : (screenHeight * cfg.fuelPosYFraction))
                              : (screenHeight * (*posYFraction));
 
-        const float halfW = groupW * 0.5f + boxBgPaddingPx;
-        const float halfH = groupH * 0.5f + boxBgPaddingPx;
+        // Registered at its biggest size (user, 2026-12-01).
+        const float halfW = resW * 0.5f + boxBgPaddingPx;
+        const float halfH = resH * 0.5f + boxBgPaddingPx;
         const float centerX = boxLeftX + halfW;
         const float centerY = boxTopY + halfH;
+        // Drawn at the live size, anchored to the same top-left corner.
+        const float drawHalfW = groupW * 0.5f + boxBgPaddingPx;
+        const float drawHalfH = groupH * 0.5f + boxBgPaddingPx;
+        const float drawCX = boxLeftX + drawHalfW;
+        const float drawCY = boxTopY + drawHalfH;
 
         void (*onDragStart)() = RememberDrawnPos(posXFraction, posYFraction,
                                                  boxLeftX / screenWidth, boxTopY / screenHeight);
@@ -665,13 +706,15 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
         if (cfg.bgEnabled)
         {
-            renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, boxBgCornerRadiusPx, 0.0f,
+            renderer.AddFilledRoundedRect(drawCX, drawCY, drawHalfW, drawHalfH, boxBgCornerRadiusPx, 0.0f,
                                           cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
         }
 
+        // Reserved bottom, so boxes stacked under this one (and BottomEdgeY)
+        // don't shift as rows come and go.
         prevBottomY = centerY + halfH;
         anyDrawn = true;
-        return { centerX - groupW * 0.5f, centerX + groupW * 0.5f, centerY - groupH * 0.5f, boxUiScale };
+        return { drawCX - groupW * 0.5f, drawCX + groupW * 0.5f, drawCY - groupH * 0.5f, boxUiScale };
     };
 
     if (fuel.valid && cfg.showFuel && Shortcuts::Visible(Shortcuts::FuelPanel))
@@ -679,7 +722,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         auto [leftX, rightX, topY, boxUiScale] =
             beginBox("Fuel", "FuelTyrePanel_Fuel",
                      &g_fuelTyrePanelConfig.fuelPosXFraction, &g_fuelTyrePanelConfig.fuelPosYFraction,
-                     &g_fuelTyrePanelConfig.fuelScale, fuelGroupW, fuelGroupH);
+                     &g_fuelTyrePanelConfig.fuelScale, fuelGroupW, fuelGroupH, fuelResW, fuelResH);
         s_lastFuelBottomY = prevBottomY;
 
         const float boxLineStep = (cfg.textHeightPx + cfg.lineGapPx) * boxUiScale;
@@ -703,7 +746,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         auto [leftX, rightX, topY, boxUiScale] =
             beginBox("Tyres", "FuelTyrePanel_Tyres",
                      &g_fuelTyrePanelConfig.tyresPosXFraction, &g_fuelTyrePanelConfig.tyresPosYFraction,
-                     &g_fuelTyrePanelConfig.tyresScale, tyreGroupW, tyreGroupH);
+                     &g_fuelTyrePanelConfig.tyresScale, tyreGroupW, tyreGroupH, tyreResW, tyreResH);
         s_lastTyresBottomY = prevBottomY;
 
         const float boxTextPx = cfg.textHeightPx * boxUiScale;
@@ -763,7 +806,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         auto [leftX, rightX, topY, boxUiScale] =
             beginBox("Brake bias", "FuelTyrePanel_BrakeBias",
                      &g_fuelTyrePanelConfig.brakeBiasPosXFraction, &g_fuelTyrePanelConfig.brakeBiasPosYFraction,
-                     &g_fuelTyrePanelConfig.brakeBiasScale, setupGroupW, setupGroupH);
+                     &g_fuelTyrePanelConfig.brakeBiasScale, setupGroupW, setupGroupH, setupResW, setupResH);
         s_lastBrakeBiasBottomY = prevBottomY;
 
         const float boxLineStep = (cfg.textHeightPx + cfg.lineGapPx) * boxUiScale;

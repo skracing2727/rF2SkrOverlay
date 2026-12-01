@@ -381,10 +381,4 @@ namespace RelativeTiming
     // The gap box: the same table cut down to the two places ahead of you,
     // you, and the one place behind -- no header or footer.
     bool DrawGapBox(Renderer& renderer, int screenWidth, int screenHeight);
-
-    // Screen Y of the standings panel's own bottom edge as it was LAST
-    // DRAWN, padding included. The table's height varies with how many rows
-    // are in range, so anything positioned under it has to follow this
-    // rather than a fixed fraction, or it ends up hidden behind it.
-    float BottomEdgeY(int screenWidth, int screenHeight);
 }

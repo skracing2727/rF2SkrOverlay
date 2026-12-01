@@ -1636,9 +1636,13 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     }
     g_boxHalfH = halfH;
 
+    // Registered at its biggest size (user, 2026-12-01): always the full
+    // square, so the box does not change size when the map loads; the map
+    // and its plate are still fitted to the track's aspect inside it.
+    const float regPad = cfg.bgEnabled ? cfg.bgPaddingPx * uiScale : 0.0f;   // plate padding is inside the box too
     Layout::Register("Track map", "TrackMap", "PosXFraction", "PosYFraction",
                      &g_trackMapConfig.posXFraction, &g_trackMapConfig.posYFraction,
-                     centerX, centerY, halfW, halfH,
+                     centerX, centerY, halfSize + regPad, halfSize + regPad,
                      &g_trackMapConfig.scale, "Scale");
 
     // Cars move at scoring rate but are interpolated at frame rate, so this

@@ -1296,7 +1296,10 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float bestPadPx = cfg.bgPaddingPx * uiScale;
         const float bestCornerPx = cfg.bgCornerRadiusPx * uiScale;
         const float bestBoxHalfH = bestTextPx * 0.5f + bestPadPx;
-        const float textW = renderer.MeasureText(buf, bestTextPx);
+        // Registered at its biggest size (user, 2026-12-01): the layout box is
+        // the widest delta it can show; the plate follows the live text inside it.
+        const float maxTextW = renderer.MeasureText("PB +88.888", bestTextPx);
+        const float textW = (std::min)(renderer.MeasureText(buf, bestTextPx), maxTextW);
 
         // Resolve the sentinel exactly once, against the position this row
         // USED to inherit: stacked under the session row, or in its place at
@@ -1318,7 +1321,7 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         // SIZE now only ever follows the delta bar's own scale above.
         Layout::Register("PB delta", "LapDelta", "BestCenterXFraction", "BestCenterYFraction",
                          &g_lapDeltaConfig.bestCenterXFraction, &g_lapDeltaConfig.bestCenterYFraction,
-                         bestCenterX, bestCenterY, textW * 0.5f + bestPadPx, bestBoxHalfH);
+                         bestCenterX, bestCenterY, maxTextW * 0.5f + bestPadPx, bestBoxHalfH);
 
         if (cfg.bgEnabled)
         {
@@ -1407,7 +1410,9 @@ bool LapDelta::DrawDrs(Renderer& renderer, int screenWidth, int screenHeight)
     const float cornerPx = cfg.drsIndicatorBgCornerRadiusPx * drsScale;
 
     const char* text = drs.drsOpen ? "DRS ENGAGED" : "OPEN DRS";
-    const float textW = renderer.MeasureText(text, textPx);
+    // Registered at its biggest size (user, 2026-12-01): sized to the longer
+    // of the two labels, so the box does not change width as DRS opens.
+    const float textW = (std::max)(renderer.MeasureText("DRS ENGAGED", textPx), renderer.MeasureText("OPEN DRS", textPx));
     const float halfW = textW * 0.5f + paddingPx;
     const float halfH = textPx * 0.5f + paddingPx;
     // Never placed yet: just under where the delta bar sits, centred.

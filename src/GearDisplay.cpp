@@ -1,4 +1,5 @@
 #include "GearDisplay.h"
+#include <initializer_list>
 #include "FfbGraph.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -1319,7 +1320,10 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float plDeltaTextHeightPx = g_pitLimiterConfig.deltaTextHeightPx * uiScale;
     const float plPaddingPx = g_pitLimiterConfig.paddingPx * uiScale;
 
-    const float gearW = renderer.MeasureText(gearBuf, gearTextHeightPx);
+    // Widest of N/R/8 (user, 2026-12-01): the panel and everything anchored to
+    // it no longer shifts between gears.
+    const float gearW = (std::max)({ renderer.MeasureText(gearBuf, gearTextHeightPx), renderer.MeasureText("8", gearTextHeightPx),
+                                     renderer.MeasureText("N", gearTextHeightPx), renderer.MeasureText("R", gearTextHeightPx) });
     // At least three digits wide (review F40), so the box -- and everything
     // anchored to its right edge (tyre lockup box, PIT box, alert line) -- does
     // not move as the speed goes from 9 to 10 to 100.
@@ -1393,8 +1397,15 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // One draggable unit spanning both boxes -- grabbing the speed readout
     // and having only the gear digit move would be surprising.
     {
-        const float unitLeft = showAbsTc ? (absTcCenterX - absTcPanelW * 0.5f)
-                                         : (gearPanelCenterX - gearPanelW * 0.5f);
+        // Registered at its biggest size (user, 2026-12-01): always room for
+        // the ABS/TC box at its widest text ("PIT LIMITER ON"), whether it is
+        // showing right now or not, so the placed box never grows.
+        float absTcMaxTextW = renderer.MeasureText("ABS TC", absTcTextHeightPx);
+        absTcMaxTextW = (std::max)(absTcMaxTextW, renderer.MeasureText("OVER SPEED", absTcTextHeightPx));
+        absTcMaxTextW = (std::max)(absTcMaxTextW, renderer.MeasureText("PIT LIMITER ON", absTcTextHeightPx));
+        const float absTcMaxPanelW = absTcMaxTextW + bgPaddingPx * 2.0f;
+        const float gearLeft = gearPanelCenterX - gearPanelW * 0.5f;
+        const float unitLeft = cfg.absTcBoxEnabled ? (gearLeft - absTcGapPx - absTcMaxPanelW) : gearLeft;
         const float unitRight = cfg.speedEnabled ? (speedPanelCenterX + speedPanelW * 0.5f)
                                                  : (gearPanelCenterX + gearPanelW * 0.5f);
         Layout::Register("Gear / speed", "GearDisplay", "CenterXFraction", "CenterYFraction",
@@ -1879,9 +1890,15 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float shiftStatsBgCornerRadiusPxScaled = cfg.shiftStatsBgCornerRadiusPx * shiftStatsUiScale;
         const float statsX = screenWidth * cfg.shiftStatsPosXFraction;
         const float statsY = screenHeight * cfg.shiftStatsPosYFraction;
-        if (s_statsPx != shiftStatsTextHeightPxScaled) { s_statsPx = shiftStatsTextHeightPxScaled; s_statsW = 0.0f; }
-        const float statsTextW = renderer.MeasureText(statsBuf, shiftStatsTextHeightPxScaled);
-        if (statsTextW > s_statsW) s_statsW = statsTextW;
+        // Registered at its biggest size (user, 2026-12-01): the width is a
+        // worst-case template measured once per text size, not the live text,
+        // so the placed box never grows; the text stays left-aligned in it.
+        if (s_statsPx != shiftStatsTextHeightPxScaled || s_statsW <= 0.0f)
+        {
+            s_statsPx = shiftStatsTextHeightPxScaled;
+            s_statsW = renderer.MeasureText("Target 888% | Avg 888.8% | 1% 888.8% | G88 888.8% | React 888ms | 888ms",
+                                            shiftStatsTextHeightPxScaled);
+        }
         const float statsHalfW = s_statsW * 0.5f + shiftStatsBgPaddingPxScaled;
         const float statsHalfH = shiftStatsTextHeightPxScaled * 0.5f + shiftStatsBgPaddingPxScaled;
 
@@ -1949,7 +1966,8 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
     const float bgPaddingPx = cfg.bgPaddingPx * uiScale;
     const float bgCornerRadiusPx = cfg.bgCornerRadiusPx * uiScale;
     const float gapPx = cfg.gapPx * uiScale;
-    const float gearPanelW = renderer.MeasureText(gearBuf, gearTextHeightPx) + bgPaddingPx * 2.0f;
+    const float gearPanelW = (std::max)({ renderer.MeasureText(gearBuf, gearTextHeightPx), renderer.MeasureText("8", gearTextHeightPx),
+                                          renderer.MeasureText("N", gearTextHeightPx), renderer.MeasureText("R", gearTextHeightPx) }) + bgPaddingPx * 2.0f;
     const float speedPanelW = cfg.speedEnabled ? (renderer.MeasureText("000", speedTextHeightPx) + bgPaddingPx * 2.0f) : 0.0f;
     const float tallestTextH = (cfg.speedEnabled && speedTextHeightPx > gearTextHeightPx) ? speedTextHeightPx : gearTextHeightPx;
     const float panelH = tallestTextH + bgPaddingPx * 2.0f;

@@ -247,6 +247,9 @@ struct ShortcutConfig
     int seatAftKey = 0;
     int seatUpKey = 0;
     int seatDownKey = 0;
+    // Bit per key above (fovUp = bit 0 ... seatDown = bit 22): set when the INI
+    // has the key. A non-zero INI key wins over rF2's own binding (2026-12-01).
+    unsigned iniKeySet = 0;
     // Wheel rotary buttons (DirectInput button numbers 1-128, 0 = none). The
     // CENTRE rotary walks the on/off list and elementToggleButton switches
     // the picked entry. The LEFT and RIGHT rotaries each pick a setting, and
@@ -1896,6 +1899,8 @@ struct ConditionsConfig
     bool enabled = true;
     float wetsAtWetness = 0.20f;  // average racing-line wetness at which wets are called
     float nearMargin = 0.05f;     // amber "near crossover" band below that
+    // Forecast tiles only when some point has a rain chance of 20% or more (2026-12-01).
+    bool hideDryForecast = true;
     bool realWeather = false;     // also fetch the real-world forecast (Open-Meteo), see Weather.h
     float centerXFraction = 0.85f;
     float centerYFraction = 0.65f;

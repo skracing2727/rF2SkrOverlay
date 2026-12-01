@@ -9,6 +9,7 @@
 #include "MiniSector.h"
 #include "FuelTyrePanel.h"
 #include "Log.h"
+#include <string>
 #include "Version.h"
 
 #include "TrackMap.h"
@@ -219,11 +220,13 @@ namespace
     template <typename LabelFn>
     void DrawScrollList(Renderer& renderer, ScrollWin& win, int count, int sel, bool leftSide, float edgeX,
                         float centerY, float textPx, float s, float alpha, LabelFn label, const char* caption = nullptr,
-                        RowIconFn icon = nullptr, float* outRect = nullptr)   // outRect: cx, cy, halfW, halfH
+                        RowIconFn icon = nullptr, float* outRect = nullptr,   // outRect: cx, cy, halfW, halfH
+                        float minNameW = 0.0f, int minRows = 0)   // shared size for lists that take turns in one box
     {
         const float iconW = icon ? textPx * 1.4f : 0.0f;
         win.Update(sel, count);
         const int rows = (std::min)(count, ScrollWin::kRows);
+        const int boxRows = (std::max)(rows, minRows);
         const float rowStep = textPx * 1.35f;
         const float padding = 14.0f * s;
         const float colGap = textPx * 1.0f;
@@ -236,18 +239,32 @@ namespace
             sprintf_s(numbered, "%2d. %s", i + 1, name);
             nameW = (std::max)(nameW, renderer.MeasureText(numbered, textPx) + iconW);
         }
+        nameW = (std::max)(nameW, minNameW);
         const float valueW = renderer.MeasureText("0000000000000000", textPx);   // 16 characters
         const float boxW = nameW + colGap + valueW + 2.0f * padding;
         const float contentH = rows * rowStep;
-        const float halfH = contentH * 0.5f + padding;
+        const float halfH = boxRows * rowStep * 0.5f + padding;
         const float left = leftSide ? edgeX : edgeX - boxW;
         const float cx = left + boxW * 0.5f;
-        if (outRect) { outRect[0] = cx; outRect[1] = centerY; outRect[2] = boxW * 0.5f; outRect[3] = halfH; }
+        // Registered at its biggest size (user, 2026-12-01): the rect includes
+        // the caption strip above the box (reserved even when the caption is
+        // empty), and a caption wider than the box is drawn smaller to fit.
+        const float capPx0 = textPx * 0.75f;
+        if (outRect)
+        {
+            const float rTop = caption ? centerY - halfH - capPx0 * 1.6f - padding * 0.4f : centerY - halfH;
+            const float rBottom = centerY + halfH;
+            outRect[0] = cx; outRect[1] = (rTop + rBottom) * 0.5f;
+            outRect[2] = boxW * 0.5f; outRect[3] = (rBottom - rTop) * 0.5f;
+        }
         renderer.AddFilledRoundedRect(cx, centerY, boxW * 0.5f, halfH, 10.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f * alpha);
         if (caption && caption[0])
         {
             // Just above the box, on its own small dark strip.
-            const float capPx = textPx * 0.75f;
+            float capPx = capPx0;
+            const float capRoom = boxW - 2.0f * padding;
+            const float capW0 = renderer.MeasureText(caption, capPx);
+            if (capW0 > capRoom && capW0 > 0.0f) capPx *= capRoom / capW0;
             const float capW = renderer.MeasureText(caption, capPx);
             const float capY = centerY - halfH - capPx * 1.6f;
             renderer.AddFilledRoundedRect(cx, capY + capPx * 0.5f, capW * 0.5f + padding, capPx * 0.5f + padding * 0.4f,
@@ -599,7 +616,8 @@ namespace
     int g_knobSetting = kKnobTcCut;        // the active rotary's setting (for drawing)
     int g_knobSel[2] = { kKnobTcCut, kKnobFuelStint }; // left / right rotary's setting
     int g_activeSlot = 0;                  // rotary used last
-    LARGE_INTEGER g_knobSelTime = {};      // last setting pick; 0 = never
+    LARGE_INTEGER g_knobSelTime = {};   // last setting pick; 0 = never
+    LARGE_INTEGER g_knobUseTime = {};   // last knob turn/press of any kind; 0 = never (2026-12-01)
 
     bool EntryVisible(int e);   // defined after g_entries' helpers below
 
@@ -669,7 +687,77 @@ namespace
     // queue -- it never was -- so it goes out at once.
     std::atomic<int> g_tapScan{ -1 };
 
+    // rF2's own keyboard binding for each key-pressing knob setting, read from
+    // UserData\player\Controller.JSON on the input thread when the file
+    // changes (2026-12-01). [which][0 = down, 1 = up]: > 0 = DIK scan code,
+    // 0 = nothing bound, -1 = bound to a wheel/other device only (the overlay
+    // can only fake keyboard keys).
+    std::atomic<int> g_rf2Key[kKeyCount][2];   // static storage: starts at 0
+    int KeyForIni(int which, bool up);
+    const char* const kRf2KeyControl[kKeyCount][2] = {
+        { "Decrease Vertical FOV", "Increase Vertical FOV" },
+        { "Decrement Mixture", "Increment Mixture" },
+        { "Traction Control Down", "Traction Control Up" },
+        { "Traction Control 2 Down", "Traction Control 2 Up" },
+        { "Traction Control Slip Angle Down", "Traction Control Slip Angle Up" },
+        { nullptr, "Headlights" },
+        { "Dec Front ARB", "Inc Front ARB" },
+        { "Dec Rear ARB", "Inc Rear ARB" },
+        { "Antilock Brake System Down", "Antilock Brake System Up" },
+        { "Bias Rearward", "Bias Forward" },
+        { "Adjust Seat Aft", "Adjust Seat Fore" },
+        { "Adjust Seat Down", "Adjust Seat Up" },
+        { nullptr, nullptr },   // Escape: fixed key
+    };
+    // Bit of each key in ShortcutConfig::iniKeySet (up key; down = +1).
+    const int kIniKeyBit[kKeyCount] = { 0, 2, 4, 6, 8, 10, 11, 13, 15, 17, 19, 21, -1 };
+
+    // [device, code] after "Control - <name>" in Controller.JSON:
+    // > 0 keyboard scan code, 0 nothing, -1 another device only.
+    int Rf2Binding(const std::string& j, const char* name)
+    {
+        char key[96];
+        sprintf_s(key, "\"Control - %s\"", name);
+        size_t at = j.find(key);
+        if (at == std::string::npos) return 0;
+        at += strlen(key);
+        while (at < j.size() && (j[at] == ' ' || j[at] == '\t' || j[at] == '\r' || j[at] == '\n')) ++at;
+        if (at >= j.size() || j[at] != ':') return 0;
+        at = j.find('[', at);
+        if (at == std::string::npos) return 0;
+        int dev = -1, code = -1;
+        if (sscanf_s(j.c_str() + at + 1, " %d , %d", &dev, &code) != 2) return 0;
+        if (code <= 0 || code == 89) return 0;   // 89 = unbound in rF2's file
+        if (dev == 0) return code <= 0xFF ? code : 0;
+        return -1;
+    }
+
     int KeyFor(int which, bool up)
+    {
+        // A non-zero INI key wins; else rF2's own keyboard binding; else the
+        // built-in default (main tree only -- public defaults are 0).
+        if (which >= 0 && which < kKeyCount && kIniKeyBit[which] >= 0)
+        {
+            const ShortcutConfig& c0 = g_shortcutConfig;
+            const int bit = kIniKeyBit[which] + ((up || which == kKeyHeadlights) ? 0 : 1);
+            const bool inIni = (c0.iniKeySet >> bit) & 1u;
+            const int ini = KeyForIni(which, up);
+            if (inIni && ini > 0) return ini;
+            const int rf2 = g_rf2Key[which][(up || which == kKeyHeadlights) ? 1 : 0].load(std::memory_order_relaxed);
+            if (rf2 > 0) return rf2;
+            return inIni ? 0 : ini;
+        }
+        return KeyForIni(which, up);
+    }
+
+    // True when rF2 has the setting on a wheel/other device but not the keyboard.
+    bool WheelOnly(int which)
+    {
+        if (which < 0 || which >= kKeyCount) return false;
+        return g_rf2Key[which][0].load(std::memory_order_relaxed) < 0 || g_rf2Key[which][1].load(std::memory_order_relaxed) < 0;
+    }
+
+    int KeyForIni(int which, bool up)
     {
         const ShortcutConfig& c = g_shortcutConfig;
         switch (which)
@@ -795,7 +883,8 @@ namespace
         // counting steps that never reach the game.
         auto steps = [&](int which)
         {
-            if (KeyFor(which, true) <= 0 && KeyFor(which, false) <= 0) strcpy_s(out, outSize, "no key set");
+            if (KeyFor(which, true) <= 0 && KeyFor(which, false) <= 0)
+                strcpy_s(out, outSize, WheelOnly(which) ? "wheel only: add key in rF2" : "no key set");
             else sprintf_s(out, outSize, "%+d steps", g_keyNetSteps[which].load());
         };
         switch (setting)
@@ -847,7 +936,8 @@ namespace
             break;
         case kKnobHeadlights:
         {
-            if (KeyFor(kKeyHeadlights, true) <= 0) { strcpy_s(out, outSize, "no key set"); break; }
+            if (KeyFor(kKeyHeadlights, true) <= 0)
+            { strcpy_s(out, outSize, WheelOnly(kKeyHeadlights) ? "wheel only: add key in rF2" : "no key set"); break; }
             const int on = g_headlightsOn.load(std::memory_order_relaxed);
             strcpy_s(out, outSize, on < 0 ? "turn to switch" : (on ? "on" : "off"));
             break;
@@ -914,6 +1004,17 @@ namespace
         strcpy_s(out, outSize, path);
     }
 
+    bool ReadFileText(const char* path, std::string& out)
+    {
+        out.clear();
+        HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (h == INVALID_HANDLE_VALUE) return false;
+        char buf[8192]; DWORD got = 0;
+        while (ReadFile(h, buf, sizeof(buf), &got, nullptr) && got > 0 && out.size() < 512 * 1024) out.append(buf, got);
+        CloseHandle(h);
+        return !out.empty();
+    }
+
     // Input thread (or Poll, if that thread could not start).
     void RefreshCursorKey(CursorKeyWatch& w)
     {
@@ -939,6 +1040,22 @@ namespace
         CursorKey k = {};
         Config::ReadToggleCursorKeyName(k.name, sizeof(k.name));
         k.haveScan = Config::ReadToggleCursorScanCode(k.scanCode);
+        // Knob settings' keys from rF2's bindings (same file, same moment:
+        // only when it changed; input thread, never the render thread).
+        {
+            std::string j;
+            if (w.path[0] && ReadFileText(w.path, j))
+            {
+                for (int i = 0; i < kKeyCount; ++i)
+                    for (int d = 0; d < 2; ++d)
+                    {
+                        const int v = kRf2KeyControl[i][d] ? Rf2Binding(j, kRf2KeyControl[i][d]) : 0;
+                        if (v != g_rf2Key[i][d].load())
+                            Log::Write("Knob key: rF2 '%s' = %s %d", kRf2KeyControl[i][d], v > 0 ? "key" : (v < 0 ? "wheel only" : "none"), v);
+                        g_rf2Key[i][d].store(v);
+                    }
+            }
+        }
         AcquireSRWLockExclusive(&g_cursorKeyLock);
         g_cursorKey = k;
         ReleaseSRWLockExclusive(&g_cursorKeyLock);
@@ -1966,6 +2083,8 @@ void Shortcuts::Poll()
         }
         if (selSteps != 0)
             QueryPerformanceCounter(&g_knobSelTime);
+        if (selSteps != 0 || adjSteps != 0)
+            QueryPerformanceCounter(&g_knobUseTime);
         // Using a setting rotary leaves the on/off list view straight away.
         if (selSteps != 0 || adjSteps != 0)
             g_elemSelTime.QuadPart = 0;
@@ -2176,13 +2295,23 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         int rowCustom[kMaxLines];         // -1, or a menu-setting row id (see addSettingRow)
         int rowGroup[kMaxLines];          // -1, or index into kGroupName (heading + its rows)
         int rowKind[kMaxLines];           // -1, or a ListKind (entry rows in a group)
-        for (int i = 0; i < kMaxLines; ++i) { rowCustom[i] = -1; rowGroup[i] = -1; rowKind[i] = -1; }
+        bool hiddenSuffixRow[kMaxLines];  // element rows that can show "   (hidden)"
+        for (int i = 0; i < kMaxLines; ++i) { rowCustom[i] = -1; rowGroup[i] = -1; rowKind[i] = -1; hiddenSuffixRow[i] = false; }
         int n = 0;
         float widest = renderer.MeasureText("Overlay shortcuts", titlePx) + titlePx * 1.5f + sizeBoxesW;
         // The key text varies in width ("1" vs "Ctrl+Shift+F1"), so the
         // labels after it land at different x per row unless drawn as a
         // second, fixed-x column starting past the widest key in the list.
         float widestKeyPx = 0.0f;
+        // Width of a label with every digit as '8' (the widest digit), so a
+        // value changing (37% -> 100%) never widens the list (user, 2026-12-01).
+        auto tmplW = [&](const char* text, float px)
+        {
+            char t[256];
+            strncpy_s(t, text, _TRUNCATE);
+            for (char* c = t; *c; ++c) if (*c >= '0' && *c <= '9') *c = '8';
+            return renderer.MeasureText(t, px);
+        };
         const float keyLabelGapPx = 22.0f * (uiScale * cfg.listScale);
 
         // BOUNDS FIRST, in both builders. These write into fixed stack
@@ -2197,7 +2326,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             strncpy_s(lines[n], text, _TRUNCATE);  // a 3-digit button made the wheel row 96+ chars (review F208)
             rowElementIndex[n] = -1;
             rowIsInfo[n] = true;
-            const float w = renderer.MeasureText(text, infoPx);
+            const float w = tmplW(text, infoPx);
             if (w > widest) widest = w;
             ++n;
         };
@@ -2240,6 +2369,10 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             // clicking it would toggle the wrong panel.
             if (n > before)
                 rowElementIndex[n - 1] = elemIndex;
+            // Registered at its biggest size (user, 2026-12-01): reserve the
+            // "(hidden)" suffix width whether or not it is shown now.
+            if (n > before)
+                hiddenSuffixRow[n - 1] = true;
         };
 
         // How to actually USE the list -- not hotkeys, so they carry no key
@@ -2435,8 +2568,40 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         for (int i = 0; i < totalLines; ++i)
         {
             if (rowIsInfo[i]) continue;
-            const float w = labelColumnX + renderer.MeasureText(labelPart[i], textPx);
+            float w = labelColumnX + tmplW(labelPart[i], textPx);
+            if (hiddenSuffixRow[i] && !strstr(labelPart[i], "(hidden)"))
+                w += renderer.MeasureText("   (hidden)", textPx);
             if (w > widest) widest = w;
+        }
+        // Rows that cycle through named options: reserve the longest option.
+        {
+            char t[160];
+            auto reserve = [&](const char* fmt, const char* opt)
+            {
+                sprintf_s(t, fmt, opt);
+                const float w = labelColumnX + tmplW(t, textPx);
+                if (w > widest) widest = w;
+            };
+            for (int k = 0; k < Renderer::kFontCount; ++k)
+            {
+                reserve("Text font: %s  (click to change)", Renderer::kFontNames[k]);
+                char a[96]; sprintf_s(a, "Auto (%s)", Renderer::kFontNames[k]);
+                reserve("Text font: %s  (click to change)", a);
+            }
+            for (int k = 0; k < Renderer::kWeightCount; ++k) reserve("Text weight: %s  (click to change)", Renderer::kWeightNames[k]);
+            for (int k = 0; k < 8; ++k) reserve("Track map colour: %s  (click to change)", MapModeName(k));
+            for (int k = 0; k < 4; ++k) reserve("Track map colour: %s  (click, or wheel btn 88/88)", MapModeName(k));
+            reserve("  Red from: %s  (click to change)", "best-lap brake pressure");
+        }
+        // Registered at its biggest size (user, 2026-12-01): labels that change
+        // with settings (font name, key names) never shrink the reserved width
+        // back -- keep the widest seen for this text size and scale.
+        {
+            static float s_widestSeen[3] = { 0.0f, 0.0f, 0.0f };
+            static float s_widestScale[3] = { 0.0f, 0.0f, 0.0f };
+            if (s_widestScale[sizeIdx] != listScale) { s_widestScale[sizeIdx] = listScale; s_widestSeen[sizeIdx] = 0.0f; }
+            if (widest > s_widestSeen[sizeIdx]) s_widestSeen[sizeIdx] = widest;
+            widest = s_widestSeen[sizeIdx];
         }
 
         // Each row's own vertical pitch, sized off its OWN font size rather
@@ -3189,18 +3354,25 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         const float padding = 20.0f * msgScale;
         const float centerX = screenWidth * cfg.messageCenterXFraction;
         const float centerY = screenHeight * cfg.messageCenterYFraction;
-        const float halfW = renderer.MeasureText(g_toastText, textPx) * 0.5f + padding;
+        // Registered at its biggest size (user, 2026-12-01): a fixed 40-character
+        // template width; a longer message is drawn smaller to fit inside it,
+        // a shorter one gets a narrower background around the same centre.
+        const float maxTextW = renderer.MeasureText("Layout mode ON -- enable the mouse cursor", textPx);
+        const float fullTextW = renderer.MeasureText(g_toastText, textPx);
+        const float fitPx = fullTextW > maxTextW ? textPx * (maxTextW / fullTextW) : textPx;
+        const float regHalfW = maxTextW * 0.5f + padding;
+        const float halfW = (std::min)(fullTextW, maxTextW) * 0.5f + padding;
         const float halfH = textPx * 0.5f + padding;
 
         Layout::Register("Messages", "Shortcuts", "MessageCenterXFraction", "MessageCenterYFraction",
                          &g_shortcutConfig.messageCenterXFraction, &g_shortcutConfig.messageCenterYFraction,
-                         centerX, centerY, halfW, halfH,
+                         centerX, centerY, regHalfW, halfH,
                          &g_shortcutConfig.messageScale, "MessageScale");
 
         const bool warn = (g_popup == Popup::Warning);
         renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, 10.0f * msgScale, 0.0f,
                                       warn ? 0.35f : 0.08f, warn ? 0.06f : 0.08f, warn ? 0.06f : 0.08f, 0.6f * alpha);
-        renderer.AddText(centerX, centerY - textPx * 0.5f, g_toastText, textPx,
+        renderer.AddText(centerX, centerY - fitPx * 0.5f, g_toastText, fitPx,
                          1.0f, warn ? 0.7f : 1.0f, warn ? 0.4f : 1.0f, alpha, Renderer::HAlign::Center);
     }
 
@@ -3220,7 +3392,15 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     // of the screen: the left knob's on the left, the right knob's and the
     // on/off list on the right (DrawScrollList: fixed width, numbered).
     // Not with the overlay switched off or shortcuts disabled (review F207).
-    if (cfg.enabled && cfg.showOverlay && cfg.showKnobBox && g_inRealtime.load(std::memory_order_relaxed))
+    // Always on screen only when knob wheel buttons are set; otherwise for a
+    // few seconds after a knob key is used (Micha / user, 2026-12-01).
+    const bool knobButtonsSet = cfg.leftKnobPrevButton > 0 || cfg.leftKnobNextButton > 0
+                             || cfg.rightKnobPrevButton > 0 || cfg.rightKnobNextButton > 0
+                             || cfg.centreKnobPrevButton > 0 || cfg.centreKnobNextButton > 0;
+    const bool knobRecentlyUsed = (g_knobUseTime.QuadPart != 0 && SecondsSince(g_knobUseTime) <= 5.0)
+                               || (g_elemSelTime.QuadPart != 0 && SecondsSince(g_elemSelTime) <= 10.5);
+    if (cfg.enabled && cfg.showOverlay && cfg.showKnobBox && g_inRealtime.load(std::memory_order_relaxed)
+        && (knobButtonsSet || knobRecentlyUsed || Layout::Active()))
     {
         renderer.BeginTopLayer(); // review F148
         const float s = uiScale * cfg.knobBoxScale;
@@ -3326,6 +3506,30 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             strcpy_s(elemCaption, kNoWheelHint);
             strcpy_s(knobCaption, kNoWheelHint);
         }
+        // The right box shows either the on/off list or the right knob's list:
+        // both use the size of the bigger one, so it never changes size when
+        // they swap (user, 2026-12-01).
+        float rightNameW = 0.0f;
+        int rightRows = 0;
+        {
+            char nm[160];
+            int n = 0;
+            for (int i = 0; i < kListOrderCount; ++i)
+            {
+                const int idx = kListOrder[i];
+                if (idx < 0) continue;
+                ++n;
+                if (idx == kCloseEntry) sprintf_s(nm, "%2d. %s", n, "<< ESC  (close chat / back to garage)");
+                else sprintf_s(nm, "%2d. %s", n, ListEntryLabel(idx));
+                rightNameW = (std::max)(rightNameW, renderer.MeasureText(nm, rlPx));
+            }
+            for (int i = 0; i < kKnobSettingCount; ++i)
+            {
+                sprintf_s(nm, "%2d. %s", i + 1, kKnobSettingName[i]);
+                rightNameW = (std::max)(rightNameW, renderer.MeasureText(nm, rlPx) + rlPx * 1.4f);
+            }
+            rightRows = (std::max)((std::min)(n, ScrollWin::kRows), (std::min)(static_cast<int>(kKnobSettingCount), ScrollWin::kRows));
+        }
         if (elemView > 0.0f || arranging)
         {
             // Entries only (headings skipped), in list order.
@@ -3344,7 +3548,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                                strcpy_s(name, 128, ListEntryLabel(idx));
                                strcpy_s(val, 64, on ? "ON" : "OFF");
                                r = on ? 0.45f : 1.0f; g = on ? 1.0f : 0.45f; b = on ? 0.5f : 0.45f;
-                           }, elemCaption, nullptr, rect);
+                           }, elemCaption, nullptr, rect, rightNameW, rightRows);
             regList(false);
         }
         if ((nb > 0.0f && elemView <= 0.0f) || arranging)
@@ -3364,7 +3568,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                                }
                                else if (i == g_knobSetting) KnobValue(i, val, 64);
                                else val[0] = '\0';
-                           }, knobCaption, DrawKnobIcon, rect);
+                           }, knobCaption, DrawKnobIcon, rect, leftKnob ? 0.0f : rightNameW, leftKnob ? 0 : rightRows);
             regList(leftKnob);
         }
     }

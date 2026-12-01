@@ -289,24 +289,33 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     else
         sprintf_s(title, "Tyre temps - no corner yet");
 
-    float boxW = 2.0f * cellW + colGapPx + 2.0f * padPx;
+    // Registered at its biggest size (user, 2026-12-01): the layout box is the
+    // full grid height and the widest title it can show; the plate draws at
+    // the live size inside it, anchored to the top edge (centred in x).
+    const float gridW = 2.0f * cellW + colGapPx + 2.0f * padPx;
+    float maxBoxW = gridW;
+    maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Corner 888: right turn", titlePx) + 2.0f * padPx);
+    maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Tyre temps - no corner yet", titlePx) + 2.0f * padPx);
+    const float maxBoxH = titleH + 2.0f * cellH + pairGap + 2.0f * padPx;
+    float boxW = gridW;
     const float titleW = renderer.MeasureText(title, titlePx) + 2.0f * padPx;
     if (titleW > boxW) boxW = titleW;
-    const float boxH = state.valid ? (titleH + 2.0f * cellH + pairGap + 2.0f * padPx)
-                                   : (titleH + 2.0f * padPx);
+    if (boxW > maxBoxW) boxW = maxBoxW;
+    const bool showFull = state.valid || Layout::Active();
+    const float boxH = showFull ? maxBoxH : (titleH + 2.0f * padPx);
 
     const float centerX = screenWidth * cfg.posXFraction;
     const float centerY = screenHeight * cfg.posYFraction;
     const float left = centerX - boxW * 0.5f;
-    const float top = centerY - boxH * 0.5f;
+    const float top = centerY - maxBoxH * 0.5f;
 
     Layout::Register("Tyre temps", "TyreTemps", "PosXFraction", "PosYFraction",
                      &g_tyreTempsConfig.posXFraction, &g_tyreTempsConfig.posYFraction,
-                     centerX, centerY, boxW * 0.5f, boxH * 0.5f,
+                     centerX, centerY, maxBoxW * 0.5f, maxBoxH * 0.5f,
                      &g_tyreTempsConfig.scale, "Scale");
 
     if (cfg.bgEnabled)
-        renderer.AddFilledRoundedRect(centerX, centerY, boxW * 0.5f, boxH * 0.5f, cornerPx, 0.0f,
+        renderer.AddFilledRoundedRect(centerX, top + boxH * 0.5f, boxW * 0.5f, boxH * 0.5f, cornerPx, 0.0f,
                                       cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
 
     renderer.AddText(centerX, top + padPx, title, titlePx, 0.85f, 0.85f, 0.85f, 1.0f, Renderer::HAlign::Center);

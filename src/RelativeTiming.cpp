@@ -1482,17 +1482,9 @@ namespace
 
 namespace
 {
-    // Bottom edge of the standings table as last drawn -- see the header for
-    // why this is cached rather than recomputed.
+    // Bottom edge of the standings' registered box as last drawn -- only used
+    // to place the gap box under it on its first draw.
     float s_lastBottomEdgeY = -1.0f;
-}
-
-float RelativeTiming::BottomEdgeY(int screenWidth, int screenHeight)
-{
-    (void)screenWidth;
-    if (s_lastBottomEdgeY >= 0.0f)
-        return s_lastBottomEdgeY;
-    return screenHeight * g_relativeTimingConfig.posYFraction;
 }
 
 static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, bool gapBox);
@@ -2051,7 +2043,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             {
                 char t[16];
                 FormatLapTime(state.fastestLapSeconds, t, sizeof(t));
-                _snprintf_s(fastestBuf, _TRUNCATE, "Fastest lap  %s  %.24s", t, state.fastestLapName);
+                _snprintf_s(fastestBuf, _TRUNCATE, "Fastest lap  %s  %.14s", t, state.fastestLapName);
             }
             pbBuf[0] = '\0';
             const double pb = state.myBestLapSeconds;
@@ -2069,7 +2061,30 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
 
     const bool showHeader = !gapBox;
     const bool showFooter = haveFooter && !gapBox;
-    const float contentW = gapBox ? tableW : (std::max)((std::max)(tableW, headerW), footerW);
+
+    // Registered at its biggest size (user, 2026-12-01): the box handed to
+    // Layout is the most rows the panel can ever list (standings: the "cars
+    // shown" window plus the track-relative extras and the pinned leader row;
+    // gap box: its fixed 5) plus header and footer, as wide as the widest
+    // header/footer the panel can print. The background is drawn at the
+    // actual size, anchored to the top-right corner, so it never grows out.
+    const int maxRows = gapBox ? static_cast<int>(sizeof(state.gapRows) / sizeof(state.gapRows[0]))
+        : (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
+                     static_cast<int>(cfg.visibleCars + 0.5f) + RelativeTimingStore::kMaxTrackRelativeRows + 1);
+    if (state.rowCount > maxRows) state.rowCount = maxRows;   // never past the reserved box
+    float maxContentW = tableW;
+    if (!gapBox)
+    {
+        const float headerMaxW = (std::max)(
+            renderer.MeasureText("Stint 88.8 (8:88:88) | Lap 888.8 / ~888 | 8888:88 remain", textHeightPx),
+            renderer.MeasureText("Stint 88.8 (8:88:88) | Total 888.8 | 8888:88 remain, 88 laps", textHeightPx));
+        const float footerMaxW = renderer.MeasureText(
+            "Fastest lap  88:88.8  WWWWWWWWWWWWWW    PB  88:88.8", textHeightPx);
+        maxContentW = (std::max)((std::max)(tableW, headerMaxW), footerMaxW);
+    }
+    const float maxContentH = static_cast<float>(maxRows + (gapBox ? 0 : 2)) * rowStep - rowGapPx;
+
+    const float contentW = (std::min)(gapBox ? tableW : (std::max)((std::max)(tableW, headerW), footerW), maxContentW);
     const float contentH = static_cast<float>(state.rowCount + (showHeader ? 1 : 0) + (showFooter ? 1 : 0)) * rowStep - rowGapPx;
 
     // (posXFraction, posYFraction) anchors the panel's own top-right outer
@@ -2084,29 +2099,41 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     }
     const float panelRightX = screenWidth * (gapBox ? cfg.gapPosXFraction : cfg.posXFraction);
     const float panelTopY = screenHeight * (gapBox ? cfg.gapPosYFraction : cfg.posYFraction);
+    // Registered (biggest) box.
+    const float regHalfW = maxContentW * 0.5f + bgPaddingPx;
+    const float regHalfH = maxContentH * 0.5f + bgPaddingPx;
+    const float regCenterX = panelRightX - regHalfW;
+    const float regCenterY = panelTopY + regHalfH;
+
+    if (gapBox)
+        Layout::Register("Gap box", "RelativeTiming", "GapBoxPosXFraction", "GapBoxPosYFraction",
+                         &g_relativeTimingConfig.gapPosXFraction, &g_relativeTimingConfig.gapPosYFraction,
+                         regCenterX, regCenterY, regHalfW, regHalfH,
+                         &g_relativeTimingConfig.gapScale, "GapBoxScale");
+    else
+    {
+        s_lastBottomEdgeY = regCenterY + regHalfH;
+        Layout::Register("Standings", "RelativeTiming", "PosXFraction", "PosYFraction",
+                         &g_relativeTimingConfig.posXFraction, &g_relativeTimingConfig.posYFraction,
+                         regCenterX, regCenterY, regHalfW, regHalfH,
+                         &g_relativeTimingConfig.scale, "Scale");
+    }
+
+    // Drawn box: actual content, anchored top-right inside the registered one.
     const float halfW = contentW * 0.5f + bgPaddingPx;
     const float halfH = contentH * 0.5f + bgPaddingPx;
     const float centerX = panelRightX - halfW;
     const float centerY = panelTopY + halfH;
 
-    if (gapBox)
-        Layout::Register("Gap box", "RelativeTiming", "GapBoxPosXFraction", "GapBoxPosYFraction",
-                         &g_relativeTimingConfig.gapPosXFraction, &g_relativeTimingConfig.gapPosYFraction,
-                         centerX, centerY, halfW, halfH,
-                         &g_relativeTimingConfig.gapScale, "GapBoxScale");
-    else
-    {
-        s_lastBottomEdgeY = centerY + halfH;
-        Layout::Register("Standings", "RelativeTiming", "PosXFraction", "PosYFraction",
-                         &g_relativeTimingConfig.posXFraction, &g_relativeTimingConfig.posYFraction,
-                         centerX, centerY, halfW, halfH,
-                         &g_relativeTimingConfig.scale, "Scale");
-    }
-
     if (cfg.bgEnabled)
     {
-        renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, bgCornerRadiusPx, 0.0f,
-                                      cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
+        // Layout mode shows the full reserved box.
+        if (Layout::Active())
+            renderer.AddFilledRoundedRect(regCenterX, regCenterY, regHalfW, regHalfH, bgCornerRadiusPx, 0.0f,
+                                          cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
+        else
+            renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, bgCornerRadiusPx, 0.0f,
+                                          cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
     }
 
     const float leftX = centerX - contentW * 0.5f;

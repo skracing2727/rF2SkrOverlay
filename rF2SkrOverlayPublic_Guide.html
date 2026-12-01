@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 26.11.30.2 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 26.12.01.2 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -234,7 +234,7 @@ resize. Ctrl+Shift+2 to exit.</em>, with a second line about the mouse cursor: i
 <em>Toggle Cursor</em>; out of the car, <em>Not in the car -- these are remembered positions. Layout mode works best
 while driving.</em> The banner itself can be dragged out of the way. A grid is drawn behind the panels
 (<code>[Layout] GridEnabled</code>), with the screen centre lines brightest, and a panel being resized shows its size
-as a number such as <em>1.25x</em>. Panel sizes go from 0.5x to 2.5x.</p>
+as a number such as <em>1.25x</em>. Panel sizes go from 0.5x to 2.5x. Each box takes up its biggest possible size (most rows, longest text) when you place it, so it never grows later and runs into its neighbours; in layout mode that full size is drawn.</p>
 
 <h3>The shortcut list</h3>
 <table>
@@ -265,7 +265,7 @@ as a number such as <em>1.25x</em>. Panel sizes go from 0.5x to 2.5x.</p>
   <tr><td>SCREEN</td><td><em>Clock</em>, <em>Cover boxes</em> (with <em>Cover boxes: 2 (click for one more)</em>, <em>Cover box shade (0% white)</em> and <em>Cover box opacity (100%)</em> under it), <em>Frametime stats</em>, <em>Benchmark (FPS per lap)</em>, <em>DLL cost (by module)</em>, <em>Update check (GitHub, at game start)</em>.</td></tr>
   <tr><td>Rotary help</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, then the wheel buttons you have bound (or the "Bind keys in the INI" reminder).</td></tr>
   <tr><td>Options</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em>; the slider <em>Track map mini-sectors (80 per lap)</em>; for the current circuit <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> and <em>&gt;&gt; Re-record this track map</em> (which reads <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> once clicked); the slider <em>Brake beep: only stops losing 50+ km/h</em> (or <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>Bottom</td><td>The version (<em>ver. 26.11.30.2</em>), the author and thanks lines.</td></tr>
+  <tr><td>Bottom</td><td>The version (<em>ver. 26.12.01.2</em>), the author and thanks lines.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> clears the standings' gaps and history (for example after they were thrown off
 by a restart); the gaps come back after one lap. In the on/off rotary list this entry shows <em>press to reset</em>
@@ -293,7 +293,7 @@ screen, drag the scroll bar at its side.</p>
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.11.30.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.2</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">hover: where it sits</text>
@@ -366,7 +366,7 @@ counter-clockwise) moves the highlight up; turning clockwise moves it down. The 
 <p>What each setting shows and how one click changes it:</p>
 <table>
   <tr><th style="width:30%">Setting</th><th>Value shown and step</th></tr>
-  <tr><td>ABS, Front anti-roll bar, Rear anti-roll bar, Traction control, TC power cut, TC slip, Engine mixture</td><td>Presses rFactor 2's own up/down key once per click. Shows the steps sent this session, e.g. <em>+2 steps</em>, or <em>no key set</em> if no key is bound in the INI.</td></tr>
+  <tr><td>ABS, Front anti-roll bar, Rear anti-roll bar, Traction control, TC power cut, TC slip, Engine mixture</td><td>Presses rFactor 2's own up/down key once per click. Shows the steps sent this session, e.g. <em>+2 steps</em>. <em>no key set</em> or <em>wheel only: add key in rF2</em> means it has no keyboard key to press (see <a href="#knobkeys">Settings that press rFactor 2 keys</a>).</td></tr>
   <tr><td>Brake bias</td><td>Presses the bias keys; shows the car's real front share, e.g. <em>56.4% front</em> (<em>in the car only</em> when there is no data).</td></tr>
   <tr><td>Shift point</td><td>1% of max RPM per click, e.g. <em>96% of max RPM</em>, saved for the car.</td></tr>
   <tr><td>Fuel stint length</td><td>1 minute per click, 0 to 240; <em>off</em> at 0.</td></tr>
@@ -379,8 +379,9 @@ counter-clockwise) moves the highlight up; turning clockwise moves it down. The 
   <tr><td>Radar range</td><td>Cycles 10, 15, 20 and 25 m (<em>25 m ahead/behind</em>); sets both the range ahead and behind. The side range is not changed.</td></tr>
   <tr><td>Cover box opacity / shade</td><td>5% per click, 0% to 100% (<em>40% white</em> for the shade).</td></tr>
   <tr><td>Field of view, Seat fore/aft, Seat height</td><td>Presses rFactor 2's keys, shown as steps like the chassis settings.</td></tr>
-  <tr><td>Headlights</td><td>One press of the headlight key per turn, whichever way you turn (a turn ends when the knob rests for half a second). Shows <em>on</em>, <em>off</em>, <em>turn to switch</em> or <em>no key set</em>.</td></tr>
+  <tr><td>Headlights</td><td>One press of the headlight key per turn, whichever way you turn (a turn ends when the knob rests for half a second). Shows <em>on</em>, <em>off</em>, <em>turn to switch</em>, <em>no key set</em> or <em>wheel only: add key in rF2</em>.</td></tr>
 </table>
+<p><strong>When the knob box is shown</strong> (the strip with <em>L</em> and <em>R</em> at the bottom): if you have set knob wheel buttons (any Left, Right or Centre knob Prev/Next button in <code>[Shortcuts]</code> above 0), it stays on screen while you drive, so you always see what both knobs are set to. Without them it appears for 5 seconds after you use a knob key (10.5 seconds after using the on/off list) and then hides. It is always shown in layout mode. <code>[Shortcuts] ShowKnobBox=0</code> hides it completely.</p>
 <p>Key presses are only sent while you are in the car and rFactor 2 is the window in front, so nothing is typed
 into other programs.</p>
 <p><strong>Wheel buttons are not set up for you</strong>, because every wheel numbers its buttons differently. To use
@@ -396,14 +397,54 @@ wheel, <em>Properties</em>, and press or turn the control to see which number li
   <tr><td><code>RightKnobPrevButton</code> / <code>RightKnobNextButton</code></td><td>Up / down in the right setting list</td></tr>
   <tr><td><code>RightSettingUpButton</code> / <code>RightSettingDownButton</code></td><td>Change the right setting's value</td></tr>
 </table>
+<p><strong>Example: a Moza wheel with three encoders.</strong> On this wheel the left encoder reports buttons 26 and 27, the right encoder 30 and 31, and the centre encoder 28 and 29 (your numbers may differ: check them in <code>joy.cpl</code>). The left encoder chooses which setting the left knob changes, and two buttons beside it (20 and 21) change its value. The right encoder and buttons 33 and 34 do the same for the right knob. The centre encoder scrolls the on/off list of HUD boxes, and button 23 (or <kbd>Enter</kbd>) switches the highlighted box on or off:</p>
+<pre>[Shortcuts]
+LeftKnobPrevButton=26
+LeftKnobNextButton=27
+LeftSettingUpButton=20
+LeftSettingDownButton=21
+RightKnobPrevButton=30
+RightKnobNextButton=31
+RightSettingUpButton=33
+RightSettingDownButton=34
+CentreKnobPrevButton=28
+CentreKnobNextButton=29
+ElementToggleButton=23</pre>
+<p>So on the track: turn the left encoder to <em>TC power cut</em>, then press 20 or 21 to step it up or down; turn the centre encoder to <em>Track map</em> and press 23 to hide it.</p>
 <p>The <strong>Pit lane limit</strong> setting sets the pit-lane speed limit for the track you are at, one km/h
 per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
 <p>The <strong>Fuel box</strong> setting switches the fuel box between <strong>Simple</strong> and
 <strong>Advanced</strong> (see <a href="#stint">Stint targets</a>).</p>
-<p>Some settings (engine mixture, traction control, ABS, anti-roll bars, field of view, seat, headlights) work by
-pressing rFactor 2's own controls for you. For those, bind a keyboard key to the control in rFactor 2 (for example
-<em>Increment Mixture</em>), then give the same key to the plugin in the INI as a DirectInput scan code
-(<code>MixtureUpKey</code>, <code>MixtureDownKey</code>, <code>TcUpKey</code> and so on; 0 = not used).</p>
+<h3 id="knobkeys">Settings that press rFactor 2 keys</h3>
+<figure>
+  <svg viewBox="0 0 640 170" role="img" aria-label="How a knob setting reaches rFactor 2">
+    <rect width="640" height="170" fill="#3b4048"/>
+    <rect x="16" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="106" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">rFactor 2 Controls</text>
+    <text x="106" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Traction Control 2 Up</text>
+    <text x="106" y="94" fill="#73f280" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">= keyboard key</text>
+    <rect x="230" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="320" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">Overlay knob</text>
+    <text x="320" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">TC power cut  +1 step</text>
+    <text x="320" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">reads the key from rF2</text>
+    <rect x="444" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="534" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">Key press</text>
+    <text x="534" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">overlay presses that key</text>
+    <text x="534" y="94" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">car: TC cut +1</text>
+    <path d="M196 70 H226 M222 65 L228 70 L222 75 M410 70 H440 M436 65 L442 70 L436 75" stroke="#cfd2d6" stroke-width="2" fill="none"/>
+    <text x="320" y="136" fill="#ffbf26" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">bound only to a wheel button: "wheel only: add key in rF2"</text>
+    <text x="320" y="154" fill="#ff7373" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">bound to nothing and no INI key: "no key set"</text>
+  </svg>
+  <figcaption>The overlay reads your rFactor 2 binding and presses that keyboard key for you.</figcaption>
+</figure>
+<p>Field of view, engine mixture, traction control, TC power cut, TC slip, headlights, front and rear anti-roll bar, ABS, brake bias, seat fore/aft and seat height are changed by rFactor 2 itself. The overlay changes them by pressing rFactor 2's <strong>keyboard key</strong> for that function, as if you had pressed it. It takes the key from your own rFactor 2 bindings (<code>UserData\player\Controller.JSON</code>), so a function you already have on the keyboard just works: for example <em>Traction Control 2 Up/Down</em> for TC power cut, <em>Inc/Dec Front ARB</em>, <em>Antilock Brake System Up/Down</em>, <em>Bias Forward/Rearward</em>, <em>Adjust Seat Fore/Aft/Up/Down</em>, <em>Increase/Decrease Vertical FOV</em>, <em>Increment/Decrement Mixture</em>, <em>Traction Control Slip Angle Up/Down</em> and <em>Headlights</em>. The file is checked every 2 seconds, so if you change a binding in rFactor 2 the overlay uses the new key within a few seconds.</p>
+<p>So <strong>each function you want on the knob needs a keyboard key in rFactor 2</strong> (or in the INI). If it has none, the knob box says why instead of a value:</p>
+<table>
+  <tr><th style="width:34%">Message</th><th>Meaning and fix</th></tr>
+  <tr><td><em>no key set</em></td><td>Nothing is bound to this function in rFactor 2, and the INI has no key for it. Bind a keyboard key to it in rFactor 2's Controls.</td></tr>
+  <tr><td><em>wheel only: add key in rF2</em></td><td>The function is bound only to a wheel button (or another device). The overlay can only press keyboard keys, not wheel buttons. In rFactor 2's Controls, bind a keyboard key to that function instead; if you liked having it on that wheel button, use the button for the overlay knob (<code>LeftSettingUpButton</code> and so on) and the knob will press the keyboard key for you.</td></tr>
+</table>
+<p><strong>INI override:</strong> a key in the INI's <code>[Shortcuts]</code> section wins over rFactor 2's binding: <code>MixtureUpKey</code>/<code>MixtureDownKey</code>, <code>TcUpKey</code>/<code>TcDownKey</code>, <code>TcCutUpKey</code>/<code>TcCutDownKey</code> and so on, as DirectInput scan codes. 0 or missing means use rFactor 2's binding.</p>
 <p>In layout mode both rotary lists are shown, so you can drag them where you want them and resize them (one size for both).</p>
 <p>Until you bind any wheel buttons, the knob box and the rotary lists show a reminder: <em>Bind keys in the INI
 [Shortcuts] -- rotary encoders on your rig work best</em>.</p>
@@ -794,7 +835,7 @@ pressing rFactor 2's own controls for you. For those, bind a keyboard key to the
     at the top</strong>. His row's gap shows <em>your</em> gap to him; when he is close behind, lapping you, he also
     shows again lower down in his place on track.</p>
     <p>The header shows <strong>Stint</strong> laps with the stint time in brackets, e.g. <code>Stint 5.3 (12:34)</code>
-    (both restart at each pit exit), then the lap count and what is left of the race. In practice and qualifying it always shows the session clock, plus the laps left if the session also has a lap limit (e.g. <code>12:34 left, 1 lap</code>). For a car on the same lap as you, the gap is rFactor 2's own live timing gap, so it matches the gap box.</p>
+    (both restart at each pit exit), then the lap count and what is left of the race. In practice and qualifying it always shows the session clock, plus the laps remaining if the session also has a lap limit (e.g. <code>12:34 remain, 1 lap</code>). For a car on the same lap as you, the gap is rFactor 2's own live timing gap, so it matches the gap box.</p>
     <table>
       <tr><th>Column</th><th>Meaning</th></tr>
       <tr><td>Position</td><td>Race position.</td></tr>
@@ -809,8 +850,8 @@ pressing rFactor 2's own controls for you. For those, bind a keyboard key to the
     </table>
     <p>When a car's position changes, its whole row flashes faint green (gained) or faint red (lost) and fades out.
     The header's lap figure reads <em>Lap 12.3 / 30</em> in a lap race (with <em>~30</em> when the total is an
-    estimate) or <em>Total 12.3</em> otherwise, followed by what is left: <em>8 laps left</em>, <em>23:10 left</em>,
-    or <em>23:10 left, 1 lap</em>. The table shows 6 cars by default, 3 to 12 with the slider
+    estimate) or <em>Total 12.3</em> otherwise, followed by what remains: <em>8 laps remain</em>, <em>23:10 remain</em>,
+    or <em>23:10 remain, 1 lap</em>. The table shows 6 cars by default, 3 to 12 with the slider
     (<code>VisibleCars</code>).</p>
     <p><strong>Gap box:</strong> a second, smaller table with just the two cars ahead of you in the race order,
     you, and the two behind, picked from the whole field (retired cars left out). In practice and qualifying the gap
@@ -849,28 +890,28 @@ pressing rFactor 2's own controls for you. For those, bind a keyboard key to the
   <div>
     <p>Three boxes, each of which can be shown or hidden on its own.</p>
     <h3>Fuel</h3>
-    <p>Fuel left in time and laps. Consumption is learned per car and track from your clean laps; pit laps, refuels,
+    <p>Fuel remaining in time and laps. Consumption is learned per car and track from your clean laps; pit laps, refuels,
     safety-car laps and outliers are ignored, and the session's fuel multiplier is allowed for. The rows
     (<em>Fuel box</em> in the shortcut list):</p>
     <table>
       <tr><th style="width:34%">Row</th><th>Meaning</th></tr>
       <tr><td colspan="2"><strong>Practice and qualifying</strong></td></tr>
       <tr><td>Fuel Stint</td><td>What the tank held at the start of this stint, in minutes and laps (<em>45 min / 20.1 laps</em>).</td></tr>
-      <tr><td>Fuel Left</td><td>What the fuel in the tank lasts now, in minutes and laps.</td></tr>
+      <tr><td>Fuel Remaining</td><td>What the fuel in the tank lasts now, in minutes and laps.</td></tr>
       <tr><td>Stint Time</td><td>How long the current stint has run.</td></tr>
       <tr><td colspan="2"><strong>Races</strong></td></tr>
       <tr><td>Fuel Load</td><td>Litres in the tank.</td></tr>
-      <tr><td>Fuel Time Left</td><td>How long that fuel lasts. In a timed race it is coloured against the race time left.</td></tr>
-      <tr><td>Fuel Laps Left</td><td>How many laps that fuel lasts, coloured against the laps still to drive.</td></tr>
+      <tr><td>Time Remaining</td><td>How long that fuel lasts. In a timed race it is coloured against the race time remaining.</td></tr>
+      <tr><td>Laps Remaining</td><td>How many laps that fuel lasts, coloured against the laps still to drive.</td></tr>
       <tr><td>Fuel To Finish</td><td>Litres needed to reach the finish; red when that is more than you have.</td></tr>
       <tr><td>Fuel Delta</td><td>Fuel Load minus Fuel To Finish: plus is spare, minus (red) is short.</td></tr>
       <tr><td>Full Race Fuel</td><td>Litres the whole race needs from the start.</td></tr>
     </table>
-    <p>Fuel Time Left and Fuel Laps Left are <span class="swatch" style="background:#3ccf4e"></span>green with fuel to
+    <p>Time Remaining and Laps Remaining are <span class="swatch" style="background:#3ccf4e"></span>green with fuel to
     spare, <span class="swatch" style="background:#ff9919"></span>orange with <em>marginal</em> after the value when
     there is less than 2 minutes or 1 lap spare (<code>[FuelTyrePanel] FuelMarginMinutes</code>,
     <code>FuelMarginLaps</code>), and <span class="swatch" style="background:#e53935"></span>red when the fuel runs out
-    before the finish. When it gets worse, a message shows for 3 s: <em>FUEL MARGINAL -- 12 min / 5.2 laps left</em>
+    before the finish. When it gets worse, a message shows for 3 s: <em>FUEL MARGINAL -- 12 min / 5.2 laps remain</em>
     or <em>FUEL SHORT -- ...</em>.</p>
     <h3>Tyres</h3>
     <p>Under the header <em>Wear %/lap</em>, a 2&times;2 grid laid out like the car (FL, FR, RL, RR) gives each
@@ -895,7 +936,7 @@ pressing rFactor 2's own controls for you. For those, bind a keyboard key to the
       <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
         <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
         <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
-        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Laps Left</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Laps Remaining</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
         <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
         <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
         <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
@@ -956,15 +997,15 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     e.g. <em>2.71/lap, last -0.04</em>. Without a target the bar says why instead: <em>FUEL: target after first
     lap</em>, <em>FUEL: target set after pit exit</em> (while in the pits) or <em>FUEL: stint time up</em> (half a lap or
     less of the stint left).</li>
-  <li>The table under it shows, top to bottom: <strong>Stint left</strong> (time and laps still to drive in the
+  <li>The table under it shows, top to bottom: <strong>Stint remain</strong> (time and laps still to drive in the
     stint), <strong>Fuel lasts</strong> (how long the fuel in the tank lasts at last lap's use, green if that covers
-    the stint left, red if not), <strong>Fuel to target</strong> (the litres needed to reach the end of the stint at
+    the stint remaining, red if not), <strong>Fuel to target</strong> (the litres needed to reach the end of the stint at
     last lap's use plus <code>ReserveLitres</code>, and how much you have spare or are short, e.g. <em>34.1 L, 1.4
-    spare</em>: green if the tank covers it, red if not), <strong>Pit stops left</strong>, <strong>Fuel per
+    spare</em>: green if the tank covers it, red if not), <strong>Pit stops remain</strong>, <strong>Fuel per
     stop</strong> (see below), <strong>Fuel start / now</strong> (the litres the stint started with and the litres in
     the tank now, <em>62.0 L / 35.5 L</em>) and <strong>Stint target</strong> (the stint length you set, in time and
     laps, and the litres per lap it allows). The table's numbers update 5 times a second.</li>
-  <li>In races, <strong>Pit stops left</strong> and <strong>Fuel per stop</strong>: the litres still needed to
+  <li>In races, <strong>Pit stops remain</strong> and <strong>Fuel per stop</strong>: the litres still needed to
     reach the flag with <code>ReserveLitres</code> left, split evenly over the stops, so the stints are about equal and
     the car is as light as it can be. If the race rules require more stops than the fuel does, set
     <code>[FuelSave] RequiredStops</code> (or the <strong>Required stops</strong> knob setting); stops already made
@@ -987,13 +1028,13 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     <line x1="200" y1="14" x2="200" y2="44" stroke="#fff"/>
     <text x="46" y="33" fill="#ffffff" font-size="10" font-family="Segoe UI, sans-serif">FUEL -0.08 L</text>
     <text x="354" y="33" fill="#ffffff" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">2.71/lap, last -0.04</text>
-    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint left</text>
+    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint remain</text>
     <text x="360" y="60" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">31:10 (12.4 laps)</text>
     <text x="40" y="77" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel lasts</text>
     <text x="360" y="77" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">32:50 (13.1 laps)</text>
     <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
     <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
-    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops left</text>
+    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops remain</text>
     <text x="360" y="111" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
     <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
     <text x="360" y="128" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
@@ -1015,14 +1056,16 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
 <p>What the box shows (<em>Tyre wear target</em> in the shortcut list; <strong>Tyre max wear</strong> and
 <strong>Tyre target time</strong> on the knob):</p>
 <ul>
-  <li>The header, e.g. <em>TYRES  max 70%  |  34:10 / 100:00</em>: the most wear allowed, then how long the current set
-    has been on against how long it must last.</li>
-  <li>In each tyre's box: <strong>Last</strong> (last lap's wear in %, green when under what that lap needed, red when
-    over), <strong>Avg</strong> (the average wear per lap on this set, green or red against what is needed now) and
-    <strong>Need</strong> (the wear per lap the tyre can still afford to last the time). <strong>Over max</strong>, in
-    red, means the tyre is already past the maximum wear. <em>--</em> means not known yet.</li>
-  <li>In the box's outer corner: the life left in %, and how many more laps it lasts at its average before it
-    reaches the maximum wear, e.g. <em>62% 14 laps</em> (<em>99+ laps</em> when very low wear).</li>
+  <li>The header, e.g. <em>TYRES  target 70% wear  |  set 34:10 of 100:00</em>: the most wear allowed, then how long
+    the current set has been on against how long it must last.</li>
+  <li>In each tyre's box: <strong>Last lap</strong> (last lap's wear, e.g. <em>0.42%</em>, green when under what that
+    lap needed, red when over), <strong>Max/lap</strong> (the wear per lap the tyre can still afford to last the time)
+    and <strong>Average</strong> (the average wear per lap on this set, green or red against what is needed now).
+    <strong>Over target</strong>, in red, means the tyre is already past the maximum wear. <em>--</em> means not known
+    yet.</li>
+  <li>In the box's outer corner: the life remaining in %, how many more laps it lasts at its average before it
+    reaches the maximum wear, and that as time at your clean-lap pace, e.g. <em>Remain 62%, 14 laps, 18:30</em>
+    (<em>99+ laps</em> when very low wear; the time shows once a pace is known).</li>
   <li>The box colour goes from green to red during the lap as that tyre uses less or more of the lap's
     allowance than planned.</li>
   <li>Only clean laps count. Changing only the fronts keeps the rears' history. The set clock keeps running while
@@ -1278,13 +1321,18 @@ easing, and how much the track temperature has changed in the last 10 minutes).<
     <em>steady</em>).</li>
   <li><em>Track 28C (+1.2/10m)  Air 20C</em>: track temperature with its change over the last 10 minutes, and air
     temperature.</li>
-  <li>Game forecast lines: <em>+25m  rain 40%  22C  light cloud</em> (<em>now</em>, minutes ahead, or hours as
-    <em>+1.5h</em>). The sky is one of clear, light cloud, part cloudy, mostly cloudy, overcast, drizzle, light rain,
-    rain, heavy rain or storm.</li>
-  <li>Real forecast lines (up to three): <em>+2h  rain 40%  0.3mm  18C</em>. The REAL forecast part only appears when it is switched on.</li>
-  <li>A forecast line is light blue at 20% rain chance or more, and blue at 50% or more.</li>
+  <li><strong>Wetness gauge</strong> (above the Wet line): a bar from dry to soaked. The amber band and tick mark the
+    point where wets become faster (<code>WetsAtWetness</code>), the light band spans the driest to wettest part of the
+    racing line, and the white marker is the average.</li>
+  <li><strong>Forecast tiles</strong>: one tile per forecast point (up to five), each with the time (<em>now</em>,
+    <em>+25m</em>, <em>+1.5h</em>, or <em>+2h</em> for REAL), a sky icon (sun, cloud, rain drops or storm), the rain
+    chance and the temperature. In the REAL forecast the temperature is replaced by the rain amount
+    (<em>0.3mm</em>) when rain is expected; REAL has no sky type, so its icon comes from the rain chance and amount.
+    Tiles are grey when dry and turn bluer the wetter it gets.</li>
+  <li><code>[Conditions] HideDryForecast=1</code> (default): the tiles only appear when some point reaches 20% rain
+    chance, so a dry day stays compact. Set 0 to always show them. In layout mode they are always drawn.</li>
 </ul>
-<p>When a forecast cannot be shown, a grey line says why. Game forecast: <em>waiting</em>, <em>game web API not
+<p>When a forecast cannot be shown, a grey line says why instead of tiles. Game forecast: <em>waiting</em>, <em>game web API not
 reachable</em> (rFactor 2's web interface on port 5397 is off), <em>no forecast from game</em>, <em>session has no
 end time</em>, <em>no points left</em> (the session is past its last forecast point), or <em>not in force (real
 weather?)</em> (the temperatures do not match, for example on a server using real weather). Real forecast:
@@ -1297,19 +1345,45 @@ in the shortcut list turns it off.</p>
     <rect width="400" height="230" fill="#3b4048"/>
     <rect x="60" y="10" width="280" height="210" rx="8" fill="#1e2126"/>
     <g font-family="Segoe UI, sans-serif" text-anchor="middle">
-      <text x="200" y="38" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
-      <text x="200" y="62" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
-      <text x="200" y="79" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
-      <text x="200" y="96" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
-      <text x="200" y="120" fill="#ffd966" font-size="11">GAME forecast</text>
-      <text x="200" y="136" fill="#d9d9d9" font-size="11">now  rain 10%  18C  overcast</text>
-      <text x="200" y="151" fill="#99ccff" font-size="11">+25m  rain 40%  17C  light rain</text>
-      <text x="200" y="166" fill="#5999ff" font-size="11">+50m  rain 70%  16C  rain</text>
-      <text x="200" y="188" fill="#ffd966" font-size="11">REAL forecast</text>
-      <text x="200" y="205" fill="#d9d9d9" font-size="11">+1h  rain 15%  0.0mm  16C</text>
+      <text x="200" y="36" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
+      <rect x="80" y="48" width="240" height="8" rx="4" fill="#3a3f47"/>
+      <rect x="104" y="48" width="64" height="8" fill="#cfd2d6" opacity="0.35"/>
+      <rect x="152" y="46" width="6" height="12" fill="#ffbf26"/>
+      <rect x="132" y="45" width="3" height="14" fill="#ffffff"/>
+      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="93" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
+      <text x="200" y="110" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
+      <text x="200" y="138" fill="#ffd966" font-size="11">GAME forecast</text>
+      <rect x="70" y="150" width="50" height="58" rx="4" fill="#2b3038"/>
+      <text x="95" y="163" fill="#cfd2d6" font-size="10">now</text>
+      <ellipse cx="95" cy="175" rx="9" ry="5" fill="#cfd2d6"/>
+      <text x="95" y="192" fill="#f2f2f2" font-size="10">10%</text>
+      <text x="95" y="204" fill="#cfd2d6" font-size="10">18C</text>
+      <rect x="125" y="150" width="50" height="58" rx="4" fill="#2c3e5c"/>
+      <text x="150" y="163" fill="#cfd2d6" font-size="10">+25m</text>
+      <ellipse cx="150" cy="172" rx="9" ry="5" fill="#9aa0a6"/>
+      <path d="M146 178 l-2 4 M150 178 l-2 4 M154 178 l-2 4" stroke="#73b8ff" stroke-width="1.5"/>
+      <text x="150" y="192" fill="#f2f2f2" font-size="10">40%</text>
+      <text x="150" y="204" fill="#cfd2d6" font-size="10">17C</text>
+      <rect x="180" y="150" width="50" height="58" rx="4" fill="#2f4f86"/>
+      <text x="205" y="163" fill="#cfd2d6" font-size="10">+50m</text>
+      <ellipse cx="205" cy="172" rx="9" ry="5" fill="#9aa0a6"/>
+      <path d="M201 178 l-2 4 M205 178 l-2 4 M209 178 l-2 4" stroke="#73b8ff" stroke-width="1.5"/>
+      <text x="205" y="192" fill="#f2f2f2" font-size="10">70%</text>
+      <text x="205" y="204" fill="#cfd2d6" font-size="10">16C</text>
+      <rect x="235" y="150" width="50" height="58" rx="4" fill="#2c3e5c"/>
+      <text x="260" y="163" fill="#cfd2d6" font-size="10">+75m</text>
+      <ellipse cx="260" cy="175" rx="9" ry="5" fill="#cfd2d6"/>
+      <text x="260" y="192" fill="#f2f2f2" font-size="10">30%</text>
+      <text x="260" y="204" fill="#cfd2d6" font-size="10">16C</text>
+      <rect x="290" y="150" width="50" height="58" rx="4" fill="#2b3038"/>
+      <text x="315" y="163" fill="#cfd2d6" font-size="10">+1.7h</text>
+      <circle cx="315" cy="174" r="5" fill="#ffd24d"/>
+      <text x="315" y="192" fill="#f2f2f2" font-size="10">5%</text>
+      <text x="315" y="204" fill="#cfd2d6" font-size="10">17C</text>
     </g>
   </svg>
-  <figcaption>Track conditions: the call at the top, the live readings, and the game's and the real forecast (the real one shows only when switched on).</figcaption>
+  <figcaption>Track conditions: the tyre call, the wetness gauge (amber = wets crossover, white = average), the live readings and the game forecast as tiles. A REAL forecast row is added the same way when switched on.</figcaption>
 </figure>
 
 <!-- ============================================================ -->
@@ -1762,32 +1836,24 @@ read, try Normal or Bold.</p>
 <h2 id="changes">Changes in this version</h2>
 <h3>New</h3>
 <ul>
-  <li>This guide now explains every panel, row, setting and message the plugin shows.</li>
-  <li><strong>Brake temperatures</strong> box: now, last-lap min and max per wheel, coloured cold to hot. See <a href="#brakes">Brake temperatures</a>.</li>
-  <li><strong>Radar range</strong> on the knob: step the radar's reach ahead and behind through 10, 15, 20 and 25 m.</li>
-  <li><strong>Fuel to target</strong> row in the advanced fuel table: litres needed to reach the end of the stint,
-    and how much spare or short you are. See <a href="#stint">Stint targets</a>.</li>
+  <li><strong>Knob settings use your rFactor 2 key bindings</strong>: TC, TC power cut, TC slip, mixture, ABS, anti-roll
+    bars, brake bias, field of view, seat and headlights now press the keyboard key you bound in rFactor 2, picked up
+    within seconds of a change. An INI key still wins. New messages <em>no key set</em> and <em>wheel only: add key in
+    rF2</em>. See <a href="#knobkeys">Settings that press rFactor 2 keys</a>.</li>
+  <li><strong>Track conditions</strong>: forecasts drawn as tiles (sky icon, rain %, temperature) and a wetness gauge;
+    <code>[Conditions] HideDryForecast=1</code> hides the tiles on a dry day. See <a href="#conditions">Track
+    conditions</a>.</li>
+  <li>The guide explains the rotary menus with a worked wheel example, and notes that the overlay works on Linux
+    (Steam Proton).</li>
 </ul>
 <h3>Changed</h3>
 <ul>
-  <li><strong>Brake bias</strong> box reads <code>BB 55F/45R</code> and shows <strong>Moved fwd</strong> / <strong>Moved back</strong> after each click, then the total change.</li>
-  <li>Relative timing in practice and qualifying: the header always shows the session clock (and laps left with a lap limit); same-lap cars use rFactor 2's timing gap, matching the gap box.</li>
-  <li>Fuel stint length and the tyre-wear target and time are remembered per car.</li>
-  <li>The guide is now available in Portuguese (Portugal and Brazil), Spanish, French, Italian, Chinese, Japanese and Arabic (language bar at the top).</li>
-  <li>Fuel box: new <strong>Fuel start / now</strong> row; going back to the garage starts a new stint.</li>
-  <li>Pedal trace: the force-feedback line is gone; it shows throttle and brake only.</li>
-  <li>Radar: other cars move smoothly (positions interpolated over a longer sample history).</li>
-  <li>Layout mode (Ctrl+Shift+2) only shows the boxes that are turned on; boxes you switched off stay hidden.</li>
-  <li>Relative timing: the leader always stays at the top (and shows again lower down when lapping you), with your
-    gap to him in his row; the stint laps carry the stint time in brackets. See <a href="#relative">Relative timing</a>.</li>
-  <li>The box left of the gear says <strong>PIT LIMITER ON</strong> instead of PIT.</li>
-  <li>The stopped-car warning stays steady instead of flashing.</li>
-  <li>Shortcut list: the cover-box count, shade and opacity sit right under the Cover boxes row.</li>
-</ul>
-<h3>Fixed</h3>
-<ul>
-  <li>Radar and side bars: cars move smoothly instead of jumping between two close positions.</li>
-  <li>Rotary knobs: turning clockwise moves down the lists.</li>
+  <li>Every box takes up its biggest size when placed, so boxes no longer grow and overlap their neighbours.</li>
+  <li>The brake reaction box no longer moves itself below the standings; it stays where you put it.</li>
+  <li>Wording: "remain" instead of "left" (Fuel Remaining, Time Remaining, Laps Remaining, Stint remain, Pit stops
+    remain, <em>12:34 remain</em> in the standings header).</li>
+  <li>Tyre-wear target box: header <em>TYRES  target 70% wear  |  set 10:00 of 30:00</em>; rows <em>Last lap</em>,
+    <em>Average</em>, <em>Max/lap</em>; <em>Over target</em>; corner <em>Remain 78%, 12 laps, 18:30</em>.</li>
 </ul>
 <p>Earlier versions: see CHANGELOG.md in the source folder or on GitHub.</p>
 

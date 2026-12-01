@@ -667,7 +667,8 @@ namespace
 
     void DrawSegmentedStatLine(const FrameLatencyConfig& cfg, const StatSegment* segments, int count,
                                 float boxX, float boxBottomY, float uiScale, bool anchorRight = false, bool alignTop = false,
-                                bool registerForLayout = false)
+                                bool registerForLayout = false,
+                                const char* const* reserveRefs = nullptr, int reserveCount = 0)
     {
         if (count <= 0)
             return;
@@ -704,9 +705,25 @@ namespace
             if (i + 1 < count) totalW += sepW;
         }
 
-        const float halfW = totalW * 0.5f + bgPaddingPx;
+        // Registered at its biggest size (user, 2026-12-01): reserveRefs
+        // lists the widthRef of every segment the INI has switched on, so
+        // the layout box is as wide as the line can ever get, even while
+        // some stats are not available yet. The plate is drawn at the
+        // actual width, anchored to the same right edge / centre.
+        float reserveW = 0.0f;
+        if (reserveCount > kMaxSegs) reserveCount = kMaxSegs;
+        for (int i = 0; i < reserveCount; ++i)
+        {
+            reserveW += g_renderer.MeasureText(reserveRefs[i], textHeightPx);
+            if (i + 1 < reserveCount) reserveW += sepW;
+        }
+        if (reserveW < totalW) reserveW = totalW;
+        const float regHalfW = reserveW * 0.5f + bgPaddingPx;
+
+        const float halfW = (Layout::Active() ? reserveW : totalW) * 0.5f + bgPaddingPx;
         const float halfH = textHeightPx * 0.5f + bgPaddingPx;
         const float boxCenterX = anchorRight ? (boxX - halfW) : boxX;
+        const float regCenterX = anchorRight ? (boxX - regHalfW) : boxX;
         // Top-flush: the box's own TOP edge (centerY - halfH) touches y=0
         // exactly, regardless of boxBottomY -- the fraction-based
         // positioning this overrides only ever anchors the BOTTOM edge, so
@@ -721,11 +738,11 @@ namespace
         // position; grabbing it settles the argument in favour of the drag.
         if (registerForLayout)
         {
-            g_perfDrawnCx = boxCenterX;           // F160
+            g_perfDrawnCx = regCenterX;           // F160
             g_perfDrawnBottom = centerY + halfH;
             Layout::Register("Perf stats", "FrameLatency", "CpuGpuPosXFraction", "CpuGpuPosYFraction",
                              &g_frameLatencyConfig.cpuGpuPosXFraction, &g_frameLatencyConfig.cpuGpuPosYFraction,
-                             boxCenterX, centerY, halfW, halfH,
+                             regCenterX, centerY, regHalfW, halfH,
                              &g_frameLatencyConfig.scale, "Scale",
                              &ReleasePerfStatsAlignment);
         }
@@ -835,7 +852,9 @@ namespace
         {
             // Built upward from posYFraction the same way the text is, since
             // that fraction names the BOTTOM edge rather than a centre.
-            const float clockW = g_renderer.MeasureText(buf, textPx);
+            // Registered at its biggest size (user, 2026-12-01): a fixed
+            // template, not the live time, so the box never changes width.
+            const float clockW = g_renderer.MeasureText(cfg.showSeconds ? "00:00:00" : "00:00", textPx);
             const float leftX = screenWidth * cfg.posXFraction;
             const float bottomY = screenHeight * cfg.posYFraction;
             Layout::Register("Clock", "Clock", "PosXFraction", "PosYFraction",
@@ -1188,6 +1207,28 @@ namespace
         if (s_haveGpuPower) segs[segCount++] = { s_gpuPowerBuf, cfg.colorR, cfg.colorG, cfg.colorB, "GPU 999 W" };
         if (s_haveReplay) segs[segCount++] = { s_replayBuf, s_replayR, s_replayG, s_replayB, "Replay disk 9.99 GB, Medium fidelity" };
 
+        // Registered at its biggest size (user, 2026-12-01): every segment
+        // the INI enables, whether or not it has a value yet, at its widest
+        // text (Display Latency's "(needs fullscreen)" fallback included).
+        const char* reserve[16];
+        int reserveCount = 0;
+        if (cfg.showFps)
+        {
+            reserve[reserveCount++] = "FPS 999";
+            if (cfg.showFrameTime) reserve[reserveCount++] = "Frame 99.9 ms";
+        }
+        if (cfg.showFpsRange) reserve[reserveCount++] = "FPS 999-999 (1%low 999)";
+        if (cfg.showCpuFrameTime) reserve[reserveCount++] = "CPU 99.9 ms";
+        if (cfg.showGpuFrameTime) reserve[reserveCount++] = "GPU 99.9 ms";
+        if (cfg.showDisplayLatency) reserve[reserveCount++] = "Display Latency (needs fullscreen)";
+        if (cfg.showInputLagEstimate && cfg.showDisplayLatency) reserve[reserveCount++] = "Input Lag (est) 99 ms";
+        if (cfg.showPluginRam) reserve[reserveCount++] = "HUD RAM 999.9 MB";
+        if (cfg.showProcessRam) reserve[reserveCount++] = "rF2 RAM 99999 MB";
+        if (cfg.showPcRam) reserve[reserveCount++] = "RAM 99.9 used, rF2 99.9, 99.9 free GB";
+        if (cfg.showVram) reserve[reserveCount++] = "VRAM 99.9 used, rF2 99.9, 99.9 free GB";
+        if (cfg.showGpuPower) reserve[reserveCount++] = "GPU 999 W";
+        if (cfg.showReplay) reserve[reserveCount++] = "Replay disk 9.99 GB, Medium fidelity";
+
         // cfg.scale is the layout-mode corner-handle multiplier. Folded in
         // HERE rather than applied to the drawn box, so every pixel value
         // downstream scales with it in exact proportion.
@@ -1198,12 +1239,12 @@ namespace
         {
             // Flush against the screen's own bottom-right corner, padding
             // included.
-            DrawSegmentedStatLine(cfg, segs, segCount, static_cast<float>(screenWidth), static_cast<float>(screenHeight), uiScale, true, false, true);
+            DrawSegmentedStatLine(cfg, segs, segCount, static_cast<float>(screenWidth), static_cast<float>(screenHeight), uiScale, true, false, true, reserve, reserveCount);
         }
         else if (cfg.alignTop)
         {
             // Flush against the top of the screen, horizontally centred.
-            DrawSegmentedStatLine(cfg, segs, segCount, screenWidth * cfg.cpuGpuPosXFraction, 0.0f, uiScale, false, true, true);
+            DrawSegmentedStatLine(cfg, segs, segCount, screenWidth * cfg.cpuGpuPosXFraction, 0.0f, uiScale, false, true, true, reserve, reserveCount);
         }
         else if (cfg.alignRightToPedalTrace)
         {
@@ -1213,13 +1254,13 @@ namespace
             // config already visible to this file.
             const PedalConfig& pedalCfg = g_pedalConfig;
             const float pedalRightEdgeX = screenWidth * pedalCfg.centerXFraction + screenWidth * pedalCfg.widthFraction * pedalCfg.scale * 0.5f;   // scaled like PedalTrace (F160)
-            DrawSegmentedStatLine(cfg, segs, segCount, pedalRightEdgeX, screenHeight * cfg.cpuGpuPosYFraction, uiScale, true, false, true);
+            DrawSegmentedStatLine(cfg, segs, segCount, pedalRightEdgeX, screenHeight * cfg.cpuGpuPosYFraction, uiScale, true, false, true, reserve, reserveCount);
         }
         else
         {
             DrawSegmentedStatLine(cfg, segs, segCount,
                                  screenWidth * cfg.cpuGpuPosXFraction, screenHeight * cfg.cpuGpuPosYFraction, uiScale,
-                                 false, false, true);
+                                 false, false, true, reserve, reserveCount);
         }
     }
 

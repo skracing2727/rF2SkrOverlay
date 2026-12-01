@@ -95,12 +95,12 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float bigPx = 44.0f * s;
     const float pad = 10.0f * s;
     const float halfW = 210.0f * s;
-    // Forecasts: game (rF2's own) and real (Open-Meteo), up to 3 lines each.
-    Weather::GamePoint gp[3];
-    Weather::RealPoint rp[3];
+    // Forecasts: game (rF2's own) and real (Open-Meteo), up to 5 tiles each.
+    Weather::GamePoint gp[5];
+    Weather::RealPoint rp[5];
     const char* gStatus = "";
     const char* rStatus = "";
-    int ng = Weather::Game(gp, 3, gStatus);
+    int ng = Weather::Game(gp, 5, gStatus);
     // With real-world weather rF2's web API still returns the session's
     // pre-set forecast, which the game is not using (e.g. 22C forecast at an
     // 8C track). A first point far from the live air temperature means that:
@@ -119,13 +119,29 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (s_gameInForce && d > 6.0f) s_gameInForce = false;
         else if (!s_gameInForce && d < 4.0f) s_gameInForce = true;
     }
-    const bool showGame = true;
     if (ng > 0 && !s_gameInForce) { ng = 0; gStatus = "not in force (real weather?)"; }
-    const int nr = Weather::Real(rp, 3, rStatus);
-    const bool showReal = cfg.realWeather;
-    const int fcLines = (showGame ? 1 + (ng ? ng : 1) : 0) + (showReal ? 1 + (nr ? nr : 1) : 0);
+    const int nr = Weather::Real(rp, 5, rStatus);
+    bool showReal = cfg.realWeather;
+    // Dry forecast: hide the tiles unless some point reaches 20% rain
+    // (user, 2026-12-01). Always shown while placing the box.
+    float maxRain = 0.0f;
+    for (int i = 0; i < ng; ++i) maxRain = fmaxf(maxRain, gp[i].rainChance);
+    if (showReal) for (int i = 0; i < nr; ++i) maxRain = fmaxf(maxRain, rp[i].rainChance);
+    const bool showFc = placeholder || !cfg.hideDryForecast || maxRain >= 0.2f;
+    const bool showGame = showFc;
+    const int maxStrips = 1 + (showReal ? 1 : 0);
+    showReal = showReal && showFc;
     const float smallPx = textPx * 0.85f;
-    const float halfH = (bigPx + 3.0f * textPx + 5.0f * pad + fcLines * smallPx + 2.0f * pad) * 0.5f;
+    const float tinyPx = textPx * 0.7f;
+    const float iconH = textPx * 1.2f;
+    const float tileH = tinyPx + iconH + smallPx + tinyPx + pad;
+    const float gaugeH = tinyPx + textPx * 0.45f + pad;
+    const int strips = (showGame ? 1 : 0) + (showReal ? 1 : 0);
+    auto boxH = [&](int n) { return bigPx + gaugeH + 3.0f * textPx + 5.0f * pad + n * (smallPx + tileH + pad) + (n ? pad : 0.0f) + pad; };
+    // The layout box is always the biggest the box can get (user, 2026-12-01):
+    // it never grows past what was placed; when dry it only shrinks upwards.
+    const float halfH = boxH(maxStrips) * 0.5f;
+    const float drawHalfH = boxH(strips) * 0.5f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
     Layout::Register("Track conditions", "Conditions", "CenterXFraction", "CenterYFraction",
@@ -133,7 +149,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy - halfH + drawHalfH, halfW, drawHalfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
 
     // Tyre call from average racing-line wetness against the crossover.
     const float cross = cfg.wetsAtWetness;
@@ -156,6 +172,26 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     auto trend = [](float d, float eps, const char* up, const char* down) { return d > eps ? up : (d < -eps ? down : "steady"); };
 
     char line[96];
+    // Wetness gauge (2026-12-01): bar from dry to soaked, a band for the
+    // driest-to-wettest part of the racing line, a white marker for the
+    // average and an amber tick at the wets crossover.
+    {
+        const float x0 = cx - halfW + 2.0f * pad, x1 = cx + halfW - 2.0f * pad, bw = x1 - x0;
+        const float c0 = fminf(fmaxf(cross - cfg.nearMargin, 0.0f), 1.0f), c1 = fminf(fmaxf(cross, 0.0f), 1.0f);
+        renderer.AddText(x0, y, "dry", tinyPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Left);
+        renderer.AddText(x0 + bw * c1, y, "wets", tinyPx, 1.0f, 0.75f, 0.15f, 1.0f, Renderer::HAlign::Center);
+        renderer.AddText(x1, y, "soaked", tinyPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Right);
+        y += tinyPx;
+        const float bh = textPx * 0.45f, by = y + bh * 0.5f;
+        renderer.AddFilledRect(x0 + bw * c0 * 0.5f, by, bw * c0 * 0.5f, bh * 0.5f, 0.0f, 0.25f, 0.26f, 0.28f, 0.9f);
+        renderer.AddFilledRect(x0 + bw * (c0 + c1) * 0.5f, by, bw * (c1 - c0) * 0.5f, bh * 0.5f, 0.0f, 0.45f, 0.36f, 0.15f, 0.9f);
+        renderer.AddFilledRect(x0 + bw * (c1 + 1.0f) * 0.5f, by, bw * (1.0f - c1) * 0.5f, bh * 0.5f, 0.0f, 0.12f, 0.29f, 0.5f, 0.9f);
+        const float lo = fminf(fmaxf(now.wetMin, 0.0f), 1.0f), hi = fminf(fmaxf(now.wetMax, 0.0f), 1.0f);
+        if (hi > lo) renderer.AddFilledRect(x0 + bw * (lo + hi) * 0.5f, by, bw * (hi - lo) * 0.5f, bh * 0.25f, 0.0f, 0.6f, 0.8f, 1.0f, 0.6f);
+        renderer.AddFilledRect(x0 + bw * c1, by, 1.5f * s, bh * 0.7f, 0.0f, 1.0f, 0.75f, 0.15f, 1.0f);
+        renderer.AddFilledRect(x0 + bw * fminf(fmaxf(wet, 0.0f), 1.0f), by, 3.0f * s, bh * 0.8f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+        y += bh + pad;
+    }
     sprintf_s(line, "Wet %.0f%%  (%.0f-%.0f)  %s", wet * 100.0f, now.wetMin * 100.0f, now.wetMax * 100.0f,
               haveW ? trend(dWet, 0.002f, "wetter", "drying") : "");
     renderer.AddText(cx, y, line, textPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
@@ -173,41 +209,97 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.AddText(cx, y, line, textPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
     y += textPx + 2.0f * pad;
 
-    auto rainCol = [](float chance, float& r, float& g, float& b)
+    // Forecast tiles (2026-12-01): one per point -- time, sky icon, rain
+    // chance and temperature (rain mm for REAL when it rains), the tile
+    // tinted from grey (dry) to blue (wet).
+    auto cloud = [&](float x, float yc, float u, float k)
     {
-        if (chance >= 0.5f) { r = 0.35f; g = 0.6f; b = 1.0f; }
-        else if (chance >= 0.2f) { r = 0.6f; g = 0.8f; b = 1.0f; }
-        else { r = g = b = 0.85f; }
+        renderer.AddFilledCircle(x - 0.32f * u, yc + 0.05f * u, 0.22f * u, k, k, k, 1.0f, 16);
+        renderer.AddFilledCircle(x + 0.02f * u, yc - 0.1f * u, 0.3f * u, k, k, k, 1.0f, 16);
+        renderer.AddFilledCircle(x + 0.32f * u, yc + 0.06f * u, 0.2f * u, k, k, k, 1.0f, 16);
+        renderer.AddFilledRect(x, yc + 0.16f * u, 0.32f * u, 0.1f * u, 0.0f, k, k, k, 1.0f);
     };
-    if (showGame) renderer.AddText(cx, y, "GAME forecast", smallPx, 1.0f, 0.85f, 0.4f, 1.0f, Renderer::HAlign::Center);
-    if (showGame) y += smallPx;
-    if (showGame && !ng) { renderer.AddText(cx, y, gStatus, smallPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Center); y += smallPx; }
-    for (int i = 0; i < ng; ++i)
+    auto icon = [&](float x, float yc, float u, int sky)
     {
-        char when[16];
-        if (gp[i].minutesAhead <= 0.0f) strcpy_s(when, "now");
-        else if (gp[i].minutesAhead < 90.0f) sprintf_s(when, "+%.0fm", gp[i].minutesAhead);
-        else sprintf_s(when, "+%.1fh", gp[i].minutesAhead / 60.0f);
-        sprintf_s(line, "%s  rain %.0f%%  %.0fC  %s", when, gp[i].rainChance * 100.0f, gp[i].tempC, Weather::SkyName(gp[i].sky));
-        rainCol(gp[i].rainChance, r, g, b);
-        renderer.AddText(cx, y, line, smallPx, r, g, b, 1.0f, Renderer::HAlign::Center);
+        if (sky <= 0) { renderer.AddFilledCircle(x, yc, 0.32f * u, 0.95f, 0.79f, 0.3f, 1.0f, 24); return; }
+        if (sky <= 2) renderer.AddFilledCircle(x - 0.2f * u, yc - 0.18f * u, 0.24f * u, 0.95f, 0.79f, 0.3f, 1.0f, 20);
+        const float k = sky >= 10 ? 0.5f : (sky >= 4 ? 0.65f : 0.85f);
+        cloud(x, sky >= 5 ? yc - 0.12f * u : yc, u, k);
+        if (sky >= 10)
+        {
+            renderer.AddLine(x + 0.05f * u, yc + 0.15f * u, x - 0.1f * u, yc + 0.35f * u, 2.5f * s, 1.0f, 0.85f, 0.2f, 1.0f);
+            renderer.AddLine(x - 0.1f * u, yc + 0.35f * u, x + 0.08f * u, yc + 0.35f * u, 2.5f * s, 1.0f, 0.85f, 0.2f, 1.0f);
+            renderer.AddLine(x + 0.08f * u, yc + 0.35f * u, x - 0.06f * u, yc + 0.55f * u, 2.5f * s, 1.0f, 0.85f, 0.2f, 1.0f);
+        }
+        else if (sky >= 5)
+        {
+            const int drops = sky == 5 ? 1 : (sky <= 7 ? 2 : (sky == 8 ? 3 : 4));
+            for (int d = 0; d < drops; ++d)
+            {
+                const float dx = (d - (drops - 1) * 0.5f) * 0.18f * u;
+                renderer.AddLine(x + dx, yc + 0.22f * u, x + dx - 0.06f * u, yc + 0.45f * u, 2.0f * s, 0.55f, 0.75f, 1.0f, 1.0f);
+            }
+        }
+    };
+    struct Tile { char when[12]; int sky; float rain; char sub[16]; };
+    auto strip = [&](const char* title, const Tile* t, int n, const char* status)
+    {
+        renderer.AddText(cx, y, title, smallPx, 1.0f, 0.85f, 0.4f, 1.0f, Renderer::HAlign::Center);
         y += smallPx;
+        if (n <= 0)
+        {
+            renderer.AddText(cx, y + (tileH - smallPx) * 0.5f, status, smallPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Center);
+            y += tileH + pad;
+            return;
+        }
+        const float gap = 4.0f * s;
+        const float w = (2.0f * halfW - 2.0f * pad - gap * (n - 1)) / n;
+        for (int i = 0; i < n; ++i)
+        {
+            const float tx = cx - halfW + pad + w * 0.5f + i * (w + gap);
+            const float c = fminf(fmaxf(t[i].rain, 0.0f), 1.0f);
+            renderer.AddFilledRoundedRect(tx, y + tileH * 0.5f, w * 0.5f, tileH * 0.5f, 4.0f * s, 0.0f,
+                                          0.17f - 0.05f * c, 0.18f + 0.11f * c, 0.19f + 0.33f * c, 0.9f);
+            float ty = y + pad * 0.5f;
+            renderer.AddText(tx, ty, t[i].when, tinyPx, 0.75f, 0.75f, 0.75f, 1.0f, Renderer::HAlign::Center);
+            ty += tinyPx;
+            icon(tx, ty + iconH * 0.5f, iconH, t[i].sky);
+            ty += iconH;
+            sprintf_s(line, "%.0f%%", c * 100.0f);
+            if (c >= 0.2f) renderer.AddText(tx, ty, line, smallPx, 0.7f, 0.85f, 1.0f, 1.0f, Renderer::HAlign::Center);
+            else renderer.AddText(tx, ty, line, smallPx, 0.95f, 0.95f, 0.95f, 1.0f, Renderer::HAlign::Center);
+            ty += smallPx;
+            renderer.AddText(tx, ty, t[i].sub, tinyPx, 0.75f, 0.75f, 0.75f, 1.0f, Renderer::HAlign::Center);
+        }
+        y += tileH + pad;
+    };
+    if (showGame)
+    {
+        Tile t[5];
+        for (int i = 0; i < ng; ++i)
+        {
+            if (gp[i].minutesAhead <= 0.0f) strcpy_s(t[i].when, "now");
+            else if (gp[i].minutesAhead < 90.0f) sprintf_s(t[i].when, "+%.0fm", gp[i].minutesAhead);
+            else sprintf_s(t[i].when, "+%.1fh", gp[i].minutesAhead / 60.0f);
+            t[i].sky = gp[i].sky; t[i].rain = gp[i].rainChance;
+            sprintf_s(t[i].sub, "%.0fC", gp[i].tempC);
+        }
+        strip("GAME forecast", t, ng, gStatus);
     }
     if (showReal)
     {
-        renderer.AddText(cx, y, "REAL forecast", smallPx, 1.0f, 0.85f, 0.4f, 1.0f, Renderer::HAlign::Center);
-        y += smallPx;
-        if (!nr) { renderer.AddText(cx, y, rStatus, smallPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Center); y += smallPx; }
+        // Open-Meteo has no sky type: pick an icon from rain chance and amount.
+        Tile t[5];
         for (int i = 0; i < nr; ++i)
         {
-            char when[16];
-            if (rp[i].hoursAhead <= 0) strcpy_s(when, "now");
-            else sprintf_s(when, "+%dh", rp[i].hoursAhead);
-            sprintf_s(line, "%s  rain %.0f%%  %.1fmm  %.0fC", when, rp[i].rainChance * 100.0f, rp[i].rainMm, rp[i].tempC);
-            rainCol(rp[i].rainChance, r, g, b);
-            renderer.AddText(cx, y, line, smallPx, r, g, b, 1.0f, Renderer::HAlign::Center);
-            y += smallPx;
+            if (rp[i].hoursAhead <= 0) strcpy_s(t[i].when, "now");
+            else sprintf_s(t[i].when, "+%dh", rp[i].hoursAhead);
+            const float c = rp[i].rainChance, mm = rp[i].rainMm;
+            t[i].sky = c < 0.1f ? 1 : (c < 0.3f ? 3 : (mm < 0.3f ? 6 : (mm < 1.5f ? 8 : 9)));
+            t[i].rain = c;
+            if (mm >= 0.05f) sprintf_s(t[i].sub, "%.1fmm", mm); else sprintf_s(t[i].sub, "%.0fC", rp[i].tempC);
         }
+        strip("REAL forecast", t, nr, rStatus);
     }
 
     renderer.SetTextBackground(prevBg);

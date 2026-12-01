@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">rFactor 2 用の車載ドライビング HUD &middot; バージョン 26.11.30.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">rFactor 2 用の車載ドライビング HUD &middot; バージョン 26.12.01.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -234,7 +234,7 @@ resize. Ctrl+Shift+2 to exit.</em>（レイアウトモード — パネルを�
 <em>Toggle Cursor</em> がどのキーか、車外では <em>Not in the car -- these are remembered positions. Layout mode works best
 while driving.</em>（車外です — 記憶された位置です。レイアウトモードは走行中が最適です）。バナー自体もドラッグしてどかせます。パネルの背後にはグリッドが描かれ
 （<code>[Layout] GridEnabled</code>）、画面の中心線が最も明るく表示されます。サイズ変更中のパネルには <em>1.25x</em> のように
-倍率が表示されます。パネルサイズは 0.5x から 2.5x までです。</p>
+倍率が表示されます。パネルサイズは 0.5x から 2.5x までです。各ボックスは配置した時点で取りうる最大サイズ（最多の行数、最長のテキスト）を占めるため、後で大きくなって隣のボックスにはみ出すことはありません。レイアウトモードではその最大サイズが描かれます。</p>
 
 <h3>ショートカット一覧</h3>
 <table>
@@ -265,7 +265,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
   <tr><td>SCREEN（画面）</td><td><em>Clock</em>、<em>Cover boxes</em>（カバーボックス）（その下に <em>Cover boxes: 2 (click for one more)</em>（クリックで 1 つ追加）、<em>Cover box shade (0% white)</em>（色合い、白 0%）、<em>Cover box opacity (100%)</em>（不透明度））、<em>Frametime stats</em>、<em>Benchmark (FPS per lap)</em>（ベンチマーク、周回ごとの FPS）、<em>DLL cost (by module)</em>（DLL コスト、モジュール別）、<em>Update check (GitHub, at game start)</em>（アップデート確認、ゲーム起動時に GitHub）。</td></tr>
   <tr><td>ロータリーのヘルプ</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>（ロータリー: Home/End でオン／オフ一覧、Insert/Delete で左の設定、PgUp/PgDn で右の設定）、続いて割り当て済みのホイールボタン（または "Bind keys in the INI"（INI でキーを割り当てて）の案内）。</td></tr>
   <tr><td>オプション</td><td><em>[x] ABS indicator (gear box)</em>（ABS インジケーター、ギアボックス）、<em>[x] TC indicator (gear box)</em>（TC インジケーター）、<em>Track map colour: &lt;mode&gt; (click to change)</em>（トラックマップの配色、クリックで変更）、スライダー <em>Track map mini-sectors (80 per lap)</em>（ミニセクター、1 周 80）、現在のサーキット用の <em>Track map rotation (0 deg, this circuit)</em>（回転、このサーキット）、<em>[ ] Track map mirrored</em>（反転）、<em>&gt;&gt; Re-record this track map</em>（このマップを再記録）（クリック後は <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em>（次のクリーンラップで再記録、クリックで取消）と表示）、スライダー <em>Brake beep: only stops losing 50+ km/h</em>（ブレーキビープ: 50 km/h 以上減速する所のみ）（または <em>every braking point</em>（全ブレーキングポイント））、<em>Text font: Auto (Consolas) (click to change)</em>（文字フォント）、<em>Text weight: Light (click to change)</em>（文字の太さ）、<em>[ ] Box rate + cost labels (Hz, ms per frame)</em>（ボックスの更新頻度 + コスト表示）。</td></tr>
-  <tr><td>下部</td><td>バージョン（<em>ver. 26.11.30.2</em>）、作者と謝辞の行。</td></tr>
+  <tr><td>下部</td><td>バージョン（<em>ver. 26.12.01.2</em>）、作者と謝辞の行。</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> は順位表のギャップと履歴を消去します（たとえばリスタートで狂った後など）。
 ギャップは 1 周後に戻ります。オン／オフのロータリー一覧では、この項目はオン／オフの代わりに <em>press to reset</em>（押してリセット）
@@ -293,7 +293,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.11.30.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.01.2</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">ホバー: パネルの位置</text>
@@ -365,7 +365,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
 <p>各設定の表示内容と 1 クリックでの変化:</p>
 <table>
   <tr><th style="width:30%">設定</th><th>表示値とステップ</th></tr>
-  <tr><td>ABS、フロントアンチロールバー、リアアンチロールバー、トラクションコントロール、TC パワーカット、TC スリップ、エンジンミクスチャー</td><td>1 クリックごとに rFactor 2 自身の上／下キーを 1 回押します。このセッションで送ったステップ数を <em>+2 steps</em>（+2 ステップ）のように表示し、INI にキーが割り当てられていなければ <em>no key set</em>（キー未設定）と表示します。</td></tr>
+  <tr><td>ABS、フロントアンチロールバー、リアアンチロールバー、トラクションコントロール、TC パワーカット、TC スリップ、エンジンミクスチャー</td><td>1 クリックごとに rFactor 2 自身の上／下キーを 1 回押します。このセッションで送ったステップ数を <em>+2 steps</em>（+2 ステップ）のように表示します。<em>no key set</em>（キー未設定）または <em>wheel only: add key in rF2</em>（ホイールのみ: rF2 でキーを追加）は、押すキーボードのキーがないことを意味します（<a href="#knobkeys">rFactor 2 のキーを押す設定</a>を参照）。</td></tr>
   <tr><td>ブレーキバイアス</td><td>バイアスキーを押します。車の実際のフロント配分を <em>56.4% front</em>（フロント 56.4%）のように表示します（データがないときは <em>in the car only</em>（車内のみ））。</td></tr>
   <tr><td>シフトポイント</td><td>1 クリックで最大回転数の 1%。例: <em>96% of max RPM</em>（最大回転数の 96%）。車ごとに保存。</td></tr>
   <tr><td>燃料スティント長</td><td>1 クリックで 1 分、0 〜 240。0 で <em>off</em>（オフ）。</td></tr>
@@ -378,7 +378,7 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
   <tr><td>レーダー範囲</td><td>10、15、20、25 m を順に切り替えます（<em>25 m ahead/behind</em>（前後 25 m））。前方と後方の範囲を両方設定します。横方向の範囲は変わりません。</td></tr>
   <tr><td>カバーボックスの不透明度／色合い</td><td>1 クリックで 5%、0% 〜 100%（色合いは <em>40% white</em>（白 40%）のように表示）。</td></tr>
   <tr><td>視野角、シート前後、シート高さ</td><td>rFactor 2 のキーを押します。シャシー設定と同様にステップ数で表示。</td></tr>
-  <tr><td>ヘッドライト</td><td>どちらに回しても、1 回の回転ごとにヘッドライトキーを 1 回押します（ノブが 0.5 秒止まると 1 回の回転が終わります）。<em>on</em>（オン）、<em>off</em>、<em>turn to switch</em>（回して切替）、<em>no key set</em> を表示します。</td></tr>
+  <tr><td>ヘッドライト</td><td>どちらに回しても、1 回の回転ごとにヘッドライトキーを 1 回押します（ノブが 0.5 秒止まると 1 回の回転が終わります）。<em>on</em>（オン）、<em>off</em>、<em>turn to switch</em>（回して切替）、<em>no key set</em>、<em>wheel only: add key in rF2</em>（ホイールのみ: rF2 でキーを追加）を表示します。</td></tr>
 </table>
 <p>キー入力は車内にいて、rFactor 2 が最前面のウィンドウであるときだけ送信されるため、他のプログラムに
 文字が入力されることはありません。</p>
@@ -395,14 +395,55 @@ while driving.</em>（車外です — 記憶された位置です。レイア�
   <tr><td><code>RightKnobPrevButton</code> / <code>RightKnobNextButton</code></td><td>右の設定一覧で上／下</td></tr>
   <tr><td><code>RightSettingUpButton</code> / <code>RightSettingDownButton</code></td><td>右の設定の値を変更</td></tr>
 </table>
+<p><strong>ノブボックスの表示タイミング</strong>（下部の <em>L</em> と <em>R</em> の帯）：ノブ用のホイールボタンを設定している場合（<code>[Shortcuts]</code> の左・右・中央ノブの Prev/Next ボタンのいずれかが 0 より大きい）、走行中ずっと表示され、2つのノブの現在の設定をいつでも確認できます。設定していない場合は、ノブのキーを使ってから 5 秒間（オン/オフ一覧を使った後は 10.5 秒間）表示されて消えます。レイアウトモードでは常に表示されます。<code>[Shortcuts] ShowKnobBox=0</code> で完全に非表示にできます。</p>
+<p><strong>例: エンコーダーが 3 つある Moza ホイール。</strong>このホイールでは左エンコーダーがボタン 26 と 27、右エンコーダーが 30 と 31、中央エンコーダーが 28 と 29 を送ります（番号は環境によって異なる場合があります。<code>joy.cpl</code> で確認してください）。左エンコーダーで左ノブが変更する設定を選び、その横の 2 つのボタン（20 と 21）で値を変えます。右エンコーダーとボタン 33、34 は右ノブで同じことをします。中央エンコーダーで HUD ボックスのオン／オフ一覧をスクロールし、ボタン 23（または <kbd>Enter</kbd>）で選択中のボックスをオン／オフします:</p>
+<pre>[Shortcuts]
+LeftKnobPrevButton=26
+LeftKnobNextButton=27
+LeftSettingUpButton=20
+LeftSettingDownButton=21
+RightKnobPrevButton=30
+RightKnobNextButton=31
+RightSettingUpButton=33
+RightSettingDownButton=34
+CentreKnobPrevButton=28
+CentreKnobNextButton=29
+ElementToggleButton=23</pre>
+<p>コース上では: 左エンコーダーを <em>TC power cut</em> に合わせ、20 か 21 を押して 1 段ずつ上げ下げします。中央エンコーダーを <em>Track map</em> に合わせ、23 を押すと非表示になります。</p>
 <p><strong>Pit lane limit</strong>（ピットレーン速度制限）設定は、現在のコースのピットレーン速度制限を 1 クリック 1 km/h で
 設定します（<a href="#warnings">ダッシュボード上部の警告</a>を参照）。</p>
 <p><strong>Fuel box</strong>（燃料ボックス）設定は、燃料ボックスを <strong>Simple</strong> と
 <strong>Advanced</strong> で切り替えます（<a href="#stint">スティント目標</a>を参照）。</p>
-<p>一部の設定（エンジンミクスチャー、トラクションコントロール、ABS、アンチロールバー、視野角、シート、ヘッドライト）は、
-rFactor 2 自身の操作を代わりに押すことで動作します。これらを使うには、rFactor 2 でその操作にキーボードのキーを割り当て（例:
-<em>Increment Mixture</em>）、同じキーを INI でプラグインに DirectInput スキャンコードとして指定します
-（<code>MixtureUpKey</code>、<code>MixtureDownKey</code>、<code>TcUpKey</code> など。0 = 未使用）。</p>
+<h3 id="knobkeys">rFactor 2 のキーを押す設定</h3>
+<figure>
+  <svg viewBox="0 0 640 170" role="img" aria-label="ノブの設定が rFactor 2 に届く仕組み">
+    <rect width="640" height="170" fill="#3b4048"/>
+    <rect x="16" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="106" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">rFactor 2 の操作設定</text>
+    <text x="106" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Traction Control 2 Up</text>
+    <text x="106" y="94" fill="#73f280" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">= キーボードのキー</text>
+    <rect x="230" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="320" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">オーバーレイのノブ</text>
+    <text x="320" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">TC power cut  +1 step</text>
+    <text x="320" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">rF2 からキーを読む</text>
+    <rect x="444" y="30" width="180" height="80" rx="6" fill="#1e2126" stroke="#5a606a"/>
+    <text x="534" y="54" fill="#ffd966" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">キー入力</text>
+    <text x="534" y="76" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">オーバーレイがそのキーを押す</text>
+    <text x="534" y="94" fill="#cfd2d6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">車: TC cut +1</text>
+    <path d="M196 70 H226 M222 65 L228 70 L222 75 M410 70 H440 M436 65 L442 70 L436 75" stroke="#cfd2d6" stroke-width="2" fill="none"/>
+    <text x="320" y="136" fill="#ffbf26" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">ホイールボタンのみに割り当て: "wheel only: add key in rF2"</text>
+    <text x="320" y="154" fill="#ff7373" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">割り当てなし・INI キーなし: "no key set"</text>
+  </svg>
+  <figcaption>オーバーレイは rFactor 2 の割り当てを読み取り、そのキーボードのキーを代わりに押します。</figcaption>
+</figure>
+<p>視野角、エンジンミクスチャー、トラクションコントロール、TC パワーカット、TC スリップ、ヘッドライト、フロント／リアのアンチロールバー、ABS、ブレーキバランス、シート前後、シート高さは rFactor 2 自身が変更します。オーバーレイは、その機能の rFactor 2 の<strong>キーボードのキー</strong>をあなたが押したかのように押して変更します。キーはあなた自身の rFactor 2 の割り当て（<code>UserData\player\Controller.JSON</code>）から読み取るので、すでにキーボードに割り当ててある機能はそのまま使えます。例: TC パワーカットには <em>Traction Control 2 Up/Down</em>、ほかに <em>Inc/Dec Front ARB</em>、<em>Antilock Brake System Up/Down</em>、<em>Bias Forward/Rearward</em>、<em>Adjust Seat Fore/Aft/Up/Down</em>、<em>Increase/Decrease Vertical FOV</em>、<em>Increment/Decrement Mixture</em>、<em>Traction Control Slip Angle Up/Down</em>、<em>Headlights</em>。ファイルは 2 秒ごとに確認されるので、rFactor 2 で割り当てを変えると数秒以内にオーバーレイが新しいキーを使います。</p>
+<p>つまり、<strong>ノブで操作したい機能にはそれぞれ rFactor 2（または INI）でキーボードのキーが必要です</strong>。ない場合、ノブボックスには値の代わりに理由が表示されます:</p>
+<table>
+  <tr><th style="width:34%">メッセージ</th><th>意味と対処</th></tr>
+  <tr><td><em>no key set</em>（キー未設定）</td><td>rFactor 2 でこの機能に何も割り当てられておらず、INI にもキーがありません。rFactor 2 の操作設定でキーボードのキーを割り当ててください。</td></tr>
+  <tr><td><em>wheel only: add key in rF2</em>（ホイールのみ: rF2 でキーを追加）</td><td>この機能はホイールボタン（または別のデバイス）にのみ割り当てられています。オーバーレイが押せるのはキーボードのキーだけで、ホイールボタンは押せません。rFactor 2 の操作設定で、その機能に代わりにキーボードのキーを割り当ててください。そのホイールボタンで操作したい場合は、そのボタンをオーバーレイのノブ（<code>LeftSettingUpButton</code> など）に使えば、ノブがキーボードのキーを代わりに押します。</td></tr>
+</table>
+<p><strong>INI による上書き:</strong> INI の <code>[Shortcuts]</code> セクションのキーは rFactor 2 の割り当てより優先されます: <code>MixtureUpKey</code>/<code>MixtureDownKey</code>、<code>TcUpKey</code>/<code>TcDownKey</code>、<code>TcCutUpKey</code>/<code>TcCutDownKey</code> など、DirectInput スキャンコードで指定します。0 または未指定なら rFactor 2 の割り当てを使います。</p>
 <p>レイアウトモードでは両方のロータリー一覧が表示されるので、好きな位置にドラッグしてサイズを変更できます（サイズは両方共通）。</p>
 <p>ホイールボタンを割り当てるまで、ノブボックスとロータリー一覧には案内が表示されます: <em>Bind keys in the INI
 [Shortcuts] -- rotary encoders on your rig work best</em>（INI の [Shortcuts] でキーを割り当ててください — リグのロータリーエンコーダーが最適です）。</p>
@@ -790,7 +831,7 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
     <em>自分から</em>リーダーまでのギャップです。リーダーがすぐ後ろにいて周回遅れにしようとしているときは、コース上の位置にも
     もう一度表示されます。</p>
     <p>ヘッダーには <strong>Stint</strong>（スティント）周回数と括弧内のスティント時間が表示されます。例: <code>Stint 5.3 (12:34)</code>
-    （どちらもピットアウトごとにリセット）。続いて周回数とレースの残りが表示されます。練習走行と予選では常にセッション時計を表示し、セッションに周回制限もあれば残り周回も表示します（例: <code>12:34 left, 1 lap</code>）。自分と同一周回の車のギャップは rFactor 2 自身のライブタイミングのギャップなので、ギャップボックスと一致します。</p>
+    （どちらもピットアウトごとにリセット）。続いて周回数とレースの残りが表示されます。練習走行と予選では常にセッション時計を表示し、セッションに周回制限もあれば残り周回も表示します（例: <code>12:34 remain, 1 lap</code>）。自分と同一周回の車のギャップは rFactor 2 自身のライブタイミングのギャップなので、ギャップボックスと一致します。</p>
     <table>
       <tr><th>列</th><th>意味</th></tr>
       <tr><td>順位</td><td>レースでの順位。</td></tr>
@@ -805,8 +846,8 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
     </table>
     <p>車の順位が変わると、その行全体が薄い緑（上昇）または薄い赤（後退）に光ってからフェードアウトします。
     ヘッダーの周回表示は、周回数レースでは <em>Lap 12.3 / 30</em>（周回 12.3 / 30）（総周回数が推定値なら <em>~30</em>）、
-    それ以外では <em>Total 12.3</em>（合計 12.3）となり、続いて残りが表示されます: <em>8 laps left</em>（残り 8 周）、<em>23:10 left</em>（残り 23:10）、
-    または <em>23:10 left, 1 lap</em>。表は既定で 6 台を表示し、スライダーで 3 〜 12 台にできます
+    それ以外では <em>Total 12.3</em>（合計 12.3）となり、続いて残りが表示されます: <em>8 laps remain</em>（残り 8 周）、<em>23:10 remain</em>（残り 23:10）、
+    または <em>23:10 remain, 1 lap</em>。表は既定で 6 台を表示し、スライダーで 3 〜 12 台にできます
     （<code>VisibleCars</code>）。</p>
     <p><strong>ギャップボックス:</strong> 2 つ目の小さな表で、レース順位で自分のすぐ前の 2 台、
     自分、後ろの 2 台だけを、全参加車から選んで表示します（リタイア車は除外）。練習走行と予選ではギャップ
@@ -852,21 +893,21 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
       <tr><th style="width:34%">行</th><th>意味</th></tr>
       <tr><td colspan="2"><strong>練習走行と予選</strong></td></tr>
       <tr><td>Fuel Stint（燃料スティント）</td><td>このスティント開始時にタンクに入っていた量を分と周回数で（<em>45 min / 20.1 laps</em>）。</td></tr>
-      <tr><td>Fuel Left（残り燃料）</td><td>現在タンク内の燃料が持つ時間と周回数。</td></tr>
+      <tr><td>Fuel Remaining（残り燃料）</td><td>現在タンク内の燃料が持つ時間と周回数。</td></tr>
       <tr><td>Stint Time（スティント時間）</td><td>現在のスティントの経過時間。</td></tr>
       <tr><td colspan="2"><strong>レース</strong></td></tr>
       <tr><td>Fuel Load（燃料搭載量）</td><td>タンク内のリットル数。</td></tr>
-      <tr><td>Fuel Time Left（燃料残り時間）</td><td>その燃料が持つ時間。時間制レースでは、レース残り時間に対して色分けされます。</td></tr>
-      <tr><td>Fuel Laps Left（燃料残り周回）</td><td>その燃料で走れる周回数。残り周回数に対して色分けされます。</td></tr>
+      <tr><td>Time Remaining（燃料残り時間）</td><td>その燃料が持つ時間。時間制レースでは、レース残り時間に対して色分けされます。</td></tr>
+      <tr><td>Laps Remaining（燃料残り周回）</td><td>その燃料で走れる周回数。残り周回数に対して色分けされます。</td></tr>
       <tr><td>Fuel To Finish（完走必要燃料）</td><td>ゴールまでに必要なリットル数。手持ちより多いと赤。</td></tr>
       <tr><td>Fuel Delta（燃料差）</td><td>Fuel Load から Fuel To Finish を引いた値: プラスは余裕、マイナス（赤）は不足。</td></tr>
       <tr><td>Full Race Fuel（レース全体燃料）</td><td>スタートからレース全体に必要なリットル数。</td></tr>
     </table>
-    <p>Fuel Time Left と Fuel Laps Left は、燃料に余裕があれば<span class="swatch" style="background:#3ccf4e"></span>緑、
+    <p>Time Remaining と Laps Remaining は、燃料に余裕があれば<span class="swatch" style="background:#3ccf4e"></span>緑、
     余裕が 2 分または 1 周未満なら値の後に <em>marginal</em>（ぎりぎり）が付いて<span class="swatch" style="background:#ff9919"></span>オレンジ
     （<code>[FuelTyrePanel] FuelMarginMinutes</code>、
     <code>FuelMarginLaps</code>）、ゴール前に燃料が尽きるなら<span class="swatch" style="background:#e53935"></span>赤です。
-    状況が悪化すると 3 秒間メッセージが表示されます: <em>FUEL MARGINAL -- 12 min / 5.2 laps left</em>
+    状況が悪化すると 3 秒間メッセージが表示されます: <em>FUEL MARGINAL -- 12 min / 5.2 laps remain</em>
     または <em>FUEL SHORT -- ...</em>。</p>
     <h3>タイヤ</h3>
     <p>見出し <em>Wear %/lap</em>（摩耗 %/周）の下に、車と同じ配置（FL、FR、RL、RR）の 2&times;2 グリッドで各
@@ -890,7 +931,7 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
       <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
         <rect x="15" y="15" width="175" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
         <text x="26" y="38" font-size="12" fill="#cfd2d6">Fuel Load</text><text x="180" y="38" font-size="12" text-anchor="end">42.1 L</text>
-        <text x="26" y="58" font-size="12" fill="#cfd2d6">Fuel Laps Left</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
+        <text x="26" y="58" font-size="12" fill="#cfd2d6">Laps Remaining</text><text x="180" y="58" font-size="12" text-anchor="end" fill="#3fd14a">13.2 laps</text>
         <text x="26" y="78" font-size="12" fill="#cfd2d6">Fuel To Finish</text><text x="180" y="78" font-size="12" text-anchor="end">39.7 L</text>
         <text x="26" y="98" font-size="12" fill="#cfd2d6">Fuel Delta</text><text x="180" y="98" font-size="12" text-anchor="end">+2.4 L</text>
         <rect x="205" y="15" width="180" height="95" rx="8" fill="#1c1d20" opacity="0.9"/>
@@ -951,15 +992,15 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
     例: <em>2.71/lap, last -0.04</em>。目標がない場合は、バーに理由が表示されます: <em>FUEL: target after first
     lap</em>（目標は最初の周の後）、<em>FUEL: target set after pit exit</em>（目標はピットアウト後に設定）（ピット内）、<em>FUEL: stint time up</em>（スティント時間終了）（スティントの残りが半周
     以下）。</li>
-  <li>その下の表は上から順に: <strong>Stint left</strong>（スティント残り: その
+  <li>その下の表は上から順に: <strong>Stint remain</strong>（スティント残り: その
     スティントでまだ走る時間と周回数）、<strong>Fuel lasts</strong>（燃料持続: 前周の消費でタンク内の燃料が持つ時間。スティント残りを
     カバーできれば緑、できなければ赤）、<strong>Fuel to target</strong>（目標までの燃料: 前周の消費でスティント終了まで走るのに
     必要なリットル数に <code>ReserveLitres</code> を加えた量と、余裕または不足量。例: <em>34.1 L, 1.4
-    spare</em>（1.4 余裕）。タンクで足りれば緑、足りなければ赤）、<strong>Pit stops left</strong>（残りピットストップ）、<strong>Fuel per
+    spare</em>（1.4 余裕）。タンクで足りれば緑、足りなければ赤）、<strong>Pit stops remain</strong>（残りピットストップ）、<strong>Fuel per
     stop</strong>（ストップごとの燃料、下記参照）、<strong>Fuel start / now</strong>（スティント開始時と現在の
     タンク内リットル数、<em>62.0 L / 35.5 L</em>）、<strong>Stint target</strong>（スティント目標: 設定したスティント長を時間と
     周回数で、およびそれが許す 1 周あたりのリットル数）。表の数値は毎秒 5 回更新されます。</li>
-  <li>レースでの <strong>Pit stops left</strong> と <strong>Fuel per stop</strong>: <code>ReserveLitres</code> を残して
+  <li>レースでの <strong>Pit stops remain</strong> と <strong>Fuel per stop</strong>: <code>ReserveLitres</code> を残して
     チェッカーまで走るのにまだ必要なリットル数を、ストップの回数で均等に分けます。こうしてスティントがほぼ均等になり、
     車をできるだけ軽くできます。燃料上必要な回数よりレース規則で多くのストップが義務付けられている場合は、
     <code>[FuelSave] RequiredStops</code>（または <strong>Required stops</strong>（必要ストップ数）ノブ設定）を設定してください。すでに行ったストップは
@@ -982,13 +1023,13 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
     <line x1="200" y1="14" x2="200" y2="44" stroke="#fff"/>
     <text x="46" y="33" fill="#ffffff" font-size="10" font-family="Segoe UI, sans-serif">FUEL -0.08 L</text>
     <text x="354" y="33" fill="#ffffff" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">2.71/lap, last -0.04</text>
-    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint left</text>
+    <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint remain</text>
     <text x="360" y="60" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">31:10 (12.4 laps)</text>
     <text x="40" y="77" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel lasts</text>
     <text x="360" y="77" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">32:50 (13.1 laps)</text>
     <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
     <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
-    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops left</text>
+    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops remain</text>
     <text x="360" y="111" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
     <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
     <text x="360" y="128" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
@@ -1010,14 +1051,14 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
 <p>ボックスの表示内容（ショートカット一覧の <em>Tyre wear target</em>、ノブの <strong>Tyre max wear</strong>（タイヤ最大摩耗）と
 <strong>Tyre target time</strong>（タイヤ目標時間））:</p>
 <ul>
-  <li>ヘッダー。例: <em>TYRES  max 70%  |  34:10 / 100:00</em>: 許容最大摩耗、続いて現在のセットの
+  <li>ヘッダー。例: <em>TYRES  target 70% wear  |  set 34:10 of 100:00</em>: 許容最大摩耗、続いて現在のセットの
     使用時間と、持たせるべき時間。</li>
-  <li>各タイヤのボックス内: <strong>Last</strong>（前周: 前周の摩耗 %、その周の許容量以下なら緑、超えたら
-    赤）、<strong>Avg</strong>（平均: このセットの 1 周あたり平均摩耗、現在の必要量に対して緑または赤）、
-    <strong>Need</strong>（必要: 時間を持たせるためにそのタイヤに今後許される 1 周あたりの摩耗）。赤の <strong>Over max</strong>（最大超過）は、
+  <li>各タイヤのボックス内: <strong>Last lap</strong>（前周: 前周の摩耗、例 <em>0.42%</em>。その周の許容量以下なら緑、超えたら
+    赤）、<strong>Max/lap</strong>（1 周あたり上限: 時間を持たせるためにそのタイヤに今後許される 1 周あたりの摩耗）、
+    <strong>Average</strong>（平均: このセットの 1 周あたり平均摩耗、現在の必要量に対して緑または赤）。赤の <strong>Over target</strong>（目標超過）は、
     タイヤがすでに最大摩耗を超えていることを意味します。<em>--</em> はまだ不明です。</li>
-  <li>ボックスの外側の角: 残り寿命 % と、平均ペースで最大摩耗に達するまであと何周持つか。
-    例: <em>62% 14 laps</em>（摩耗が非常に少ないときは <em>99+ laps</em>）。</li>
+  <li>ボックスの外側の角: 残り寿命 %、平均ペースで最大摩耗に達するまであと何周持つか、そしてそれをクリーンラップのペースで換算した時間。
+    例: <em>Remain 62%, 14 laps, 18:30</em>（摩耗が非常に少ないときは <em>99+ laps</em>。時間はペースが分かると表示）。</li>
   <li>ボックスの色は、そのタイヤがその周の許容量を計画より少なく使うか多く使うかに応じて、周回中に緑から赤へ
     変化します。</li>
   <li>クリーンラップだけが数えられます。フロントだけを交換した場合、リアの履歴は保持されます。ボックスを非表示にしていても
@@ -1272,13 +1313,16 @@ rFactor 2 自身の操作を代わりに押すことで動作します。これ�
     <em>steady</em>）。</li>
   <li><em>Track 28C (+1.2/10m)  Air 20C</em>（路面 28C（+1.2/10 分）気温 20C）: 路面温度と直近 10 分の変化、
     気温。</li>
-  <li>ゲーム予報の行: <em>+25m  rain 40%  22C  light cloud</em>（<em>now</em>（現在）、何分後、または <em>+1.5h</em> のように
-    時間）。空模様は clear（晴れ）、light cloud（薄曇り）、part cloudy（一部曇り）、mostly cloudy（ほぼ曇り）、overcast（曇天）、drizzle（霧雨）、light rain（小雨）、
-    rain（雨）、heavy rain（大雨）、storm（嵐）のいずれかです。</li>
-  <li>実際の予報の行（最大 3 行）: <em>+2h  rain 40%  0.3mm  18C</em>。REAL forecast の部分はオンにしたときだけ表示されます。</li>
-  <li>予報の行は降水確率 20% 以上で水色、50% 以上で青になります。</li>
+  <li><strong>ウェットゲージ</strong>（Wet の行の上）: ドライからずぶ濡れまでのバー。琥珀色の帯と目盛りはウェットタイヤの方が速くなる
+    点（<code>WetsAtWetness</code>）、明るい帯はレーシングラインの最も乾いた所から最も濡れた所までの範囲、白いマーカーは平均を示します。</li>
+  <li><strong>予報タイル</strong>: 予報ポイントごとに 1 枚（最大 5 枚）。それぞれに時刻（<em>now</em>、
+    <em>+25m</em>、<em>+1.5h</em>、REAL では <em>+2h</em>）、空のアイコン（太陽、雲、雨粒、嵐）、降水
+    確率、気温があります。REAL 予報では雨が予想されると気温の代わりに降水量（<em>0.3mm</em>）を表示します。REAL には空模様がないため、アイコンは降水確率と降水量から決まります。
+    タイルは乾いているとグレーで、濡れるほど青くなります。</li>
+  <li><code>[Conditions] HideDryForecast=1</code>（既定）: どこかのポイントが降水確率 20% に達したときだけタイルを表示するので、
+    晴れの日はボックスがコンパクトなままです。0 にすると常に表示します。レイアウトモードでは常に描かれます。</li>
 </ul>
-<p>予報を表示できないときは、グレーの行に理由が表示されます。ゲーム予報: <em>waiting</em>（待機中）、<em>game web API not
+<p>予報を表示できないときは、タイルの代わりにグレーの行に理由が表示されます。ゲーム予報: <em>waiting</em>（待機中）、<em>game web API not
 reachable</em>（ゲームの Web API に接続できない。ポート 5397 の rFactor 2 の Web インターフェースがオフ）、<em>no forecast from game</em>（ゲームからの予報なし）、<em>session has no
 end time</em>（セッションに終了時刻がない）、<em>no points left</em>（セッションが最後の予報時点を過ぎた）、<em>not in force (real
 weather?)</em>（適用されていない（実天候？）。気温が一致しない場合。たとえば実天候を使うサーバー）。実際の予報:
@@ -1291,19 +1335,45 @@ understood</em>（予報を解釈できない）、<em>forecast out of date</em>
     <rect width="400" height="230" fill="#3b4048"/>
     <rect x="60" y="10" width="280" height="210" rx="8" fill="#1e2126"/>
     <g font-family="Segoe UI, sans-serif" text-anchor="middle">
-      <text x="200" y="38" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
-      <text x="200" y="62" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
-      <text x="200" y="79" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
-      <text x="200" y="96" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
-      <text x="200" y="120" fill="#ffd966" font-size="11">GAME forecast</text>
-      <text x="200" y="136" fill="#d9d9d9" font-size="11">now  rain 10%  18C  overcast</text>
-      <text x="200" y="151" fill="#99ccff" font-size="11">+25m  rain 40%  17C  light rain</text>
-      <text x="200" y="166" fill="#5999ff" font-size="11">+50m  rain 70%  16C  rain</text>
-      <text x="200" y="188" fill="#ffd966" font-size="11">REAL forecast</text>
-      <text x="200" y="205" fill="#d9d9d9" font-size="11">+1h  rain 15%  0.0mm  16C</text>
+      <text x="200" y="36" fill="#ffbf26" font-size="17" font-weight="700">SLICKS - wets soon</text>
+      <rect x="80" y="48" width="240" height="8" rx="4" fill="#3a3f47"/>
+      <rect x="104" y="48" width="64" height="8" fill="#cfd2d6" opacity="0.35"/>
+      <rect x="152" y="46" width="6" height="12" fill="#ffbf26"/>
+      <rect x="132" y="45" width="3" height="14" fill="#ffffff"/>
+      <text x="200" y="76" fill="#cfd2d6" font-size="12">Wet 14%  (6-22)  wetter</text>
+      <text x="200" y="93" fill="#cfd2d6" font-size="12">Rain 30%  heavier</text>
+      <text x="200" y="110" fill="#cfd2d6" font-size="12">Track 24C (-1.5/10m)  Air 17C</text>
+      <text x="200" y="138" fill="#ffd966" font-size="11">GAME forecast</text>
+      <rect x="70" y="150" width="50" height="58" rx="4" fill="#2b3038"/>
+      <text x="95" y="163" fill="#cfd2d6" font-size="10">now</text>
+      <ellipse cx="95" cy="175" rx="9" ry="5" fill="#cfd2d6"/>
+      <text x="95" y="192" fill="#f2f2f2" font-size="10">10%</text>
+      <text x="95" y="204" fill="#cfd2d6" font-size="10">18C</text>
+      <rect x="125" y="150" width="50" height="58" rx="4" fill="#2c3e5c"/>
+      <text x="150" y="163" fill="#cfd2d6" font-size="10">+25m</text>
+      <ellipse cx="150" cy="172" rx="9" ry="5" fill="#9aa0a6"/>
+      <path d="M146 178 l-2 4 M150 178 l-2 4 M154 178 l-2 4" stroke="#73b8ff" stroke-width="1.5"/>
+      <text x="150" y="192" fill="#f2f2f2" font-size="10">40%</text>
+      <text x="150" y="204" fill="#cfd2d6" font-size="10">17C</text>
+      <rect x="180" y="150" width="50" height="58" rx="4" fill="#2f4f86"/>
+      <text x="205" y="163" fill="#cfd2d6" font-size="10">+50m</text>
+      <ellipse cx="205" cy="172" rx="9" ry="5" fill="#9aa0a6"/>
+      <path d="M201 178 l-2 4 M205 178 l-2 4 M209 178 l-2 4" stroke="#73b8ff" stroke-width="1.5"/>
+      <text x="205" y="192" fill="#f2f2f2" font-size="10">70%</text>
+      <text x="205" y="204" fill="#cfd2d6" font-size="10">16C</text>
+      <rect x="235" y="150" width="50" height="58" rx="4" fill="#2c3e5c"/>
+      <text x="260" y="163" fill="#cfd2d6" font-size="10">+75m</text>
+      <ellipse cx="260" cy="175" rx="9" ry="5" fill="#cfd2d6"/>
+      <text x="260" y="192" fill="#f2f2f2" font-size="10">30%</text>
+      <text x="260" y="204" fill="#cfd2d6" font-size="10">16C</text>
+      <rect x="290" y="150" width="50" height="58" rx="4" fill="#2b3038"/>
+      <text x="315" y="163" fill="#cfd2d6" font-size="10">+1.7h</text>
+      <circle cx="315" cy="174" r="5" fill="#ffd24d"/>
+      <text x="315" y="192" fill="#f2f2f2" font-size="10">5%</text>
+      <text x="315" y="204" fill="#cfd2d6" font-size="10">17C</text>
     </g>
   </svg>
-  <figcaption>路面状況: 上部の判断、ライブの計測値、ゲームの予報と実際の予報（実際の予報はオンにしたときのみ表示）。</figcaption>
+  <figcaption>路面状況: タイヤの判断、ウェットゲージ（琥珀色 = ウェットへの切り替え点、白 = 平均）、ライブの計測値、タイル表示のゲーム予報。REAL 予報をオンにすると同じ形の行が追加されます。</figcaption>
 </figure>
 
 <!-- ============================================================ -->
@@ -1755,32 +1825,21 @@ Normal か Bold を試してください。</p>
 <h2 id="changes">このバージョンでの変更点</h2>
 <h3>新機能</h3>
 <ul>
-  <li>このガイドで、プラグインが表示するすべてのパネル、行、設定、メッセージを説明するようになりました。</li>
-  <li><strong>ブレーキ温度</strong>ボックス: ホイールごとの現在値、前周の最低値と最高値を、低温から高温まで色分けして表示。<a href="#brakes">ブレーキ温度</a>を参照。</li>
-  <li>ノブの <strong>Radar range</strong>: レーダーの前後の範囲を 10、15、20、25 m で切り替え。</li>
-  <li>アドバンスト燃料表の <strong>Fuel to target</strong> 行: スティント終了まで走るのに必要なリットル数と、
-    余裕または不足量。<a href="#stint">スティント目標</a>を参照。</li>
+  <li><strong>ノブ設定が rFactor 2 のキー割り当てを使用</strong>: TC、TC パワーカット、TC スリップ、ミクスチャー、ABS、アンチロール
+    バー、ブレーキバランス、視野角、シート、ヘッドライトが、rFactor 2 で割り当てたキーボードのキーを押すようになり、変更は数秒で反映されます。INI のキーは引き続き優先されます。
+    新しいメッセージ <em>no key set</em> と <em>wheel only: add key in rF2</em>。<a href="#knobkeys">rFactor 2 のキーを押す設定</a>を参照。</li>
+  <li><strong>路面状況</strong>: 予報をタイル（空のアイコン、降水 %、気温）で表示し、ウェットゲージを追加。
+    <code>[Conditions] HideDryForecast=1</code> で晴れの日はタイルを隠します。<a href="#conditions">路面状況</a>を参照。</li>
+  <li>このガイドでロータリーメニューを実際のホイール例で説明し、オーバーレイが Linux（Steam Proton）で動作することも記載しました。</li>
 </ul>
 <h3>変更</h3>
 <ul>
-  <li><strong>ブレーキバイアス</strong>ボックスは <code>BB 55F/45R</code> と表示し、クリックごとに <strong>Moved fwd</strong> / <strong>Moved back</strong> を表示した後、合計変化量を表示します。</li>
-  <li>練習走行と予選でのリラティブタイム: ヘッダーは常にセッション時計（周回制限があれば残り周回）を表示。同一周回の車は rFactor 2 のタイミングギャップを使い、ギャップボックスと一致します。</li>
-  <li>燃料スティント長とタイヤ摩耗目標・時間は車ごとに記憶されます。</li>
-  <li>ガイドがポルトガル語（ポルトガルとブラジル）、スペイン語、フランス語、イタリア語、中国語、日本語、アラビア語でも利用可能になりました（上部の言語バー）。</li>
-  <li>燃料ボックス: 新しい <strong>Fuel start / now</strong> 行。ガレージに戻ると新しいスティントが始まります。</li>
-  <li>ペダルトレース: フォースフィードバックの線を廃止し、スロットルとブレーキのみ表示します。</li>
-  <li>レーダー: 他車が滑らかに動きます（より長いサンプル履歴で位置を補間）。</li>
-  <li>レイアウトモード（Ctrl+Shift+2）では、オンになっているボックスだけが表示されます。オフにしたボックスは非表示のままです。</li>
-  <li>リラティブタイム: リーダーは常に最上段に表示され（周回遅れにされるときは下にも再表示）、その行に
-    自分からのギャップが表示されます。スティント周回数の後に括弧でスティント時間が付きます。<a href="#relative">リラティブタイム</a>を参照。</li>
-  <li>ギアの左のボックスは PIT ではなく <strong>PIT LIMITER ON</strong> と表示します。</li>
-  <li>停止車両の警告は点滅せず表示されたままになります。</li>
-  <li>ショートカット一覧: カバーボックスの数、色合い、不透明度が Cover boxes 行のすぐ下に並びます。</li>
-</ul>
-<h3>修正</h3>
-<ul>
-  <li>レーダーとサイドバー: 車が近い 2 つの位置の間で飛び跳ねず、滑らかに動きます。</li>
-  <li>ロータリーノブ: 時計回りに回すと一覧を下へ移動します。</li>
+  <li>各ボックスは配置時に最大サイズを占めるようになり、大きくなって隣と重なることがなくなりました。</li>
+  <li>ブレーキ反応ボックスが勝手に順位表の下へ移動しなくなり、置いた場所に留まります。</li>
+  <li>表記: "left" の代わりに "remain"（Fuel Remaining、Time Remaining、Laps Remaining、Stint remain、Pit stops
+    remain、順位表ヘッダーの <em>12:34 remain</em>）。</li>
+  <li>タイヤ摩耗目標ボックス: ヘッダー <em>TYRES  target 70% wear  |  set 10:00 of 30:00</em>、行 <em>Last lap</em>、
+    <em>Average</em>、<em>Max/lap</em>、<em>Over target</em>、角 <em>Remain 78%, 12 laps, 18:30</em>。</li>
 </ul>
 <p>以前のバージョン: ソースフォルダー内または GitHub の CHANGELOG.md を参照してください。</p>
 
