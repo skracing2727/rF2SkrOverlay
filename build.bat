@@ -5,6 +5,15 @@ call "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\
 rem vcvars changes the working directory, so anchor back to this script's folder.
 cd /d "%~dp0"
 
+rem The rFactor 2 plugin SDK headers are not in this repository. Look for both in
+rem RF2_SDK_DIR, then the default Steam folder, then sdk\ (see README.md).
+set "SDKDIR="
+if defined RF2_SDK_DIR call :trysdk "%RF2_SDK_DIR%"
+call :trysdk "C:\Program Files (x86)\Steam\steamapps\common\rFactor 2\Support\Tools\Plugins"
+call :trysdk "%~dp0sdk"
+if not defined SDKDIR (echo BUILD FAILED: InternalsPlugin.hpp and PluginObjects.hpp not found, see README.md & exit /b 1)
+echo SDK headers: "%SDKDIR%"
+
 if not exist build mkdir build
 
 rem Stamp the build version (YY.MM.DD.<build of day>) into src/Version.h.
@@ -27,7 +36,7 @@ rem Fonts built into the DLL (see src\Fonts.rc).
 rc.exe /nologo /fo Fonts.res ..\src\Fonts.rc
 if errorlevel 1 (echo BUILD FAILED: rc & exit /b 1)
 
-cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 ^
+cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\Plugin.cpp ^
   ..\src\Config.cpp ^
   ..\src\FrameLatency.cpp ^
@@ -86,3 +95,12 @@ if errorlevel 1 (cd .. & echo. & echo BUILD FAILED: compile/link, see errors abo
 cd ..
 echo.
 echo Build OK. Check build\rF2SkrOverlayPublic.dll
+exit /b 0
+
+rem Sets SDKDIR to the given folder if it holds both headers and none was found yet.
+:trysdk
+if defined SDKDIR exit /b 0
+if not exist "%~1\InternalsPlugin.hpp" exit /b 0
+if not exist "%~1\PluginObjects.hpp" exit /b 0
+set "SDKDIR=%~1"
+exit /b 0

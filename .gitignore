@@ -4,3 +4,5 @@ tools/__pycache__/
 *.exp
 *.lib
 *.pdb
+sdk/InternalsPlugin.hpp
+sdk/PluginObjects.hpp

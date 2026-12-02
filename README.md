@@ -40,15 +40,25 @@ game hands it to Windows, so the game keeps the direct path to your monitor. The
 Get the latest zip from [Releases](../../releases), then drop `rF2SkrOverlayPublic.dll` into
 `rFactor 2\Bin64\Plugins`. The full guide, `rF2SkrOverlayPublic_Guide.html`, is in the zip and in this repository.
 
-## Building
+## Building from Source
 
-Run `build.bat` (needs the Visual Studio C++ build tools; see the guide's licence section).
+The rFactor 2 plugin SDK headers are Studio 397's and are not in this repository. Before compiling, copy
+`InternalsPlugin.hpp` and `PluginObjects.hpp` from your local `rFactor 2\Support\Tools\Plugins\` folder into `sdk\`.
+If your installation does not have them there, get them from Studio 397's
+[modding resources](https://www.studio-397.com/modding-resources/).
+
+Then run `build.bat` (needs the Visual Studio C++ build tools; see the guide's licence section). It looks for the two
+headers in this order:
+
+1. the folder named by the `RF2_SDK_DIR` environment variable, if set
+2. `C:\Program Files (x86)\Steam\steamapps\common\rFactor 2\Support\Tools\Plugins`
+3. `sdk\` in this repository
 
 ## Licence
 
 GPL-3, see [LICENSE.html](LICENSE.html). The built-in DejaVu Sans Mono font is under its own free licence, see
-[FONT-LICENSE.html](FONT-LICENSE.html). `InternalsPlugin.hpp` and `PluginObjects.hpp` are Image Space
-Incorporated's rFactor 2 plugin SDK headers and remain under ISI's terms.
+[FONT-LICENSE.html](FONT-LICENSE.html). `InternalsPlugin.hpp` and `PluginObjects.hpp`, needed to
+build, are Studio 397's rFactor 2 plugin SDK headers. They remain under its terms and are not included here.
 
 Thanks to [TinyPedal](https://github.com/TinyPedal/TinyPedal) and [CrewChief](https://gitlab.com/mr_belowski/CrewChiefV4),
 both open source (GPL-3 and MIT), whose source code was consulted, and to the SRGP community
