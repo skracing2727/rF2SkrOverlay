@@ -1,5 +1,15 @@
 # Changelog
 
+## 26.12.02.2
+
+### Changed
+- **Relative timing** (races): when you lead, backmarkers ahead of you on track are hidden until you are within 10 s of them; when you are last, cars coming to lap you are hidden until they are within 10 s. With `RaceTrackOrder=0` the extra row for the leader behind you follows the same rule.
+- **Tyre-wear target** box: `Remain 12 laps` and `Remain 0h 18m` (was `Lasts ...`): what is left from now, not the tyre's total life.
+- **Source code**: the rFactor 2 SDK headers (`InternalsPlugin.hpp`, `PluginObjects.hpp`) are no longer included. `build.bat` looks for them in `RF2_SDK_DIR`, the default Steam folder, then `sdk\`; see the README.
+
+### Guide
+- All 9 languages: the changes above, a redrawn tyre-wear target diagram and corrected licence text for the SDK headers.
+
 ## 26.12.01.4
 
 ### Changed

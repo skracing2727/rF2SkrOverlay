@@ -19,6 +19,9 @@ RelativeTimingStore g_relativeTiming;
 
 namespace
 {
+    // Cars about to be lapped / lapping you show only this close (user, 2026-12-01).
+    constexpr double kLapTrafficShowSeconds = 10.0;
+
     // Fills each row's Row::Lookups from the tyre and pit-stint stores --
     // what Draw() used to look up itself for every row on every frame.
     void LookUpOtherStores(RelativeTimingStore::Row* rows, int count)
@@ -1063,7 +1066,8 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
                 // crude constant-speed guess, which can be badly wrong.
                 // The classification row already shown above stays
                 // trustworthy regardless.
-                if (leaderRow.trackGapReliable && wrapSpan > 0.0 && wrapSpan < 1.0e8)
+                if (leaderRow.trackGapReliable && wrapSpan > 0.0 && wrapSpan < 1.0e8 &&
+                    leaderRow.gapBehindSeconds <= kLapTrafficShowSeconds)   // within 10 s only (user, 2026-12-01)
                 {
                     // How long the LEADER needs to reach where the player is:
                     // the distance he has left to cover, at HIS OWN pace (his
@@ -1107,13 +1111,37 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             return fabs(a.gapSeconds) < fabs(b.gapSeconds);
         });
 
+        // Leading: every car ahead on track is a backmarker; last: every car
+        // behind is coming to lap you. In a race they show only once within
+        // 10 s (user, 2026-12-01). Moved behind the shown ones, before the
+        // "cars shown" cut, so the next car takes the row; kept in the array
+        // because the pinned leader row below is looked up there.
+        bool first = false, last = false;
+        if (isRaceSession)
+        {
+            first = last = true;
+            for (long i = 0; i < info.mNumVehicles; ++i)
+            {
+                const VehicleScoringInfoV01* v = &info.mVehicle[i];
+                if (v->mIsPlayer || isRetired(v) || isParked(v) || v->mPlace == 0) continue;
+                if (v->mPlace < player->mPlace) first = false;
+                else last = false;
+            }
+        }
+        auto tooFar = [&](double gapSeconds)
+        {
+            return (first && gapSeconds < -kLapTrafficShowSeconds) || (last && gapSeconds > kLapTrafficShowSeconds);
+        };
+        const int shownCount = static_cast<int>(std::stable_partition(candidates, candidates + candidateCount,
+            [&](const Row& r) { return r.isPlayer || !tooFar(r.gapSeconds); }) - candidates);
+
         // The user-adjustable "cars shown" slider (visibleCars) caps how
         // many of the nearest-by-distance cars are kept, same knob the race
         // window above uses -- the extra rows added below (race-only) don't
         // apply here.
         const int visibleCars = static_cast<int>(g_relativeTimingConfig.visibleCars + 0.5f);
         // Bounded so the wrap row below still fits in rows[] (F86 guard).
-        int keep = (std::min)((std::min)(candidateCount, visibleCars), RelativeTimingStore::kMaxRows - 1);
+        int keep = (std::min)((std::min)(shownCount, visibleCars), RelativeTimingStore::kMaxRows - 1);
         if (keep < 0) keep = 0;
 
         // With few cars on track, the nearest-by-distance pick above can
@@ -1137,12 +1165,13 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         {
             int bestIdx = -1;
             double bestAbs = 1.0e18;
-            for (int i = 0; i < candidateCount; ++i)
+            for (int i = 0; i < shownCount; ++i)
             {
                 if (candidates[i].isPlayer) continue;
                 const double complement = (candidates[i].gapSeconds < 0.0)
                     ? candidates[i].gapBehindSeconds
                     : candidates[i].gapAheadSeconds;
+                if (tooFar(complement)) continue;
                 const bool fillsAhead = !haveAhead && complement < 0.0;
                 const bool fillsBehind = !haveBehind && complement > 0.0;
                 if ((fillsAhead || fillsBehind) && fabs(complement) < bestAbs)
@@ -1167,6 +1196,9 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
                 // exactly when the nearest one does (closing on a car ahead
                 // makes the time it needs to reach you the long way round
                 // grow too), so positive still means the player's favour.
+                // The row it lands on moves to the end (the array has one spare)
+                // so the pinned leader can still be found.
+                if (keep < candidateCount) { candidates[candidateCount] = candidates[keep]; ++candidateCount; }
                 candidates[keep++] = wrapped;
             }
         }

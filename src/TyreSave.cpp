@@ -543,8 +543,8 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // One tyre per box (user, 2026-12-01): "FL  Remain 100%" on top, then
     // laps and time it lasts on their own lines, then the three wear lines.
     const float boxHalfW = (std::max)({ renderer.MeasureText("RR  Remain 100%", cornerPx),
-                                        renderer.MeasureText("Lasts 99+ laps", textPx),
-                                        renderer.MeasureText("Lasts 88h 88m", textPx),
+                                        renderer.MeasureText("Remain 99+ laps", textPx),
+                                        renderer.MeasureText("Remain 88h 88m", textPx),
                                         renderer.MeasureText("Last lap 88.88%", textPx),
                                         renderer.MeasureText("Max/lap 88.88%", textPx),
                                         renderer.MeasureText("Average 88.88%", textPx),
@@ -666,18 +666,18 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             static const char* const kName[4] = { "FL", "FR", "RL", "RR" };
             const double rem = live ? tyres.wheel[w].remainingPercent : 100.0;
             sprintf_s(wt.pct, "%s  Remain %.0f%%", kName[w], rem);
-            strcpy_s(wt.laps, "Lasts -- laps");
-            strcpy_s(wt.time, "Lasts --");
+            strcpy_s(wt.laps, "Remain -- laps");
+            strcpy_s(wt.time, "Remain --");
             if (live && avg > 0.0)
             {
                 double laps = (cfg.targetWearPercent - worn[w]) / avg;
                 if (laps < 0.0) laps = 0.0;
-                if (laps >= 100.0) strcpy_s(wt.laps, "Lasts 99+ laps");
-                else sprintf_s(wt.laps, "Lasts %.0f laps", floor(laps));
+                if (laps >= 100.0) strcpy_s(wt.laps, "Remain 99+ laps");
+                else sprintf_s(wt.laps, "Remain %.0f laps", floor(laps));
                 if (s_pace > 5.0 && laps < 100.0)
                 {
                     const int m = static_cast<int>(floor(laps) * s_pace / 60.0);
-                    sprintf_s(wt.time, "Lasts %dh %02dm", m / 60, m % 60);
+                    sprintf_s(wt.time, "Remain %dh %02dm", m / 60, m % 60);
                 }
             }
         }
