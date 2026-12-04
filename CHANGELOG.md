@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 26.12.04.2
 
 ### Added
 - **G-force circle** (new box, CAR & FFB group): sideways against braking/accelerating force as a dot in rings 1 g apart, amber when braking, cyan when accelerating, with a 5 s fading trail of where it has been. Underneath, `CORNER 2.1 g` and `BRAKE 1.8 g`: the peak, which jumps up at once, holds 1 s, then falls at 0.5 g/s (bright while holding). Optional up/down force bar (`[GForce] ShowVertical=1`). INI `[GForce]`: `MaxG`, `ShowTrail`, `TrailSeconds`, `PeakHoldSeconds`, `PeakDecayGPerSecond`.
