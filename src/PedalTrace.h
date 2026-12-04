@@ -74,8 +74,10 @@ public:
     double SecondsSinceActive();
 
     // History length = duration * sample rate. Sample rate is kSampleIntervalSec
-    // in PedalTrace.cpp (currently 144Hz), so 1440 = 10 seconds.
-    static const int kHistory = 1440;  // 10 seconds at 144Hz
+    // in PedalTrace.cpp (144 Hz). 2880 = 20 s, the longest [PedalTrace]
+    // WindowSeconds; the drawn window is the newest WindowSeconds of it.
+    static const int kHistory = 2880;  // 20 seconds at 144Hz
+    static const int kSampleHz = 144;
 
 private:
     CRITICAL_SECTION m_lock;

@@ -17,6 +17,8 @@ public:
     void AddFilledCircle(float cx, float cy, float radius, float r, float g, float b, float a, int segments = 32);
     // Rectangle centred on (cx,cy), rotated clockwise by 'rotation' radians.
     void AddFilledRect(float cx, float cy, float halfWidth, float halfHeight, float rotation, float r, float g, float b, float a);
+    // Any four corners, in order round the edge (two triangles: 0-1-2, 0-2-3).
+    void AddFilledQuad(const float* x4, const float* y4, float r, float g, float b, float a);
     // Upright quad with a true per-pixel alpha gradient in BOTH directions,
     // given as one alpha per corner (GPU-interpolated, so no banding however
     // large it is). The top and bottom edges take independent x extents, so

@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">rFactor 2 车内驾驶 HUD &middot; 版本 26.12.02.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">rFactor 2 车内驾驶 HUD &middot; 版本 26.12.04.2 &middot; 作者 Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -74,11 +74,14 @@
   <a href="#delta">圈速差</a>
   <a href="#relative">相对计时</a>
   <a href="#fueltyre">燃油与轮胎</a>
+  <a href="#wearspread">轮胎磨损分布</a>
   <a href="#stint">Stint 目标</a>
   <a href="#temps">胎温</a>
   <a href="#brakes">刹车温度</a>
   <a href="#engine">发动机温度</a>
   <a href="#ffb">力反馈</a>
+  <a href="#gforce">G 值</a>
+  <a href="#lastlap">最后一圈</a>
   <a href="#conditions">赛道状况</a>
   <a href="#map">赛道地图</a>
   <a href="#cues">声音与提示</a>
@@ -90,7 +93,7 @@
 </nav>
 
 <p>rF2SkrOverlayPublic 是一个插件，它把驾驶 HUD 直接画进 rFactor 2 的画面：雷达、挡位与车速、
-踏板曲线、圈速差、相对计时、燃油与轮胎数据、胎温、俯视赛道地图、FFB 频率图以及一些声音提示。
+踏板曲线、圈速差、相对计时、燃油与轮胎数据、轮胎磨损分布、胎温、G 值圆、俯视赛道地图、FFB 频率图、LAST LAP（最后一圈）提示以及一些声音提示。
 它会从你自己的驾驶中学习（油耗、维修区限速、换挡点、最快圈），并按车辆和赛道分别保存。</p>
 <p>每个面板都可以在游戏中显示或隐藏、移动或缩放，布局按每辆车分别记住。
 下面的图片是为说明布局和颜色而绘制的示意图，并不是截图。</p>
@@ -175,8 +178,7 @@ RTSS）。高于刷新率的帧永远不会显示，会造成画面撕裂，并�
   <tr><th style="width:34%">按键</th><th>作用</th></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd></td><td>打开快捷列表：所有面板，以及挡位框、赛道地图和遮挡框的设置。点击某一行即可切换。拖动列表标题可移动它，拖动角上的小方块可缩放。标题行上的 S / M / L 方块用于设置文字大小。</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>2</kbd></td><td>布局模式。拖动任意面板即可移动，拖动它四个角上的任一手柄即可缩放：对角保持不动。此时各面板以完整尺寸显示（排名表会用占位行填满），这样你能按完整比赛中的样子来摆放。离开赛车后位置会自动保存。</td></tr>
-  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>HUD 常亮：即使你没在驾驶也绘制 HUD，例如队友驾驶你们共用的车时你在旁观。再按一次恢复正常。</td></tr>
-  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></td><td>整体关闭或打开叠加层。</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></td><td>整体关闭或打开叠加层。关闭期间，它会忽略其他所有快捷键、方向盘按钮和旋钮（因此不会向 rFactor 2 发送任何按键），只监听这个按键。</td></tr>
 </table>
 <div class="note"><strong>鼠标光标：</strong>在快捷列表中点击行、在布局模式中拖动面板，都需要屏幕上显示鼠标光标。
 rFactor 2 在你驾驶时会隐藏光标，插件自己无法显示它：这要靠
@@ -186,7 +188,7 @@ bound"（未绑定）。</div>
 <p>每个面板在 INI 的 <code>[Shortcuts]</code> 段中也有自己的热键位（一个字母、一个数字或
 <code>F1</code>&ndash;<code>F12</code>，总是与 <kbd>Ctrl</kbd>+<kbd>Shift</kbd> 组合使用；<code>Unassigned</code> 或
 留空 = 无按键）。首次运行创建的 INI 已经填好这些按键；快捷列表会在每一行旁边显示其按键。主要按键也可以用同样的方式更改：<code>List</code>（1）、<code>LayoutMode</code>（2）、
-<code>AlwaysOnToggle</code>（A）、<code>MasterToggle</code>（H）、<code>ResetSessionBest</code>（5）和
+<code>MasterToggle</code>（H）、<code>ResetSessionBest</code>（5）和
 <code>ResetPersonalBest</code>（6）。<code>ListScale</code> 设置快捷列表的大小。</p>
 <table>
   <tr><th style="width:34%">Ctrl+Shift+</th><th>作用</th></tr>
@@ -207,7 +209,7 @@ bound"（未绑定）。</div>
 </table>
 <p>F9 是特意留空的：rFactor 2 用它作为自带的 Toggle Cursor 控制。表中没有按键的面板
 （赛道地图、FFB 频谱、DLL 开销、遮挡框、胎温）可以用 <code>TrackMap=</code>、
-<code>FfbGraph=</code>、<code>DllCost=</code>、<code>CoverBoxes=</code> 和 <code>TyreTemps=</code> 指定按键。
+<code>FfbGraph=</code>、<code>DllCost=</code>、<code>CoverBoxes=</code> 和 <code>TyreTemps=</code> 指定按键。只作为列表行存在的框（G 值圆、轮胎磨损分布、油耗差条以及其他没有按键的框）没有快捷键。
 <code>FuelTyre</code> 键已不再使用（三个燃油和轮胎框各有自己的按键）。</p>
 <h3>屏幕消息</h3>
 <p>当有设置变化时，屏幕中央会出现一条短消息，持续几秒：</p>
@@ -215,7 +217,7 @@ bound"（未绑定）。</div>
   <li>开始驾驶时显示 <em>Ctrl+Shift+1 for shortcuts, Ctrl+Shift+2 to edit layout</em>（Ctrl+Shift+1 打开快捷列表，Ctrl+Shift+2 编辑布局），持续
     <code>StartupHintSeconds</code> 秒，默认 6。</li>
   <li>用热键或列表切换面板时显示 <em>Radar shown</em> / <em>Radar hidden</em>（雷达已显示 / 已隐藏）等；
-    <em>Overlay on</em> / <em>off</em>（叠加层开 / 关）；<em>HUD always on: ON</em> / <em>OFF</em>（HUD 常亮：开 / 关）。</li>
+    <em>Overlay on</em> / <em>off</em>（叠加层开 / 关）。</li>
   <li><em>Layout mode ON -- enable the mouse cursor to drag (Toggle Cursor: &lt;key&gt;)</em>（布局模式开——请启用鼠标光标以拖动）和 <em>Layout mode off</em>（布局模式关）。</li>
   <li><em>Session best cleared</em>（本节最快已清除）、<em>Personal best DELETED</em>（个人最快已删除）、<em>Timing tower reset</em>（计时塔已重置）、
     <em>Track map colour: &lt;mode&gt;</em>（赛道地图配色：模式）。</li>
@@ -234,7 +236,9 @@ dragging.</em>（按 Toggle Cursor 键显示/隐藏鼠标以便拖动）；在�
 while driving.</em>（不在车内——这些是记住的位置，布局模式在驾驶时效果最好。）和 <em>Get in the car and press &lt;key&gt; (rF2 Controls: "Toggle Cursor") to free the
 mouse.</em>（进入赛车后按该键（rF2 控制设置中的 "Toggle Cursor"）释放鼠标。）横幅本身可以拖开。面板后面会画一个网格
 （<code>[Layout] GridEnabled</code>），屏幕中心线最亮；正在缩放的面板会以数字显示其大小，
-例如 <em>1.25x</em>。面板尺寸范围为 0.5x 到 2.5x。放置时每个框都会占用其可能的最大尺寸（最多的行数、最长的文字），因此以后不会再变大而挤到相邻的框；布局模式中绘制的就是这个完整尺寸。</p>
+例如 <em>1.25x</em>。面板尺寸范围为 0.5x 到 2.5x。每个框上边缘上方、右上角方块左侧有一个小的红色 <strong>x</strong>，
+点击即可关闭该框（将其关掉；可在快捷列表或开关列表中重新打开）。正在拖动或缩放的框会加上深色衬底，
+这样在游戏画面上也能看清。放置时每个框都会占用其可能的最大尺寸（最多的行数、最长的文字），因此以后不会再变大而挤到相邻的框；布局模式中绘制的就是这个完整尺寸。</p>
 
 <h3>快捷列表</h3>
 <table>
@@ -248,7 +252,7 @@ mouse.</em>（进入赛车后按该键（rF2 控制设置中的 "Toggle Cursor"�
   <tr><td>遮挡框相关行</td><td>遮挡框数量、灰度和不透明度。见<a href="#cover">遮挡框</a>。</td></tr>
   <tr><td>分组</td><td>每个面板和开关选项只列出一次，分组为 Driving（驾驶）、Timing（计时）、Fuel/tyres/brakes（燃油/轮胎/刹车）、
     Car &amp; FFB（车辆与 FFB）、Track &amp; weather（赛道与天气）和 Screen（屏幕）。其中包括油耗差条、轮胎磨损目标、水温/油温、
-    FFB 力度、赛道状况、真实天气预报、差距框和排名表选项。每组都有自己的颜色（标题、左边缘的色条和按键文字），每行有一个小图标；鼠标悬停在某行上时，列表角落的屏幕小地图会显示该面板所在位置。</td></tr>
+    FFB 力度、G 值圆、轮胎磨损分布、赛道状况、真实天气预报、差距框和排名表选项。每组都有自己的颜色（标题、左边缘的色条和按键文字），每行有一个小图标；鼠标悬停在某行上时，列表角落的屏幕小地图会显示该面板所在位置。</td></tr>
   <tr><td>Brake beep 滑块</td><td>按减速幅度决定哪些刹车点会蜂鸣。见<a href="#brakebeep">刹车点蜂鸣</a>。</td></tr>
 </table>
 <p>下面是列表从上到下的内容，与屏幕上的行文字完全一致。已关闭的面板会在名称后显示
@@ -256,16 +260,16 @@ mouse.</em>（进入赛车后按该键（rF2 控制设置中的 "Toggle Cursor"�
 <table>
   <tr><th style="width:34%">列表部分</th><th>行</th></tr>
   <tr><td>标题行</td><td><em>Overlay shortcuts</em>（叠加层快捷键），带 S / M / L 文字大小方块。</td></tr>
-  <tr><td>顶部几行</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>（点击下面的行进行切换，需显示鼠标光标）；<em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>（启用鼠标光标）；然后是带按键的操作：<em>This list</em>（本列表）、<em>Layout mode -- drag / resize panels</em>（布局模式——拖动/缩放面板）、<em>Overlay on/off (everything)</em>（叠加层开/关，全部）、<em>HUD always on (also not driving): ON / off</em>（HUD 常亮，不驾驶时也显示）、<em>Reset session best</em>、<em>Delete personal best (press twice)</em>（删除个人最快，按两次）；以及滑块 <em>Relative timing: cars shown (6)</em>（3 到 12）。</td></tr>
+  <tr><td>顶部几行</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>（点击下面的行进行切换，需显示鼠标光标）；<em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>（启用鼠标光标）；然后是带按键的操作：<em>This list</em>（本列表）、<em>Layout mode -- drag / resize panels</em>（布局模式——拖动/缩放面板）、<em>Overlay on/off (everything)</em>（叠加层开/关，全部）、<em>Reset session best</em>、<em>Delete personal best (press twice)</em>（删除个人最快，按两次）；以及滑块 <em>Relative timing: cars shown (6)</em>（3 到 12）。</td></tr>
   <tr><td>DRIVING</td><td><em>Radar</em>、<em>Side proximity bars</em>、<em>Gear + speed</em>、<em>Shift stats</em>、<em>Tyre lockup box</em>、<em>DRS sign + beep</em>、<em>Brake cue + beep</em>、<em>Pedal trace</em>。</td></tr>
   <tr><td>TIMING</td><td><em>Delta bar (session)</em>、<em>Delta bar (best)</em>、<em>Delta-speed strip</em>、<em>Relative timing</em>、<em>Gap box (2 ahead, 2 behind)</em>（差距框，前 2 后 2）、<em>Car numbers (standings)</em>（车号，排名表）、<em>Laps since pit (standings)</em>（进站后圈数，排名表）、<em>&gt;&gt; Reset timing tower (gaps return after one lap)</em>（重置计时塔，一圈后恢复差距）。</td></tr>
-  <tr><td>FUEL, TYRES &amp; BRAKES</td><td><em>Fuel box</em>、<em>Fuel use delta bar (fuel save)</em>（油耗差条，省油）、<em>Tyres box</em>、<em>Tyre wear target</em>（轮胎磨损目标）、<em>Tyre temps (corner)</em>（胎温，四角）、<em>Brake bias box</em>、<em>Brake temps (front / rear)</em>（刹车温度，前/后）及其三行列选项 <em>Brake temps: now</em>（当前）、<em>Brake temps: last lap min</em>（上圈最低）、<em>Brake temps: last lap max</em>（上圈最高）。</td></tr>
-  <tr><td>CAR &amp; FFB</td><td><em>Water / oil temps</em>（水温/油温）、<em>FFB strength</em>（FFB 力度）、<em>FFB spectrum</em>（FFB 频谱）。</td></tr>
+  <tr><td>FUEL, TYRES &amp; BRAKES</td><td><em>Fuel box</em>、<em>Fuel use delta bar (fuel save)</em>（油耗差条，省油）、<em>Tyres box</em>、<em>Tyre wear target</em>（轮胎磨损目标）、<em>Tyre temps (corner)</em>（胎温，四角）、<em>Brake bias box</em>、<em>Brake temps (front / rear)</em>（刹车温度，前/后）及其三行列选项 <em>Brake temps: now</em>（当前）、<em>Brake temps: last lap min</em>（上圈最低）、<em>Brake temps: last lap max</em>（上圈最高）；然后是 <em>Tyre wear spread (per lap)</em>（轮胎磨损分布，每圈）。</td></tr>
+  <tr><td>CAR &amp; FFB</td><td><em>Water / oil temps</em>（水温/油温）、<em>FFB strength</em>（FFB 力度）、<em>FFB spectrum</em>（FFB 频谱）、<em>G-force circle</em>（G 值圆）。</td></tr>
   <tr><td>TRACK &amp; WEATHER</td><td><em>Track map</em>（赛道地图）、<em>Track conditions</em>（赛道状况）、<em>Real weather forecast</em>（真实天气预报）。</td></tr>
   <tr><td>SCREEN</td><td><em>Clock</em>、<em>Cover boxes</em>（遮挡框）（下方有 <em>Cover boxes: 2 (click for one more)</em>（遮挡框：2，点击加一个）、<em>Cover box shade (0% white)</em>（遮挡框灰度，0% 白）和 <em>Cover box opacity (100%)</em>（遮挡框不透明度）），<em>Frametime stats</em>、<em>Benchmark (FPS per lap)</em>（基准测试，每圈 FPS）、<em>DLL cost (by module)</em>（DLL 开销，按模块）、<em>Update check (GitHub, at game start)</em>（更新检查，游戏启动时查 GitHub）。</td></tr>
   <tr><td>旋钮帮助</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>（旋钮：Home/End 开关列表，Insert/Delete 左侧设置，PgUp/PgDn 右侧设置），然后是你已绑定的方向盘按钮（或 "Bind keys in the INI"（请在 INI 中绑定按键）提示）。</td></tr>
   <tr><td>选项</td><td><em>[x] ABS indicator (gear box)</em>、<em>[x] TC indicator (gear box)</em>（挡位框中的 ABS/TC 指示）；<em>Track map colour: &lt;mode&gt; (click to change)</em>（赛道地图配色，点击更改）（设置了 <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> 时为 <em>(click, or wheel btn 5/6)</em>（点击，或方向盘按钮 5/6））；滑块 <em>Track map mini-sectors (80 per lap)</em>（赛道地图迷你分段，每圈 80 段）；当前赛道的 <em>Track map rotation (0 deg, this circuit)</em>（赛道地图旋转）、<em>[ ] Track map mirrored</em>（赛道地图镜像）和 <em>&gt;&gt; Re-record this track map</em>（重新录制本赛道地图）（点击后变为 <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em>（将在下一个干净圈重新录制，点击取消））；滑块 <em>Brake beep: only stops losing 50+ km/h</em>（刹车蜂鸣：仅减速 50 km/h 以上的刹车点）（或 <em>every braking point</em>（每个刹车点））；<em>Text font: Auto (Consolas) (click to change)</em>（文字字体）；<em>Text weight: Light (click to change)</em>（文字粗细）；<em>[ ] Box rate + cost labels (Hz, ms per frame)</em>（框刷新率 + 开销标签）。</td></tr>
-  <tr><td>底部</td><td>版本号（<em>ver. 26.12.02.2</em>）、作者和致谢行。</td></tr>
+  <tr><td>底部</td><td>版本号（<em>ver. 26.12.04.2</em>）、作者和致谢行。</td></tr>
 </table>
 <p><strong>Reset timing tower</strong>（重置计时塔）会清除排名表的差距和历史（例如在重新开始后数据错乱时）；
 一圈后差距会恢复。在开关旋钮列表中，此项显示 <em>press to reset</em>（按下以重置），
@@ -293,7 +297,7 @@ mouse.</em>（进入赛车后按该键（rF2 控制设置中的 "Toggle Cursor"�
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.02.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.04.2</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">悬停：显示所在位置</text>
@@ -355,12 +359,13 @@ ElementToggleButton)</em>），设置列表上方为 <em>Buttons 20 / 21 change 
 <span style="color:#ff7373">刹车与底盘</span>（ABS、刹车平衡、前后防倾杆）、
 <span style="color:#ff9e33">发动机与 TC</span>（牵引力控制、TC 断油、TC 滑移、燃油混合比、换挡点）、
 <span style="color:#73f280">策略</span>（燃油 stint 时长、燃油框简单/高级、所需进站次数、轮胎最大磨损、轮胎目标时间）、
-<span style="color:#cc99ff">HUD</span>（维修区限速、赛道地图配色、雷达范围：前后 10、15、20 或 25 m）、
+<span style="color:#cc99ff">HUD</span>（维修区限速、赛道地图配色、雷达范围：前后 10、15、20 或 25 m、踏板曲线时长、
+维修区计时框时间、燃油框数值、轮胎框数值、最后一圈提示）、
 <span style="color:#bfbfbf">遮挡框</span>（不透明度、灰度）、
 <span style="color:#73b8ff">驾驶位置</span>（视野、座椅前后、座椅高度）以及
 <span style="color:#ffe659">大灯</span>。所属面板已关闭的设置会变灰并显示
 "(panel off)"（面板已关），旋钮会跳过它。每个设置旁都有一个小图标。刹车平衡显示遥测中赛车真实的前轴比例；其他
-通过按 rF2 按键实现的设置显示已发送的步数。开关列表以 <strong>ESC</strong> 项开头：切换它会在 rFactor 2 中按下 Esc，用于关闭聊天框（否则它会把按键当作输入文字）或返回车库。"上"（或逆时针旋转）
+通过按 rF2 按键实现的设置显示已发送的步数。开关列表以 <strong>ESC</strong> 项开头（<em>&lt;&lt; ESC  (close chat / back to garage)</em>，关闭聊天 / 返回车库）：切换它会在 rFactor 2 中按下 Esc，用于关闭聊天框（否则它会把按键当作输入文字）或返回车库。"上"（或逆时针旋转）
 使高亮上移；顺时针旋转使其下移。左右设置列表也是如此。</p>
 <p>每项设置显示什么，以及每点击一次如何变化：</p>
 <table>
@@ -373,9 +378,14 @@ ElementToggleButton)</em>），设置列表上方为 <em>Buttons 20 / 21 change 
   <tr><td>Required stops（必须进站次数）</td><td>0 到 9（为 0 时显示 <em>none</em>（无））。</td></tr>
   <tr><td>Tyre max wear（轮胎最大磨损）</td><td>每次点击 1%，5% 到 100%。</td></tr>
   <tr><td>Tyre target time（轮胎目标时间）</td><td>每次点击 5 分钟，0 到 600；为 0 时显示 <em>off</em>（隐藏轮胎磨损目标框）。</td></tr>
-  <tr><td>Pit lane limit（维修区限速）</td><td>每次点击 1 km/h（或 mph）；显示 <em>60 km/h (this track)</em>（本赛道）、<em>off (learned ~59 km/h)</em>（关，已学习约 59 km/h）或 <em>off</em>。处于关闭状态时，只有向上点击才会开启。</td></tr>
+  <tr><td>Pit lane limit（维修区限速）</td><td>每次点击 1 km/h（或 mph）；显示 <em>60 km/h (this track)</em>（本赛道）、<em>off (track file 60 km/h)</em>（关，赛道文件 60 km/h）、<em>off (learned ~59 km/h)</em>（关，已学习约 59 km/h）或 <em>off</em>。处于关闭状态时，只有向上点击才会开启。</td></tr>
   <tr><td>Track map colour（赛道地图配色）</td><td>循环切换 <em>off</em>、<em>vs my personal best</em>（对比我的个人最快）、<em>vs my session best</em>（对比我的本节最快）、<em>vs session fastest (anyone)</em>（对比本节全场最快）。</td></tr>
   <tr><td>Radar range（雷达范围）</td><td>循环 10、15、20 和 25 m（<em>25 m ahead/behind</em>，前/后 25 m）；同时设置前方和后方范围。侧向范围不变。</td></tr>
+  <tr><td>Pedal trace time（踏板曲线时长）</td><td>踏板曲线显示多少秒，每次点击 1 秒，3 到 20（<em>10 s shown</em>，显示 10 秒）。</td></tr>
+  <tr><td>Pit box time（维修区计时框时间）</td><td>排名表的维修区计时框计什么时间：<em>pit lane time</em>（维修通道时间，从进入到驶出）或 <em>standing time</em>（静止时间，停在维修位中）；任意点击即切换。</td></tr>
+  <tr><td>Fuel box figure（燃油框数值）</td><td><em>litres</em>（升）或 <em>laps left (0 L at line)</em>（剩余圈数，过线时 0 L）：燃油框的第一个数值以升显示，还是以 Laps Left at Line 显示；任意点击即切换。</td></tr>
+  <tr><td>Tyre box figure（轮胎框数值）</td><td><em>wear per lap</em>（每圈磨损）或 <em>laps to 15%</em>（到 15% 的圈数）：轮胎框四个数字显示什么；任意点击即切换。</td></tr>
+  <tr><td>Last lap notice（最后一圈提示）</td><td><em>on</em>（开）或 <em>off</em>（关）；任意点击即切换。</td></tr>
   <tr><td>Cover box opacity / shade（遮挡框不透明度 / 灰度）</td><td>每次点击 5%，0% 到 100%（灰度显示如 <em>40% white</em>（40% 白））。</td></tr>
   <tr><td>Field of view（视野）、Seat fore/aft（座椅前后）、Seat height（座椅高度）</td><td>按 rFactor 2 的按键，像底盘设置一样显示步数。</td></tr>
   <tr><td>Headlights（大灯）</td><td>每次旋转按一次大灯键，无论朝哪个方向转（旋钮静止半秒即视为一次旋转结束）。显示 <em>on</em>（开）、<em>off</em>（关）、<em>turn to switch</em>（旋转以切换）、<em>no key set</em> 或 <em>wheel only: add key in rF2</em>（仅方向盘：请在 rF2 中添加按键）。</td></tr>
@@ -461,6 +471,10 @@ ElementToggleButton=23</pre>
     因此车辆是滑动而不是跳动。</p>
     <p>位置来自每辆车的实时遥测，每秒约 50 次，因此光点相对真实车辆没有延迟。
     某辆车半秒没有遥测时，会退回到较慢的计时数据。</p>
+    <p><strong>路面：</strong>你周围的路面会以淡色画在车辆下方，真实的路肩边缘（赛道界限）画成细线，
+    维修通道也一样。它来自赛道自己的 AI 文件，也就是构建<a href="#map">赛道地图</a>所用的同一个文件，
+    因此需要打开赛道地图。它会像车辆一样从雷达范围之外滑入。<code>[Radar] ShowRoad=0</code> 关闭它；
+    <code>RoadAlpha</code>（0.10）设置路面的浓度，<code>RoadEdgeAlpha</code>（0.35）设置边缘线的浓度。</p>
     <p>可以用 <code>[Radar] FootprintBufferMeters</code> 为每辆车设置可选的安全余量。</p>
     <p>雷达默认看前方 10 m、后方 25 m、左右各 20 m
     （<code>RangeForwardMeters</code>、<code>RangeRearMeters</code>、<code>RangeSideMeters</code>；
@@ -477,6 +491,9 @@ ElementToggleButton=23</pre>
       <code>SideBarMaxClosingSpeedMps</code>）不会触发侧方条：它是一闪而过，不是并排。正后方、对向
       或横穿的车也不会触发，维修区内也没有侧方条。</li>
       <li>侧方条在屏幕边缘最强，向屏幕中间逐渐变淡。</li>
+      <li>侧方条是<span class="swatch" style="background:#ff0000"></span>红色，单一纯色：远近只体现在浓度上，
+      从不体现在颜色上。车辆在你侧方 3 m 以内（<code>SideBarNearMeters</code>）时为满浓度（边缘处 60%，
+      <code>SideBarAlphaNear</code>），在红区边缘、也就是它刚出现的位置，淡到 18%（<code>SideBarAlphaFar</code>）。</li>
       <li>车辆离开区域时，它的条在淡出过程中变成绿色
       （<code>SideBarFadeToGreenEnabled</code>）。</li>
       <li>当车辆在侧向非常近时（默认 3 m，<code>SideBarTooCloseMeters</code>），它那部分条会
@@ -491,8 +508,11 @@ ElementToggleButton=23</pre>
       <rect x="0" y="40" width="14" height="180" fill="#e53935" opacity="0.75"/>
       <circle cx="200" cy="130" r="105" fill="#1c1d20" opacity="0.7"/>
       <circle cx="200" cy="130" r="105" fill="none" stroke="#6b6f76" stroke-width="1.5"/>
+      <path d="M150 232 Q160 130 205 28 L262 34 Q222 130 246 232 Z" fill="#cfd2d6" opacity="0.10"/>
+      <path d="M150 232 Q160 130 205 28 M246 232 Q222 130 262 34" fill="none" stroke="#cfd2d6" stroke-width="1.2" opacity="0.35"/>
       <line x1="200" y1="25" x2="200" y2="235" stroke="#4a4d53"/>
       <line x1="95" y1="130" x2="305" y2="130" stroke="#4a4d53"/>
+      <text x="268" y="215" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">路面边缘</text>
       <rect x="191" y="111" width="18" height="38" rx="4" fill="#e6e6e6"/>
       <rect x="164" y="104" width="18" height="38" rx="4" fill="#e53935"/>
       <rect x="215" y="45" width="18" height="40" rx="4" fill="#bfc3c9"/>
@@ -501,7 +521,7 @@ ElementToggleButton=23</pre>
       <text x="22" y="34" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">侧方条</text>
       <text x="96" y="100" fill="#ff8a80" font-size="13" font-family="Segoe UI, sans-serif">并排</text>
     </svg>
-    <figcaption>左侧有车并排：它的光点变红，左边缘的条亮起。</figcaption>
+    <figcaption>左侧有车并排：它的光点变红，左边缘的条亮起。淡色带是路面，边缘为细线。</figcaption>
   </figure>
 </div>
 
@@ -544,7 +564,7 @@ ElementToggleButton=23</pre>
         变成<span class="swatch" style="background:#f21f1a"></span>红色，显示 <strong>OVER SPEED</strong>（超速），闪烁速度
         加倍。挡位和车速照常显示。限速值是你为该赛道设置的值（
         <strong>Pit lane limit</strong> 旋钮设置，见<a href="#warnings">仪表上方的警告</a>）；
-        没有设置时，会在你第一次开着限速器行驶时学习，按车辆和赛道保存，在此之前框
+        没有设置时，使用赛道自身文件中的限速；也没有的话，会在你第一次开着限速器行驶时学习，按车辆和赛道保存，在此之前框
         保持琥珀色。学到的限速只是你的限速器把车限制住的速度，所以如果赛车限速器允许的速度高于
         维修区限速，请设置真实值。只要你已进入维修区本身（而非入口道路），即使限速器
         关闭也会显示 <strong>OVER SPEED</strong>。</li>
@@ -648,16 +668,24 @@ ElementToggleButton=23</pre>
     <strong>FCY LAST LAP</strong>（最后一圈）和 <strong>RACE HALTED</strong>（比赛中止）（游戏未提供阶段时显示普通的 <strong>FULL COURSE YELLOW</strong>（全场黄旗））；
     比赛恢复后消失。多个警告可以共用一行，例如
     <em>YELLOW S1 S3   STOPPED 420 m</em>。被出示蓝旗时显示蓝色的
-    <strong>BLUE FLAG</strong>（蓝旗）行；收到处罚时显示红色的 <strong>PENALTY</strong>（处罚）行 5 秒
+    <strong>BLUE FLAG</strong>（蓝旗）行；收到处罚时显示红色的 <strong>PENALTY</strong>（处罚）行 8 秒
     （多于一个时显示 <strong>PENALTY x2</strong>）；之后挡位框角上会挂一个小的红色 <strong>P</strong>
-(<strong>P2</strong>, ...) 标签，直到处罚执行完毕。rFactor 2 不会说明是哪种
-    处罚。</p>
+(<strong>P2</strong>, ...) 标签，直到处罚执行完毕。</p>
+    <p><strong>处罚详情：</strong>这一行还会写出处罚类型、停车时间和原因，例如
+    <em>PENALTY: STOP/GO 10 s  (Speeding In Pitlane)</em>（停车处罚 10 秒，维修区超速）或 <em>PENALTY: DRIVE-THROUGH</em>（通过维修区处罚）（由管理员判罚时没有原因）。
+    有多个处罚时，显示最新的那个。rFactor 2 只告诉插件你有几个处罚，所以详情是从 rFactor 2 在你驾驶时录制的回放中读取的；
+    它们会比数量晚一秒左右到达，到达时这一行会再显示 8 秒。这需要在 rFactor 2 设置中打开 <em>Record Replays</em>（录制回放）
+    并关闭 <em>Record To Memory</em>（录制到内存）；否则这一行只显示数量。
+    <code>[GearDisplay] ShowPenaltyKind=0</code> 关闭详情。</p>
     <h3>维修区限速</h3>
     <p>一旦你请求进站，车速框正上方会出现 <strong>PIT LIMIT 60 km/h</strong>（维修区限速 60 km/h），直到你
     进入维修区或打开限速器。用 <strong>Pit lane limit</strong> 旋钮设置为每条赛道设定限速
     （见<a href="#rotaries">旋钮菜单</a>）：每次点击 1 km/h，第一次点击从
-    学到的限速开始，调到 20 以下则重新关闭。没有设定限速时，这一行显示学到的值，
-    前面带 "~"。</p>
+    学到的限速开始，调到 20 以下则重新关闭。没有设定限速时，使用赛道自身文件中的限速：
+    大多数赛道都提供（比赛中用比赛限速，排位赛中用排位限速，其他情况用普通限速），此时第一次旋钮点击从它开始。
+    两者都没有时，这一行显示学到的值，前面带 "~"，或者只显示 <em>PIT LIMIT</em>。</p>
+    <p>如果你进站时有处罚要执行，这一行会补充说明这次进站执行的是哪一项：
+    <em>PIT LIMIT 60 km/h  -  SERVE STOP/GO 10 s</em>（执行停车处罚 10 秒）（类型未知时为 <em>SERVE PENALTY</em>）。</p>
     <figure>
       <svg viewBox="0 0 400 176" role="img" aria-label="赛道警告行及其颜色">
         <rect width="400" height="176" fill="#3b4048"/>
@@ -675,7 +703,7 @@ ElementToggleButton=23</pre>
         <text x="186" y="108" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">让更快的车通过</text>
         <rect x="14" y="120" width="160" height="22" rx="3" fill="#1e2126" stroke="#e53935"/>
         <text x="94" y="135" fill="#e53935" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PENALTY</text>
-        <text x="186" y="135" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">显示 5 秒，之后挡位框上挂 P 标签</text>
+        <text x="186" y="135" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">类型 + 原因显示 8 秒，之后挂 P 标签</text>
         <rect x="14" y="147" width="160" height="22" rx="3" fill="#1e2126" stroke="#cfd2d6"/>
         <text x="94" y="162" fill="#cfd2d6" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
         <text x="186" y="162" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">已请求进站，限速器关闭</text>
@@ -722,13 +750,19 @@ ElementToggleButton=23</pre>
       <span class="swatch" style="background:#ffb300"></span><strong>刹车</strong>。主线是你
       踩下的量。下面同色的淡线显示赛车实际使用的量：刹车为 ABS 作用后
       车轮的刹车压力；油门为牵引力控制作用后剩下的部分。没有任何干预时
-      它藏在主线之下，所以能看到淡色阴影，就说明 ABS 或 TC 在工作。</li>
+      它只在两者不同的地方显示，所以能看到淡色阴影，就说明 ABS 或 TC 在工作。</li>
+      <li>电子系统介入的地方，主线会变色：ABS 工作处刹车线变成
+      <span class="swatch" style="background:#ff40a6"></span><strong>粉色</strong>，TC 断油处油门线变成
+      <span class="swatch" style="background:#b373ff"></span><strong>紫罗兰色</strong>，一眼就能看出它们在哪里起作用
+      （<code>ShowAbsTcColour</code>；淡线由 <code>ShowAbsTcLine</code> 控制；
+      <code>AbsTcMinGap</code> = 多大的削减才算数，默认 3%）。</li>
       <li>顶部的两条细带标出车轮抱死
       （<span class="swatch" style="background:#ffb300"></span>琥珀色，刹车时）或打滑
       （<span class="swatch" style="background:#26c6da"></span>青色，给油时）的位置；滑移越强，标记越高、
       越亮。</li>
     </ul>
-    <p>曲线覆盖约最近 10 秒，最新的在右侧。静止 2 秒且脚离开踏板后整个面板淡出
+    <p>曲线默认覆盖最近 10 秒，最新的在右侧；可用 <strong>Pedal trace time</strong> 旋钮设置或
+    <code>[PedalTrace] WindowSeconds</code> 设为 3 到 20 秒。静止 2 秒且脚离开踏板后整个面板淡出
     （<code>[PedalTrace] IdleFadeSeconds</code>），移动或踩下踏板时恢复；在布局模式中永不淡出。
     多大的滑移才计入由 <code>SlipDeadzone</code> /
     <code>SlipFullScale</code>（抱死）和 <code>SpinDeadzone</code> / <code>SpinFullScale</code>（打滑）设置。</p>
@@ -739,10 +773,17 @@ ElementToggleButton=23</pre>
       <rect x="20" y="20" width="360" height="150" rx="8" fill="#1c1d20" opacity="0.85"/>
       <line x1="30" y1="95" x2="370" y2="95" stroke="#4a4d53" stroke-dasharray="4 4"/>
       <polyline fill="none" stroke="#26c6da" stroke-width="3" points="30,35 120,35 135,160 200,160 215,120 250,80 290,35 370,35"/>
-      <polyline fill="none" stroke="#ffb300" stroke-width="3" points="30,160 128,160 140,40 175,45 200,110 215,160 370,160"/>
+      <polyline fill="none" stroke="#ffb300" stroke-width="3" points="30,160 128,160 140,40 150,42"/>
+      <polyline fill="none" stroke="#ff40a6" stroke-width="3" points="150,42 175,45 188,78"/>
+      <polyline fill="none" stroke="#ffb300" stroke-width="3" points="188,78 200,110 215,160 370,160"/>
+      <polyline fill="none" stroke="#ffb300" stroke-width="2" opacity="0.4" points="150,52 165,62 175,50 188,80"/>
+      <polyline fill="none" stroke="#b373ff" stroke-width="3" points="250,80 270,57"/>
+      <polyline fill="none" stroke="#26c6da" stroke-width="2" opacity="0.4" points="250,92 270,75 290,40"/>
+      <text x="150" y="32" fill="#ff40a6" font-size="11" font-family="Segoe UI, sans-serif">ABS</text>
+      <text x="268" y="96" fill="#b373ff" font-size="11" font-family="Segoe UI, sans-serif">TC</text>
       <text x="300" y="185" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">时间 &rarr; 现在</text>
     </svg>
-    <figcaption>刹车，然后回到油门。</figcaption>
+    <figcaption>刹车，然后回到油门：ABS 工作处为粉色，TC 断油处为紫罗兰色，下方是 ABS/TC 作用后的淡线。</figcaption>
   </figure>
 </div>
 
@@ -763,7 +804,8 @@ ElementToggleButton=23</pre>
       落后时向右增长。它的颜色表示趋势而非正负：
       <span class="swatch" style="background:#43a047"></span>差值朝你有利的方向变化（正在赢时间）时为绿色，
       <span class="swatch" style="background:#e53935"></span>朝不利方向变化时为红色，所以一旦
-      优势开始流失就会立刻显示红色。条上的数字始终为白色。在有本节最快圈之前（出场圈
+      优势开始流失就会立刻显示红色。趋势按最近 0.4 秒测量（<code>ColorWindowSeconds</code>），
+      小于 4 ms 的变化保持原有颜色（<code>ColorDeadbandSeconds</code>）。条上的数字始终为白色。在有本节最快圈之前（出场圈
       和第一个飞驰圈），这一行显示 <em>no session best set yet</em>（尚无本节最快圈）。</li>
       <li>个人最快行只是一个数字，<strong>PB +0.120</strong>，领先历史最快时为绿色，落后时为
       红色。在你还没有个人最快时，布局模式中显示 <em>PB --.---</em>。</li>
@@ -787,11 +829,13 @@ ElementToggleButton=23</pre>
       <li>一圈被切成 200 个等长小段（<code>SegmentCount</code>）。每段只是纯绿或纯红，
       无论差距多大；你驶过新的一段时它会渐显。</li>
       <li>每条带下面有一条细线，显示你在该处的踏板动作：踩油门处为绿色，刹车处为红色，
-      滑行时不显示（<code>AccelLineEnabled</code>）。</li>
+      滑行时不显示（<code>AccelLineEnabled</code>）。踏板超过 10% 才算数
+      （<code>AccelLineThrottleThreshold</code>、<code>AccelLineBrakeThreshold</code>）。</li>
     </ul>
     <p>当 DRS 可用及开启时，会出现一个小的 <strong>DRS 标志</strong>。它是独立面板：
     在你移动它之前位于圈速差条正下方，即使圈速差条关闭也会显示，大小只由
-    <code>[LapDelta] DrsScale</code> 设置。DRS 允许使用但尚未开启时，它闪烁显示 <strong>OPEN DRS</strong>（打开 DRS），
+    <code>[LapDelta] DrsScale</code> 设置。DRS 允许使用但尚未开启时，它闪烁显示 <strong>OPEN DRS</strong>（打开 DRS）（0.4 秒，<code>[LapDelta] DrsIndicatorFlashPeriodSeconds</code>），
+
     开启后常亮显示 <strong>DRS ENGAGED</strong>（DRS 已开启）；快捷列表中的 <em>DRS sign + beep</em> 同时开关标志和
     蜂鸣。</p>
   </div>
@@ -837,14 +881,21 @@ ElementToggleButton=23</pre>
       <tr><th>列</th><th>含义</th></tr>
       <tr><td>名次</td><td>比赛名次。</td></tr>
       <tr><td>车号</td><td>仅在开启 <em>Car numbers (standings)</em> 时显示：<em>#7</em>。</td></tr>
+      <tr><td>起步以来</td><td>仅正赛：起步以来（相对发车格）获得或失去的名次，<span style="color:#3fd14a">绿色</span>向上三角加获得的名次数，<span style="color:#ff4040">红色</span>向下三角加失去的名次数，没有变化时为灰色 <em>-</em>（<code>ShowGridGain</code>）。</td></tr>
       <tr><td>+/-</td><td>上一圈中获得（<span style="color:#3fd14a">绿色</span>）或失去（<span style="color:#ff4040">红色</span>）的名次。</td></tr>
       <tr><td>姓名</td><td>缩短至 14 个字母。你自己那一行显示 <em>Name (you)</em>（姓名（你）），有专属颜色并在后面有一条淡色背景条。被你套圈的车显示为蓝色；领先你一圈或以上的车显示为红色。在 <code>RaceTrackOrder=0</code> 下，按赛道位置再次出现的车会在名字后显示圈数差，例如 <em>M. Rossi +1L</em>。</td></tr>
       <tr><td>差距</td><td>与该车相差的秒数，按差距在缩小还是拉大着色；你自己那一行为空，在维修区的车显示 <em>PIT</em>。不同圈的车用你最近的典型圈速换算成秒。</td></tr>
       <tr><td>圈数</td><td>对于不同圈的车：领先你（<em>+1</em>）或落后你（<em>-1</em>）几圈。</td></tr>
       <tr><td>上一圈</td><td>对方上一圈比你快为红色，你更快为绿色，若是本节最快圈则为<span style="color:#bf59ff">紫色</span>。</td></tr>
-      <tr><td>轮胎</td><td>默认关闭（<code>[RelativeTiming] ShowTyre=1</code>）。用 F1 配色显示配方字母：S 红、M 黄、H 白、I 绿、W 蓝；其他配方以灰色显示首字母，前后轮胎不同的车两者都显示（<em>S/M</em>），<em>-</em> 表示未知。开启后 rFactor 2 会向插件发送每辆车的数据，CPU 开销会稍高一点。</td></tr>
+      <tr><td>轮胎</td><td>每辆车的配方以四个小圆圈表示，按赛车布局排列（前轮一对在上，后轮一对在下），用 F1 配色：S 红、M 黄、H 白、I 绿、W 蓝；其他配方为灰色。前后轮胎不同的车显示两种颜色。<em>-</em> 表示未知。<code>ShowTyreIcon=0</code> 改为显示字母（前后不同时为 <em>S/M</em>）；<code>[RelativeTiming] ShowTyre=0</code> 隐藏该列。它会让 rFactor 2 向插件发送每辆车的数据，CPU 开销会稍高一点。</td></tr>
       <tr><td>进站后圈数</td><td>仅在开启 <em>Laps since pit (standings)</em> 时显示：<em>L12</em>，该车进站前显示 <em>L?</em>，在维修区内时变灰。</td></tr>
+      <tr><td>维修区计时框</td><td>该车已进站的次数，显示在一个小框中（<code>ShowPitStops</code>）。车在维修区内时，框变成<span style="color:#ff4040">红色</span>并显示走动的计时；重新回到赛道后，这次进站的时间以红色保留，直到它跑完这一圈。时间为维修通道时间（进入到驶出）或静止时间（停住不动）：<code>PitTimeMode</code> 0 或 1，也可用 <strong>Pit box time</strong> 旋钮设置。</td></tr>
+      <tr><td>处罚</td><td>一个红色方块，显示该车尚待执行的处罚数；没有时不显示（<code>ShowPenalties</code>）。</td></tr>
     </table>
+    <p><strong>组别行：</strong>表格上方一行显示你的组别、你在组内的名次以及组内车数，例如
+    <em>GT3   P4 / 12 in class</em>（组内第 4 / 共 12 辆），所有车同属一个组别时显示 <em>GT3   12 cars</em>（12 辆车）
+    （<code>ShowClassLine</code>）。每个附加项（起步以来三角、维修区计时框、处罚、配方圆圈、组别行）
+    都可以在 <code>[RelativeTiming]</code> 中单独关闭。</p>
     <p>某辆车的名次变化时，它整行会闪烁淡绿（上升）或淡红（下降）然后淡出。
     在按圈数计的比赛中，表头圈数显示为 <em>Lap 12.3 / 30</em>（总圈数为估计值时显示 <em>~30</em>），
     否则显示 <em>Total 12.3</em>，后面是剩余量：<em>8 laps remain</em>（剩 8 圈）、<em>23:10 remain</em>（剩 23:10），
@@ -856,27 +907,49 @@ ElementToggleButton=23</pre>
     显示为紫色。它起始于排名表正下方，在布局模式中可单独移动和缩放，并在快捷列表中有自己的行。</p>
     <p><strong>旁观队友：</strong>当队友驾驶你们共用的车时，rFactor 2 不会把任何车标记为你的。
     此时 HUD 使用你最后驾驶的车（保存为 <code>[Session] LastVehicle</code>），因此排名、挡位、
-    车速和燃油都跟随你的车，而不是随便一辆。用 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> 在
-    你不驾驶时显示 HUD。</p>
+    车速和燃油都跟随你的车，而不是随便一辆。</p>
     <p>表尾以紫色显示本节最快圈及其创造者，后面是你自己本节的最快圈（PB）。挥方格旗时表格
     冻结在当时的状态，因为领跑者完赛后游戏自己的差距数据就不再有意义。</p>
   </div>
   <figure>
-    <svg viewBox="0 0 400 250" role="img" aria-label="相对计时示意图">
-      <rect width="400" height="250" fill="#3b4048"/>
-      <rect x="15" y="15" width="370" height="220" rx="8" fill="#1c1d20" opacity="0.9"/>
-      <g font-family="Segoe UI, sans-serif" font-size="14" fill="#e6e6e6">
-        <text x="30" y="45">1</text><text x="60" y="45"></text><text x="90" y="45">M. Rossi</text><text x="250" y="45" text-anchor="end" fill="#ff7a7a">-24.6</text><text x="320" y="45" text-anchor="end" fill="#ff7a7a">1:46.9</text><text x="360" y="45" fill="#cfd2d6">M</text>
-        <text x="30" y="75">4</text><text x="56" y="75" fill="#3fd14a">+1</text><text x="90" y="75">J. Smith</text><text x="250" y="75" text-anchor="end" fill="#3fd14a">-1.8</text><text x="320" y="75" text-anchor="end" fill="#bf59ff">1:46.4</text><text x="360" y="75" fill="#cfd2d6">S</text>
-        <rect x="22" y="88" width="356" height="28" rx="4" fill="#3a3d44"/>
-        <text x="30" y="107" font-weight="700">5</text><text x="90" y="107" font-weight="700">You</text><text x="320" y="107" text-anchor="end" font-weight="700">1:47.2</text><text x="360" y="107" fill="#cfd2d6">M</text>
-        <text x="30" y="139">6</text><text x="56" y="139" fill="#ff4040">-1</text><text x="90" y="139">A. Novak</text><text x="250" y="139" text-anchor="end" fill="#ff7a7a">+0.9</text><text x="320" y="139" text-anchor="end" fill="#3fd14a">1:47.8</text><text x="360" y="139" fill="#cfd2d6">M</text>
-        <text x="30" y="171" fill="#6fa8ff">14</text><text x="90" y="171" fill="#6fa8ff">K. Lee</text><text x="250" y="171" text-anchor="end" fill="#6fa8ff">+3.2</text><text x="320" y="171" text-anchor="end" fill="#3fd14a">1:51.0</text><text x="360" y="171" fill="#cfd2d6">H</text>
-        <line x1="30" y1="190" x2="370" y2="190" stroke="#3a3d44"/>
-        <text x="30" y="216" fill="#bf59ff" font-size="13">Fastest lap  1:46.4  J. Smith</text>
+    <svg viewBox="0 0 400 290" role="img" aria-label="相对计时示意图">
+      <rect width="400" height="290" fill="#3b4048"/>
+      <rect x="10" y="10" width="380" height="268" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <g font-family="Segoe UI, sans-serif" font-size="13" fill="#e6e6e6">
+        <text x="22" y="32" fill="#cfd2d6" font-size="12">GT3   P4 / 12 in class</text>
+        <text x="22" y="52" fill="#9aa0a6" font-size="11">Stint 5.3 (12:34) | Lap 12.3 / 30 | 18 laps remain</text>
+        <text x="22" y="80">1</text><text x="90" y="80">M. Rossi</text><text x="232" y="80" text-anchor="end" fill="#ff7a7a">-24.6</text><text x="290" y="80" text-anchor="end" fill="#ff7a7a">1:46.9</text>
+        <polygon points="44,70 49,79 39,79" fill="#4de65a"/><text x="62" y="80" fill="#4de65a" text-anchor="end">2</text>
+        <text x="22" y="108">4</text><text x="90" y="108">J. Smith</text><text x="232" y="108" text-anchor="end" fill="#3fd14a">-1.8</text><text x="290" y="108" text-anchor="end" fill="#bf59ff">1:46.4</text>
+        <polygon points="44,98 49,107 39,107" fill="#4de65a"/><text x="62" y="108" fill="#4de65a" text-anchor="end">3</text><text x="80" y="108" fill="#3fd14a" text-anchor="end">+1</text>
+        <rect x="14" y="116" width="372" height="26" rx="4" fill="#3a3d44"/>
+        <text x="22" y="134" font-weight="700">5</text><text x="62" y="134" fill="#8d9097" text-anchor="end">-</text><text x="90" y="134" font-weight="700">You</text><text x="290" y="134" text-anchor="end" font-weight="700">1:47.2</text>
+        <text x="22" y="164">6</text><text x="90" y="164">A. Novak</text><text x="232" y="164" text-anchor="end" fill="#ff7a7a">+0.9</text><text x="290" y="164" text-anchor="end" fill="#3fd14a">1:47.8</text>
+        <polygon points="39,155 49,155 44,164" fill="#f24d4d"/><text x="62" y="164" fill="#f24d4d" text-anchor="end">1</text><text x="80" y="164" fill="#ff4040" text-anchor="end">-1</text>
+        <text x="22" y="192" fill="#6fa8ff">14</text><text x="90" y="192" fill="#6fa8ff">K. Lee</text><text x="232" y="192" text-anchor="end" fill="#6fa8ff">PIT</text><text x="290" y="192" text-anchor="end" fill="#3fd14a">1:51.0</text>
+        <line x1="22" y1="210" x2="378" y2="210" stroke="#3a3d44"/>
+        <text x="22" y="230" fill="#bf59ff" font-size="12">Fastest lap  1:46.4  J. Smith</text><text x="230" y="230" font-size="12">PB  1:47.2</text>
       </g>
+      <!-- tyre circles: front pair on top, rear pair below -->
+      <g stroke="#000" stroke-width="1">
+        <circle cx="303" cy="72" r="3" fill="#ffd21a"/><circle cx="311" cy="72" r="3" fill="#ffd21a"/><circle cx="303" cy="80" r="3" fill="#ffd21a"/><circle cx="311" cy="80" r="3" fill="#ffd21a"/>
+        <circle cx="303" cy="100" r="3" fill="#ff3333"/><circle cx="311" cy="100" r="3" fill="#ff3333"/><circle cx="303" cy="108" r="3" fill="#ff3333"/><circle cx="311" cy="108" r="3" fill="#ff3333"/>
+        <circle cx="303" cy="126" r="3" fill="#ffd21a"/><circle cx="311" cy="126" r="3" fill="#ffd21a"/><circle cx="303" cy="134" r="3" fill="#ffd21a"/><circle cx="311" cy="134" r="3" fill="#ffd21a"/>
+        <circle cx="303" cy="156" r="3" fill="#ff3333"/><circle cx="311" cy="156" r="3" fill="#ff3333"/><circle cx="303" cy="164" r="3" fill="#ffd21a"/><circle cx="311" cy="164" r="3" fill="#ffd21a"/>
+        <circle cx="303" cy="184" r="3" fill="#ffffff"/><circle cx="311" cy="184" r="3" fill="#ffffff"/><circle cx="303" cy="192" r="3" fill="#ffffff"/><circle cx="311" cy="192" r="3" fill="#ffffff"/>
+      </g>
+      <!-- pit boxes and penalty square -->
+      <g font-family="Segoe UI, sans-serif" font-size="12" text-anchor="middle">
+        <rect x="324" y="68" width="18" height="15" fill="none" stroke="#8d9097"/><text x="333" y="80" fill="#e6e6e6">1</text>
+        <rect x="324" y="96" width="18" height="15" fill="none" stroke="#8d9097"/><text x="333" y="108" fill="#e6e6e6">1</text>
+        <rect x="324" y="122" width="18" height="15" fill="none" stroke="#8d9097"/><text x="333" y="134" fill="#e6e6e6">1</text>
+        <rect x="318" y="152" width="30" height="15" fill="none" stroke="#f24040"/><text x="333" y="164" fill="#ff5959">24.1</text>
+        <rect x="318" y="180" width="30" height="15" fill="#cc1f1f"/><text x="333" y="192" fill="#ffffff">12.4</text>
+        <rect x="356" y="181" width="13" height="13" fill="#d92626"/><text x="362.5" y="192" fill="#ffffff" font-size="11">1</text>
+      </g>
+      <text x="200" y="262" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">起步以来  |  姓名  |  差距  |  上一圈  |  轮胎  |  维修区计时  |  处罚</text>
     </svg>
-    <figcaption>你已套圈 14 号车（蓝色）。J. Smith 拥有紫色的最快圈并上升了一个名次。</figcaption>
+    <figcaption>顶部为组别行。三角：起步以来的名次变化。14 号车（被套圈，蓝色）正在维修区，进站计时在走，还有一个处罚待执行；A. Novak 上一次进站用了 24.1 秒。每辆车的四个圆圈：它的轮胎配方。</figcaption>
   </figure>
 </div>
 
@@ -909,11 +982,20 @@ ElementToggleButton=23</pre>
     <code>FuelMarginLaps</code>），燃油会在终点前耗尽时为<span class="swatch" style="background:#e53935"></span>红色。
     情况变差时会显示消息 3 秒：<em>FUEL MARGINAL -- 12 min / 5.2 laps remain</em>
     或 <em>FUEL SHORT -- ...</em>。</p>
+    <p><strong>Laps Left at Line</strong>（过线剩余圈数，默认关闭）：把 <strong>Fuel box figure</strong> 旋钮设置设为
+    <em>laps left (0 L at line)</em>，或设置 <code>[FuelTyrePanel] FuelShowLapsLeft=1</code>，第一行燃油数据（正赛中为 Current
+    Fuel Load，练习赛和排位赛中为 Fuel Remaining）就会变成 <em>Laps Left at Line</em>：跑完当前这一圈之后燃油还够几圈，
+    例如 <em>3.4 laps</em>。0.0 表示你过线时油箱正好用空；低于 0 则到不了线。</p>
     <h3>轮胎</h3>
     <p>在表头 <em>Wear %/lap</em>（每圈磨损 %）下，一个按赛车布局排列的 2&times;2 网格（FL、FR、RL、RR）给出每条
     轮胎本圈的磨损百分比。某条轮胎磨损速度超过其近期平均值 1.5 倍时，数字变红。
     正赛中，若某条轮胎预计结束时剩余低于 40%，其数字还会染成橙色，低于 20% 则为红色。过线时，刚跑完那一圈的数据会在屏幕上保留 5 秒
     （<code>[FuelTyrePanel] TyreFreezeAfterLineSeconds</code>），之后才开始显示新一圈的数据。</p>
+    <p><strong>Laps to 15%</strong>（到 15% 的圈数，默认关闭）：把 <strong>Tyre box figure</strong> 旋钮设置设为
+    <em>laps to 15%</em>，或设置 <code>[FuelTyrePanel] TyreShowLapsLeft=1</code>，表头显示 <em>Laps to 15%</em>，
+    四个数字变成每条轮胎降到 15% 寿命还需的圈数（<code>TyreMinPercent</code>，默认 15）；
+    磨损数据不足以估算之前显示 <em>--</em>。</p>
+
     <ul>
       <li><strong>To 20% Life</strong>（到 20% 寿命）：最先降到 20% 的轮胎以及还需多久，例如
       <em>FR 24 min</em>。</li>
@@ -949,9 +1031,91 @@ ElementToggleButton=23</pre>
     <figcaption>燃油（正赛各行）、刚向前点击一次后的刹车平衡，以及右前轮磨损异常快（红色）的轮胎磨损。数值仅为示例。</figcaption>
   </figure>
 </div>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 130" role="img" aria-label="燃油框和轮胎框的剩余圈数视图">
+    <rect width="400" height="130" fill="#3b4048"/>
+    <g font-family="Segoe UI, sans-serif" fill="#e6e6e6">
+      <rect x="12" y="12" width="180" height="70" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="22" y="36" font-size="12" fill="#cfd2d6">Laps Left at Line</text><text x="182" y="36" font-size="12" text-anchor="end">3.4 laps</text>
+      <text x="22" y="58" font-size="12" fill="#cfd2d6">Fuel Required to Finish</text><text x="182" y="58" font-size="12" text-anchor="end">39.7 L</text>
+      <rect x="206" y="12" width="182" height="70" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <text x="218" y="32" font-size="12" fill="#8d9097">Laps to 15%</text>
+      <text x="230" y="54" font-size="15">21.4</text><text x="300" y="54" font-size="15">18.9</text>
+      <text x="230" y="74" font-size="15">26.0</text><text x="300" y="74" font-size="15">24.2</text>
+      <text x="200" y="106" font-size="11" fill="#9aa0a6" text-anchor="middle">过线剩余 0.0 圈 = 过线那一刻油箱正好用空</text>
+    </g>
+  </svg>
+  <figcaption>剩余圈数视图：燃油显示为本圈之后还够几圈，轮胎显示为各自降到 15% 还需几圈。</figcaption>
+</figure>
 
 <!-- ============================================================ -->
-<h2 id="stint">Stint 目标：省油与轮胎磨损</h2>
+<h2 id="wearspread">轮胎磨损分布</h2>
+<div class="feature">
+  <div>
+    <p>每条轮胎一圈又一圈的磨损有多均匀（快捷列表 FUEL, TYRES &amp; BRAKES 组中的 <em>Tyre wear spread (per lap)</em>）。
+    本节每个计入的圈都会纳入：进站圈、出站圈以及途经维修区的圈不计。在第一个计入的圈之前，框中显示
+    <em>Tyre wear spread: after a counted lap</em>（轮胎磨损分布：在计入一圈之后显示）。</p>
+    <p>标题为 <em>WEAR PER LAP  (8 laps, %)</em>（每圈磨损，8 圈，%）。下面是每条轮胎的箱线图（FL、FR、RL、RR，
+    按赛车布局排列），四条用同一个刻度，所以越靠右的箱子就确实磨损越多：</p>
+    <ul>
+      <li><strong>箱体</strong>覆盖中间一半的圈；</li>
+      <li>其中的<strong>白条</strong>是中位数（居中的那一圈）；</li>
+      <li><strong>须线</strong>向两侧延伸到最远的正常圈，超出须线的异常圈显示为小点（离群值）；</li>
+      <li><span class="swatch" style="background:#e53935"></span><strong>红点</strong>是上一圈。</li>
+    </ul>
+    <p>磨损最多的轮胎标签为琥珀色。下方 <em>Worst FR</em>（最差 FR）之下，这条轮胎会再画一次，
+    更大，使用从 0 开始的独立刻度，本圈到目前为止的磨损以一个移动的点表示：</p>
+    <ul>
+      <li><span class="swatch" style="background:#33d94d"></span><strong>绿色</strong>：处于正常节奏；</li>
+      <li><span class="swatch" style="background:#ff991a"></span><strong>橙色</strong>：比中位节奏高 3&ndash;15%；</li>
+      <li><span class="swatch" style="background:#f23333"></span><strong>红色</strong>：高出 15% 以上。</li>
+    </ul>
+    <p>下面一行给出刻度两端以及 <em>med 0.42   now 0.31</em>：每圈磨损的中位数和本圈到目前为止的磨损，单位为 %。
+    过线时，刚跑完的那一圈会在屏幕上保留几秒，与轮胎框相同。
+    <code>[WearSpread] Enabled</code>、<code>CenterXFraction</code>/<code>CenterYFraction</code>、<code>Scale</code>。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="轮胎磨损分布示意图">
+      <rect width="400" height="250" fill="#3b4048"/>
+      <rect x="15" y="10" width="370" height="230" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <g font-family="Segoe UI, sans-serif" font-size="12">
+        <text x="200" y="30" fill="#d9d9d9" text-anchor="middle">WEAR PER LAP  (8 laps, %)</text>
+        <text x="26" y="58" fill="#bfbfbf">FL</text><text x="206" y="58" fill="#ffa31a">FR</text>
+        <text x="26" y="98" fill="#bfbfbf">RL</text><text x="206" y="98" fill="#bfbfbf">RR</text>
+        <text x="200" y="140" fill="#d9d9d9" text-anchor="middle">Worst FR</text>
+        <text x="30" y="222" fill="#bfbfbf" font-size="10">0.00</text><text x="370" y="222" fill="#bfbfbf" font-size="10" text-anchor="end">0.55</text>
+        <text x="200" y="222" fill="#e6e6e6" font-size="10" text-anchor="middle">med 0.46   now 0.31</text>
+      </g>
+      <g stroke="#cfd2d6" stroke-width="1.5">
+        <!-- FL -->
+        <line x1="52" y1="54" x2="70" y2="54"/><line x1="96" y1="54" x2="116" y2="54"/>
+        <rect x="70" y="47" width="26" height="14" fill="#4a6d8c"/><line x1="82" y1="47" x2="82" y2="61" stroke="#fff" stroke-width="2.5"/>
+        <!-- FR -->
+        <line x1="236" y1="54" x2="262" y2="54"/><line x1="292" y1="54" x2="318" y2="54"/>
+        <rect x="262" y="47" width="30" height="14" fill="#4a6d8c"/><line x1="280" y1="47" x2="280" y2="61" stroke="#fff" stroke-width="2.5"/>
+        <!-- RL -->
+        <line x1="46" y1="94" x2="60" y2="94"/><line x1="82" y1="94" x2="98" y2="94"/>
+        <rect x="60" y="87" width="22" height="14" fill="#4a6d8c"/><line x1="70" y1="87" x2="70" y2="101" stroke="#fff" stroke-width="2.5"/>
+        <!-- RR -->
+        <line x1="228" y1="94" x2="244" y2="94"/><line x1="268" y1="94" x2="284" y2="94"/>
+        <rect x="244" y="87" width="24" height="14" fill="#4a6d8c"/><line x1="255" y1="87" x2="255" y2="101" stroke="#fff" stroke-width="2.5"/>
+        <!-- worst, big -->
+        <line x1="190" y1="180" x2="250" y2="180"/><line x1="320" y1="180" x2="350" y2="180"/>
+        <rect x="250" y="164" width="70" height="32" fill="#4a6d8c"/><line x1="290" y1="164" x2="290" y2="196" stroke="#fff" stroke-width="3"/>
+      </g>
+      <circle cx="104" cy="54" r="3.5" fill="#e53935"/><circle cx="300" cy="54" r="3.5" fill="#e53935"/>
+      <circle cx="90" cy="94" r="3.5" fill="#e53935"/><circle cx="262" cy="94" r="3.5" fill="#e53935"/>
+      <circle cx="132" cy="54" r="2.5" fill="#cfd2d6"/>
+      <circle cx="202" cy="180" r="9" fill="#000"/><circle cx="202" cy="180" r="7.5" fill="#33d94d"/>
+      <text x="202" y="160" fill="#33d94d" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
+    </svg>
+    <figcaption>每条轮胎每圈磨损的箱线图（红点 = 上一圈，灰色小点 = 离群值），下面是最差的轮胎及本圈到目前为止的磨损：绿色，节奏正常。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="stint">
+Stint 目标：省油与轮胎磨损</h2>
 <p>适用于按固定时长 stint 进行的耐力赛。两者都在 INI 中设置，在布局模式中可移动和缩放，并可
 用快捷列表中各自的行关闭。</p>
 <h3>燃油框（简单或高级）</h3>
@@ -1141,7 +1305,11 @@ ElementToggleButton=23</pre>
     左。每个车轮最多可显示三个数字：<strong>now</strong>（当前），以及上一个完整圈的 <strong>min</strong>（最低）和
     <strong>max</strong>（最高）。最低值告诉你刹车在直道上是否冷却过度，
     最高值告诉你在重刹时是否过热。</p>
-    <p>在列表中该框自己那一行下面选择列（"Brake temps: now / last lap min / last lap max"）。
+    <p>框中两组车轮上方分别标有 <em>LEFT</em>（左）和 <em>RIGHT</em>（右），其下是列名 <em>now</em>（当前）、
+    <em>min</em>（最低）和 <em>max</em>（最高），每行开头为 <em>Front</em>（前）和 <em>Rear</em>（后）。</p>
+    <p>在列表中该框自己那一行 <em>Brake temps (front / rear)</em> 下面选择列：<em>Brake temps:
+    now</em>、<em>Brake temps: last lap min</em> 和 <em>Brake temps: last lap max</em>（INI：<code>[BrakeTemps]
+    ShowNow</code>、<code>ShowMin</code>、<code>ShowMax</code>，默认全部开启）。
     完成一圈之前，最低和最高显示 "--"。三列都关闭时框中显示
     <em>no columns on</em>（未开启任何列）。</p>
     <p>颜色随温度变化：<span class="swatch" style="background:#5a9cff"></span>偏冷、
@@ -1149,8 +1317,10 @@ ElementToggleButton=23</pre>
     <span class="swatch" style="background:#ff9a1a"></span>偏热和
     <span class="swatch" style="background:#ff3333"></span>过热，之间平滑过渡。rFactor 2 不会告诉
     插件赛车的理想刹车温度，所以叠加层根据车名选择范围：Porsche Cup 和
-    GT4 200&ndash;650&deg;C、GT3 200&ndash;700、GTE 250&ndash;700、GP3/F3 250&ndash;750、房车 150&ndash;600、
-    碳刹车（Super Formula、IndyCar、LMP1、F1）最高 900&ndash;1000。其他车辆，或设置
+    GT4 200&ndash;650&deg;C、Radical 和 LMP3 200&ndash;650、GT3 200&ndash;700、GTE 250&ndash;700、Nissan GTX
+    250&ndash;750、GP3/F3 及其他初级方程式 250&ndash;750、房车和历史赛车 150&ndash;600、
+    碳刹车 300&ndash;900（Super Formula、IndyCar）和 350&ndash;1000（LMP1、Formula E、F1）。第一个数字是
+    偏冷的上限，第二个是偏热的起点。其他车辆，或设置
     <code>[BrakeTemps] AutoRanges=0</code> 时，使用 <code>ColdC</code>、<code>GoodFromC</code>、<code>GoodToC</code>、
     <code>HotC</code>（默认 250 / 350 / 650 / 800 &deg;C）。
     车速框使用 mph 时以 &deg;F 显示。默认关闭。</p>
@@ -1295,6 +1465,84 @@ ElementToggleButton=23</pre>
 </div>
 
 <!-- ============================================================ -->
+<h2 id="gforce">G 值圆</h2>
+<div class="feature">
+  <div>
+    <p>赛车所受的力，与你的身体感受一致（快捷列表 CAR &amp; FFB 组中的 <em>G-force circle</em>）。一个点在
+    间隔 1 g 的圆环内移动：过弯时左右移动，刹车时向上，加速时向下，所以右弯会让它向左移。
+    最外圈为 3 g（<code>[GForce] MaxG</code>）；更大的力停在边缘。</p>
+    <ul>
+      <li>刹车时点为<span class="swatch" style="background:#ffb300"></span><strong>琥珀色</strong>，
+      加速时为<span class="swatch" style="background:#26d9f2"></span><strong>青色</strong>（与踏板曲线的颜色相同），
+      两者都不是时为白色。</li>
+      <li>它后面有一条柔和的琥珀色拖尾，显示它在最近 5 秒内经过的位置，并逐渐淡出
+      （<code>ShowTrail</code>、<code>TrailSeconds</code>，0.5 到 10）。点停留最久的地方，拖尾叠加得更亮。</li>
+      <li>下方的 <em>CORNER 2.1 g</em>（过弯）和 <em>BRAKE 1.8 g</em>（刹车，琥珀色）是侧向和刹车方向的峰值力。
+      新的峰值立即显示，保持 1 秒（<code>PeakHoldSeconds</code>），然后以每秒 0.5 g 下降
+      （<code>PeakDecayGPerSecond</code>）。保持期间数字明亮，下降期间较暗。</li>
+      <li>右侧可选的上下方向力条（<code>ShowVertical=1</code>，默认关闭）范围为 0 到 2 g，
+      在 1 g（静止）处有刻度。</li>
+    </ul>
+    <p>它可以在布局模式中移动和缩放（<code>CenterXFraction</code>、<code>CenterYFraction</code>、
+    <code>Scale</code>）。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="G 值圆示意图">
+      <rect width="400" height="260" fill="#3b4048"/>
+      <rect x="90" y="10" width="220" height="240" rx="8" fill="#1c1d20" opacity="0.85"/>
+      <g fill="none" stroke="#999" stroke-opacity="0.45" stroke-width="1.5">
+        <circle cx="200" cy="112" r="30"/><circle cx="200" cy="112" r="60"/><circle cx="200" cy="112" r="90"/>
+      </g>
+      <line x1="110" y1="112" x2="290" y2="112" stroke="#999" stroke-opacity="0.3"/>
+      <line x1="200" y1="22" x2="200" y2="202" stroke="#999" stroke-opacity="0.3"/>
+      <g fill="#ffbf33">
+        <circle cx="200" cy="140" r="10" opacity="0.06"/><circle cx="185" cy="120" r="10" opacity="0.08"/>
+        <circle cx="160" cy="95" r="10" opacity="0.10"/><circle cx="168" cy="72" r="10" opacity="0.12"/>
+        <circle cx="185" cy="60" r="10" opacity="0.14"/>
+      </g>
+      <circle cx="196" cy="58" r="10" fill="#000"/><circle cx="196" cy="58" r="8.5" fill="#ffb300"/>
+      <g font-family="Segoe UI, sans-serif" font-size="10" fill="#9aa0a6">
+        <text x="232" y="110">1 g</text><text x="262" y="110">2 g</text><text x="292" y="110" text-anchor="end">3</text>
+        <text x="200" y="20" text-anchor="middle">刹车</text>
+      </g>
+      <text x="102" y="236" fill="#e6e6e6" font-size="13" font-family="Segoe UI, sans-serif">CORNER 2.1 g</text>
+      <text x="298" y="236" fill="#ffb300" font-size="13" text-anchor="end" font-family="Segoe UI, sans-serif">BRAKE 1.8 g</text>
+    </svg>
+    <figcaption>重刹入弯：琥珀色的点靠近顶部，淡出的拖尾从左侧（上一个弯）延伸而来。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="lastlap">LAST LAP 提示</h2>
+<div class="feature">
+  <div>
+    <p>正赛中，当你过线进入最后一圈时，一个带白旗的大号 <em>LAST LAP</em>（最后一圈）横幅会出现
+    4 秒（<code>[LastLap] ShowSeconds</code>），之后一个小号的 <em>LAST LAP</em> 留在原处，直到你
+    冲过方格旗（<code>KeepSmall=0</code> 去掉小号提示）。没有声音。</p>
+    <p>它跟随领跑者，因为领跑者完赛时所有人都随之完赛：在按圈数计的比赛中，领跑者进入最后一圈后你开始的那一圈
+    就是你的最后一圈；在计时赛中，则是时间耗尽且领跑者此后已过线之后你开始的那一圈。
+    所以被套圈的车也会在正确的那一圈收到提示。</p>
+    <p>用 <strong>Last lap notice</strong> 旋钮设置或 <code>[LastLap] Enabled</code> 开关它。它可以在布局模式中
+    移动和缩放（<code>CenterXFraction</code>、<code>CenterYFraction</code>、<code>Scale</code>）。</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 170" role="img" aria-label="LAST LAP 提示示意图">
+      <rect width="400" height="170" fill="#3b4048"/>
+      <rect x="60" y="16" width="280" height="60" rx="8" fill="#1c1d20" opacity="0.9"/>
+      <line x1="88" y1="28" x2="88" y2="66" stroke="#cfd2d6" stroke-width="3"/>
+      <path d="M90 28 H122 V48 H90 Z" fill="#ffffff"/>
+      <text x="220" y="58" fill="#ffffff" font-size="30" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">LAST LAP</text>
+      <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">过线时：大号横幅，4 秒</text>
+      <rect x="150" y="110" width="100" height="26" rx="5" fill="#1c1d20" opacity="0.9"/>
+      <path d="M160 116 H172 V124 H160 Z" fill="#ffffff"/>
+      <text x="212" y="128" fill="#ffffff" font-size="12" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">LAST LAP</text>
+      <text x="200" y="156" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">之后变小，直到方格旗</text>
+    </svg>
+    <figcaption>LAST LAP 提示：大号显示 4 秒，之后小号显示直到方格旗。</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
 <h2 id="conditions">赛道状况与天气</h2>
 <p>用于混合天气比赛的框。顶部给出轮胎建议：</p>
 <ul>
@@ -1396,13 +1644,15 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
 <div class="feature">
   <div>
     <p>赛道的俯视地图，每辆车一个点并各带标签，你自己的车会突出显示。
-    地图从你在新赛道上的第一个干净圈录制并保存，下次就能直接使用。
-    如果安装了 TinyPedal 且它已录制过该赛道，则改用它的地图
-    （<code>[TrackMap] TinyPedalMapDir</code>）。框会贴合赛道形状，框右上角正上方的小圆盘上有一个小
+    地图由赛道自身的 AI 路径（它的 .aiw 文件，直接从已安装的赛道中读取）构建，沿着路面中线绘制，
+    因此准确无误，第一圈就有，无需录制。维修通道以细灰线画在下方，在维修区内的车就放在这条线上
+    （<code>[TrackMap] ShowPitLane</code>）。只有无法读取 AI 路径的赛道，才会从你的第一个干净圈录制地图并保存，
+    或者在 TinyPedal 有该赛道地图时使用它的地图（<code>TinyPedalMapDir</code>）。<code>UseTrackAiw=0</code>
+    恢复为只使用录制的地图。框会贴合赛道形状，框右上角正上方的小圆盘上有一个小
     <strong>N</strong> 箭头指示北方（在框外，因此赛道永远不会穿过它）。</p>
     <p>每辆车的点都有自己的颜色，下方有一个简短的名字代码（会重叠的代码会被省略，
     名次靠前的车保留标签）。你自己的车是一个更大的、有专属颜色的点
-    （<code>PlayerOwnColor</code>）。维修区内的车变暗且无标签；退赛车辆和车库中的车
+    （<code>PlayerOwnColor</code>）。维修区内的车变暗、无标签，并位于维修通道线上；退赛车辆和车库中的车
     不显示。<code>ShowLabels=0</code> 隐藏代码。</p>
     <p>框内的消息：正在录制某赛道的第一张地图时显示 <em>Recording map</em>（正在录制地图）/ <em>drive one clean lap</em>（请跑一个干净圈）；
     没有地图且录制关闭时显示 <em>No map for &lt;track&gt;</em>（该赛道无地图）（或 <em>No track map</em>）；
@@ -1435,6 +1685,9 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
     <svg viewBox="0 0 400 240" role="img" aria-label="赛道地图示意图">
       <rect width="400" height="240" fill="#3b4048"/>
       <rect x="60" y="15" width="280" height="210" rx="12" fill="#0a0a0a" opacity="0.6"/>
+      <path d="M96 150 C 92 175, 120 196, 160 198" fill="none" stroke="#8d9097" stroke-width="2"/>
+      <circle cx="98" cy="166" r="5" fill="#e6e6e6" opacity="0.45" stroke="#111" stroke-width="1"/>
+      <text x="68" y="196" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">维修通道</text>
       <path d="M110 170 C 95 120, 120 60, 175 55 S 270 50, 290 85 S 300 150, 260 175 S 150 205, 110 170 Z"
             fill="none" stroke="#1c1d20" stroke-width="12" stroke-linejoin="round"/>
       <path d="M110 170 C 95 120, 120 60, 175 55" fill="none" stroke="#26d940" stroke-width="6"/>
@@ -1451,7 +1704,7 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
       <text x="320" y="60" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">N</text>
       <text x="75" y="36" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">vs session fastest</text>
     </svg>
-    <figcaption>对照本节最快圈着色：紫色处表示你超过了任何人在该处的最好成绩。</figcaption>
+    <figcaption>对照本节最快圈着色：紫色处表示你超过了任何人在该处的最好成绩。灰色细线是维修通道，上面有一辆在维修区内、变暗的车。</figcaption>
   </figure>
 </div>
 
@@ -1464,7 +1717,9 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
 </table>
 <p>DRS 蜂鸣只在 DRS 变为允许的那一刻响一次，在保持允许期间不再重复。其音高、时长
 以及两声之间的间隔由 <code>[DrsCue] BeepFrequencyHz</code>、<code>BeepDurationMs</code> 和
-<code>GapMs</code> 设置；<code>[DrsCue] Enabled=0</code> 将其静音。</p>
+<code>GapMs</code> 设置（默认 1200 Hz，每声 90 ms，间隔 80 ms）；<code>[DrsCue] Enabled=0</code> 将其静音，
+标志保留。如果 DRS 连续允许超过 40 秒（整节都可自由使用 DRS，例如某些练习赛），则既没有蜂鸣，也没有闪烁的
+<em>OPEN DRS</em>；DRS 开启时仍会显示 <em>DRS ENGAGED</em>。</p>
 <figure style="max-width:480px">
   <svg viewBox="0 0 400 150" role="img" aria-label="DRS 标志与 Brake React 框">
     <rect width="400" height="150" fill="#3b4048"/>
@@ -1489,18 +1744,22 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
   <li>蜂鸣在刹车点之前 0.3 秒响起（<code>[BrakeCue] LeadTimeSeconds</code>），这样以正常的
     反应速度，你的脚会在大致正确的位置踩到踏板。</li>
   <li>只有大的刹车点才会蜂鸣。快捷列表中的 <strong>Brake beep</strong> 滑块设置一个刹车点在你最快圈上
-    必须减速多少才会蜂鸣，范围从每个刹车点到 150 km/h。默认为 50 km/h。</li>
+    必须减速多少才会蜂鸣，范围从每个刹车点到 150 km/h。默认为 50 km/h。它显示为
+    <em>Brake beep: only stops losing 50+ km/h</em>，拉到最底时为 <em>Brake beep: every braking point</em>
+    （<code>[BrakeCue] MinSpeedDropKmh</code>）。</li>
   <li>屏幕底部附近的小 <strong>Brake React</strong> 框显示每次蜂鸣后你多久碰到
     刹车，以及蜂鸣提前了多少：<em>Brake React 250ms avg | 230ms last | cue 300ms
     early</em>（平均 250ms | 最近 230ms | 提示提前 300ms）。它在第一次测得反应后出现，与其他面板一样可在布局模式中移动和缩放，
-    并可用 <code>[BrakeCue] ShowReactionStats=0</code> 隐藏。</li>
+    并可用 <code>[BrakeCue] ShowReactionStats=0</code> 隐藏。只有蜂鸣后 0.02 秒到 1.5 秒之间的反应才算数
+    （<code>ReactionMinSeconds</code>、<code>ReactionMaxSeconds</code>）；下面的自适应提前时间也限制在同一范围内。</li>
   <li>设置 <code>AdaptiveLeadTimeEnabled=1</code>（默认关闭）时，蜂鸣的提前时间跟随你自己的平均
     反应时间，而不是固定的 0.3 秒，让你的脚正好在刹车点踩到踏板。它默认关闭，是因为
     故意比最快圈刹得更晚会看起来像反应慢，从而不断把蜂鸣提前。</li>
   <li>刹车超过 20% 的位置记为刹车点（<code>BrakeThreshold</code>）；相距不到
     15 m 的点算作一个（<code>MinPointSpacingMeters</code>）。维修区内没有蜂鸣。</li>
   <li>蜂鸣的音高和时长由 <code>[BrakeCue]</code> 中的 <code>BeepFrequencyHz</code> 和 <code>BeepDurationMs</code>
-    设置。</li>
+    设置（默认 880 Hz、120 ms）。</li>
+
 </ul>
 <div class="note">蜂鸣跟随的是你自己的最快圈，而不是理想圈。把它当作提醒，而不是目标：如果
 你发现可以刹得更晚，那就去做，下一个最快圈会让蜂鸣跟着你移动。</div>
@@ -1537,7 +1796,8 @@ understood</em>（无法解析预报）或 <em>forecast out of date</em>（预�
 插件正在运行的标志。还可以显示一个小
 时钟。</p>
 <p>该框是一行用竖线分隔的统计，默认位于屏幕顶部中央（<code>AlignTop=1</code>；
-<code>AlignBottomRightCorner=1</code> 将其放到右下角）。每秒更新两次
+<code>AlignBottomRightCorner=1</code> 将其放到右下角；<code>AlignRightToPedalTrace=1</code> 让它的右边缘与
+踏板曲线的右边缘对齐）。在布局模式中拖动它会关闭这些选项，并把它留在你放下的位置。每秒更新两次
 （<code>[Performance] UpdateHz</code>）。它能显示的每一项统计及其 <code>[FrameLatency]</code> 键：</p>
 <table>
   <tr><th style="width:34%">屏幕文字</th><th>含义</th></tr>
@@ -1582,7 +1842,7 @@ Base Fidelity）：请在游戏中更改，而不是在这里。低于 1 GB 时�
 <p><strong>时钟</strong>（快捷列表中的 <em>Clock</em>）显示你电脑的当前时间，默认在右上角
 附近；<code>[Clock] ShowSeconds=1</code> 会加上秒。</p>
 <p><strong>DLL cost (by module)</strong>（DLL 开销，按模块），默认关闭，显示插件自身每帧占用多少时间，
-按面板拆分，以一根按模块划分的条显示，最大的在左侧，每部分标有名称和占比。
+按面板拆分，以一根按模块划分的条显示，最大的在左侧，每部分标有名称和占比（只有占 8% 或以上的部分才有标签，<code>[DllCost] LabelMinShare</code>）。
 表头显示 <em>DLL 0.412 ms/frame (render, 99.9% 1.20)   0.85% of a core   10 s</em>：游戏渲染线程上
 每帧的平均时间、最慢 0.1% 的帧，以及插件全部 CPU 使用量占一个核心的比例，统计范围为
 最近 10 秒（起初显示 <em>DLL cost: measuring...</em>（正在测量））。如果你想看 HUD 的开销，或想
@@ -1764,23 +2024,26 @@ Base Fidelity）：请在游戏中更改，而不是在这里。低于 1 GB 时�
   <tr><th style="width:26%">段</th><th>键</th></tr>
   <tr><td><code>[Shortcuts]</code></td><td><code>RotaryLeftXFraction</code>/<code>RotaryLeftYFraction</code>、<code>RotaryRightXFraction</code>/<code>RotaryRightYFraction</code> 和 <code>RotaryListScale</code> 设置旋钮列表的位置（也可在布局模式中拖动）；<code>KnobBoxCenterXFraction</code>/<code>YFraction</code>/<code>KnobBoxScale</code> 设置旋钮框；<code>StartupHintSeconds</code> 设置启动提示；<code>ResetConfirmSeconds</code> 设置确认 "Delete personal best" 的时间。rF2 控制的键盘扫描码：<code>AbsUpKey</code>/<code>AbsDownKey</code>、<code>TcUpKey</code>/<code>TcDownKey</code>、<code>TcCutUpKey</code>/<code>TcCutDownKey</code>、<code>TcSlipUpKey</code>/<code>TcSlipDownKey</code>、<code>BiasForwardKey</code>/<code>BiasRearwardKey</code>、<code>FrontArbUpKey</code>/<code>FrontArbDownKey</code>、<code>RearArbUpKey</code>/<code>RearArbDownKey</code>、<code>FovUpKey</code>/<code>FovDownKey</code>、<code>SeatForeKey</code>/<code>SeatAftKey</code>、<code>SeatUpKey</code>/<code>SeatDownKey</code>、<code>HeadlightsKey</code>。</td></tr>
   <tr><td><code>[TrackAlerts]</code></td><td><code>RangeMeters</code>（在前方多远范围内寻找停止车辆）、<code>StoppedKmh</code>、<code>SlowCornerFraction</code>、<code>GroupMeters</code>、<code>DwellSeconds</code>、<code>ShowSectorYellow</code>、<code>ShowPitLimitReminder</code>。</td></tr>
-  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>、<code>ShowNorth</code>、<code>ShowSectors</code>、<code>PlayerOwnColor</code>、<code>BackgroundAlpha</code>、<code>DeltaColourMode</code>、<code>DeltaSectorCount</code>、<code>DeltaAheadStrength</code>、<code>RotationDegrees</code>、<code>Mirror</code>、<code>LateralEnabled</code>/<code>LateralFlip</code>。</td></tr>
+  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>、<code>ShowNorth</code>、<code>ShowSectors</code>、<code>PlayerOwnColor</code>、<code>BackgroundAlpha</code>、<code>DeltaColourMode</code>、<code>DeltaSectorCount</code>、<code>DeltaAheadStrength</code>、<code>RotationDegrees</code>、<code>Mirror</code>、<code>LateralEnabled</code>/<code>LateralFlip</code>、<code>UseTrackAiw</code>（用赛道的 AI 路径生成地图）、<code>ShowPitLane</code>。</td></tr>
   <tr><td><code>[FrameLatency]</code></td><td>帧时间框显示哪些统计：<code>ShowFps</code>、<code>ShowFpsRange</code>、<code>ShowFrameTime</code>、<code>ShowCpuFrameTime</code>、<code>ShowGpuFrameTime</code>、<code>ShowDisplayLatency</code>、<code>ShowInputLagEstimate</code>、<code>ShowGpuPower</code>、<code>ShowPluginRam</code>、<code>ShowProcessRam</code>、<code>ShowPcRam</code>、<code>ShowVram</code>、<code>ShowReplay</code>；位置：<code>AlignTop</code>、<code>AlignBottomRightCorner</code>。</td></tr>
-  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>、<code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>、<code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code>（车辆何时变红并点亮侧方条）、<code>UseRealCarSize</code>、<code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>、<code>FootprintBufferMeters</code>、<code>DangerFlashEnabled</code>、<code>SideBarMaxClosingSpeedMps</code>、<code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>、<code>SideBarFadeToGreenEnabled</code>、<code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>。</td></tr>
-  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code>（0 = mph）、<code>SlipFeedbackEnabled</code>、<code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>、<code>SlipFeedbackBrakeInput</code>、<code>AbsTcBoxEnabled</code>、<code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>、<code>TrueLimiterWarnFraction</code>、<code>NeutralWarnEnabled</code>、<code>FirstGearWarnEnabled</code>、<code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code>（换挡提示提前多少触发：从你身上学习，或固定值）、<code>ShiftCueMinThrottle</code>、<code>GearLearnMinThrottle</code>、<code>ShiftLearnOutlierBand</code>、<code>BlinkPeriodSeconds</code>、<code>IdleFadeSeconds</code>、<code>ShowShiftStats</code>、<code>RevLimiterRpmFraction</code>（你设置换挡点之前使用的换挡点，默认最高转速的 96%）、<code>AbsTcThreshold</code>（赛车的刹车或油门须比你的踏板低多少，ABS 或 TC 才亮起，默认 5%）、<code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code>（抱死或打滑须持续多久速度框才着色，以及着色至少保持多久）、<code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code>（哪些换挡反应会被计入）、<code>SpeedEnabled</code>（0 隐藏速度框）。</td></tr>
+  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>、<code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>、<code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code>（车辆何时变红并点亮侧方条）、<code>UseRealCarSize</code>、<code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>、<code>FootprintBufferMeters</code>、<code>DangerFlashEnabled</code>、<code>SideBarMaxClosingSpeedMps</code>、<code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>、<code>SideBarFadeToGreenEnabled</code>、<code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>、<code>ShowRoad</code>、<code>RoadAlpha</code>、<code>RoadEdgeAlpha</code>。</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code>（0 = mph）、<code>SlipFeedbackEnabled</code>、<code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>、<code>SlipFeedbackBrakeInput</code>、<code>AbsTcBoxEnabled</code>、<code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>、<code>TrueLimiterWarnFraction</code>、<code>NeutralWarnEnabled</code>、<code>FirstGearWarnEnabled</code>、<code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code>（换挡提示提前多少触发：从你身上学习，或固定值）、<code>ShiftCueMinThrottle</code>、<code>GearLearnMinThrottle</code>、<code>ShiftLearnOutlierBand</code>、<code>BlinkPeriodSeconds</code>、<code>IdleFadeSeconds</code>、<code>ShowShiftStats</code>、<code>RevLimiterRpmFraction</code>（你设置换挡点之前使用的换挡点，默认最高转速的 96%）、<code>AbsTcThreshold</code>（赛车的刹车或油门须比你的踏板低多少，ABS 或 TC 才亮起，默认 5%）、<code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code>（抱死或打滑须持续多久速度框才着色，以及着色至少保持多久）、<code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code>（哪些换挡反应会被计入）、<code>SpeedEnabled</code>（0 隐藏速度框）、<code>ShowPenaltyKind</code>（从回放读取处罚类型和原因）。</td></tr>
   <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code>（可选的 PIT 框）、<code>SpeedLimitKmh</code>、<code>OverLimitFarKmh</code>、<code>ShowLimitAndDelta</code>。</td></tr>
-  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>、<code>SpinDeadzone</code>/<code>SpinFullScale</code>、<code>SpinAxle</code>、<code>SlipIntensityMultiplier</code>、<code>IdleFadeSeconds</code>。</td></tr>
+  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>、<code>SpinDeadzone</code>/<code>SpinFullScale</code>、<code>SpinAxle</code>、<code>SlipIntensityMultiplier</code>、<code>IdleFadeSeconds</code>、<code>WindowSeconds</code>（3 到 20）、<code>ShowAbsTcColour</code>、<code>ShowAbsTcLine</code>、<code>AbsTcMinGap</code>。</td></tr>
   <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>、<code>AutoBarWindowEnabled</code>、<code>BarWindowMaxSeconds</code>、<code>FreezeAfterLineSeconds</code>、<code>TrendWindowSeconds</code>、<code>BarColorFadeSeconds</code>、<code>DrsScale</code>；速度差条：<code>SegmentCount</code>、<code>UseSessionReference</code>、<code>AccelLineEnabled</code>。</td></tr>
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>、<code>MinPointSpacingMeters</code>、<code>MinSpeedDropKmh</code>、<code>LeadTimeSeconds</code>、<code>AdaptiveLeadTimeEnabled</code>、<code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>、<code>ShowReactionStats</code>、<code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>。</td></tr>
-  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>、<code>FuelMarginLaps</code>（燃油行何时变橙色）、<code>TyreFreezeAfterLineSeconds</code>。</td></tr>
-  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>、<code>ShowTyre</code>、<code>PositionChangeHoldSeconds</code>（名次变化后该行闪烁多久）、<code>PositionChangeDebounceSeconds</code>（新名次须保持多久才算数，默认 1 秒）、<code>RaceTrackOrder</code>、<code>TrackRelativeThresholdSeconds</code>。</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>、<code>FuelMarginLaps</code>（燃油行何时变橙色）、<code>TyreFreezeAfterLineSeconds</code>、<code>FuelShowLapsLeft</code>、<code>TyreShowLapsLeft</code>、<code>TyreMinPercent</code>。</td></tr>
+  <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>、<code>ShowTyre</code>、<code>ShowTyreIcon</code>、<code>ShowGridGain</code>、<code>ShowPitStops</code>、<code>PitTimeMode</code>（0 维修通道时间，1 静止时间）、<code>ShowPenalties</code>、<code>ShowClassLine</code>、<code>ShowCarNumber</code>、<code>ShowPitLaps</code>、<code>ShowGapBox</code>、<code>PositionChangeHoldSeconds</code>（名次变化后该行闪烁多久）、<code>PositionChangeDebounceSeconds</code>（新名次须保持多久才算数，默认 1 秒）、<code>RaceTrackOrder</code>、<code>TrackRelativeThresholdSeconds</code>。</td></tr>
   <tr><td><code>[TyreTemps]</code></td><td>弯道何时开始和结束：<code>CornerEnterG</code>/<code>CornerExitG</code>（横向 0.5 / 0.3 g）、<code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>、<code>TailSeconds</code>（弯后继续记录温度的时间）、<code>MinCornerSeconds</code>（更短的弯会被忽略）；颜色：<code>BarColdC</code>/<code>BarHotC</code>（70 / 100 &deg;C）、<code>BarMinRangeC</code>（条形高度拉伸所用的最小范围）；内外侧看起来颠倒时用 <code>SwapInsideOutside</code>。</td></tr>
   <tr><td><code>[FfbGraph]</code></td><td><code>ClipLevel</code>（算作削波的力度，默认 99.5%）、<code>ClipFadeSeconds</code>（红线的淡出）、<code>MinPercent</code>/<code>MaxPercent</code>（纵向刻度）、<code>BandsPerDecade</code>、<code>Realtime</code>、<code>WindowSeconds</code>、<code>ShowLapAverage</code>。</td></tr>
   <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>。</td></tr>
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code>（每个框的刷新率和开销标签）。</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>。</td></tr>
   <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>：后台测量（帧统计、GPU 功耗、内存）的更新频率，默认 2。</td></tr>
-  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>、<code>GridMinorPixels</code>、<code>GridMajorPixels</code>：布局模式中显示的吸附网格。</td></tr>
+  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>、<code>GridMinorPixels</code>、<code>GridMajorPixels</code>：布局模式中显示的吸附网格；<code>NewCarTiled</code>（新车开始时所有框都打开，以最小尺寸并排摆放）。</td></tr>
+  <tr><td><code>[GForce]</code></td><td><code>Enabled</code>、<code>MaxG</code>（外圈，3 g）、<code>ShowTrail</code>、<code>TrailSeconds</code>、<code>ShowVertical</code>、<code>PeakHoldSeconds</code>、<code>PeakDecayGPerSecond</code>。</td></tr>
+  <tr><td><code>[WearSpread]</code></td><td><code>Enabled</code>。</td></tr>
+  <tr><td><code>[LastLap]</code></td><td><code>Enabled</code>、<code>ShowSeconds</code>（大号横幅，4 秒）、<code>KeepSmall</code>。</td></tr>
   <tr><td><code>[Text]</code></td><td><code>Font</code>、<code>FontWeight</code>（也在快捷列表中），以及文字背景相关的键。</td></tr>
   <tr><td><code>[CoverBox]</code></td><td><code>Count</code>、<code>Grey</code>、<code>Alpha</code>、<code>CornerRadiusPixels</code>。</td></tr>
   <tr><td><code>[DrsCue]</code></td><td><code>GapMs</code>（两声 DRS 蜂鸣之间的间隔）、<code>BeepFrequencyHz</code>、<code>BeepDurationMs</code>。</td></tr>
@@ -1795,18 +2058,41 @@ Base Fidelity）：请在游戏中更改，而不是在这里。低于 1 GB 时�
 <h3>更新检查</h3>
 <p>每次游戏启动时，插件会向 GitHub 询问一次最新版本是哪个。如果有更新的版本，
 你第一次进入车库时会显示一条消息（仅一次，持续 15 秒），绝不会在驾驶时显示，
-消息中附有发布页面的地址。不会下载或安装任何东西：新版本需要你自己获取。也不会发送任何
+消息中附有发布页面的地址：<em>Plugin update available: &lt;new&gt; (you have &lt;yours&gt;) - github.com/skracing2727/rF2SkrOverlay/releases</em>（有插件更新：新版本（你的版本））。不会下载
+或安装任何东西：新版本需要你自己获取。也不会发送任何
 关于你的信息；GitHub 看到的请求就像普通的网站访问一样。没有互联网连接时，什么也不会
 显示。要关闭它，请在开关列表（快捷列表或中间旋钮）中关闭 <strong>Update check</strong>，或在 INI 的
 <code>[Updates]</code> 下设置 <code>CheckForUpdates=0</code>。</p>
 <h3>按车辆保存布局</h3>
 <p>显示哪些面板、它们的位置和大小，都按每个车型分别记住。第一次
-驾驶新车时，它从你当前的布局开始；之后每次坐进这辆车，都会恢复你上次在这辆车中使用的
+驾驶新车时，所有框都会打开，以最小尺寸并排摆放，方便你挑选想要的框并在布局模式中排列
+（<code>[Layout] NewCarTiled=0</code> 则改为从你当前的布局开始）；之后每次坐进这辆车，都会恢复你上次在这辆车中使用的
 布局。燃油 stint 时长以及轮胎磨损目标和时间与布局一起保存，因此每辆车都有自己的设置，遮挡框的数量、灰度和不透明度也是如此。</p>
 <p>当你坐进赛车时，会有一条消息显示 6 秒，说明正在使用哪个布局：游戏中的第一辆车显示 <em>Car detected: &lt;car&gt; -- its saved
 HUD layout is loaded (saved per car)</em>（检测到车辆：已加载其保存的 HUD 布局，按车辆保存），切换到
-另一辆已有布局的车时显示 <em>Car changed: ...</em>（车辆已更换），第一次驾驶某车时显示 <em>New car detected: &lt;car&gt; -- HUD layout and settings now save for this
-car</em>（检测到新车辆：HUD 布局和设置现在为该车保存）。</p>
+另一辆已有布局的车时显示 <em>Car changed: ...</em>（车辆已更换），第一次驾驶某车时显示 <em>New car detected: &lt;car&gt; -- every box on at its
+smallest, side by side: arrange them in layout mode</em>（检测到新车辆：所有框以最小尺寸并排打开，请在布局模式中排列）
+（<code>NewCarTiled=0</code> 时为 <em>New car detected:
+&lt;car&gt; -- HUD layout and settings now save for this car</em>（检测到新车辆：HUD 布局和设置现在为该车保存））。</p>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 150" role="img" aria-label="新车的平铺布局">
+    <rect width="400" height="150" fill="#3b4048"/>
+    <g fill="#1e2126" stroke="#5a606a">
+      <rect x="12" y="12" width="70" height="34" rx="3"/><rect x="88" y="12" width="56" height="34" rx="3"/>
+      <rect x="150" y="12" width="80" height="34" rx="3"/><rect x="236" y="12" width="48" height="34" rx="3"/>
+      <rect x="290" y="12" width="98" height="34" rx="3"/>
+      <rect x="12" y="64" width="90" height="30" rx="3"/><rect x="108" y="64" width="60" height="30" rx="3"/>
+      <rect x="174" y="64" width="66" height="30" rx="3"/><rect x="246" y="64" width="72" height="30" rx="3"/>
+      <rect x="324" y="64" width="64" height="30" rx="3"/>
+    </g>
+    <rect x="108" y="64" width="60" height="30" rx="3" fill="none" stroke="#e8642a" stroke-width="2"/>
+    <rect x="142" y="50" width="10" height="10" rx="1" fill="#d92626"/>
+    <path d="M144.5 52.5 L149.5 57.5 M149.5 52.5 L144.5 57.5" stroke="#fff" stroke-width="1.5"/>
+    <text x="200" y="116" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">新车：所有框打开，最小尺寸，并排摆放</text>
+    <text x="200" y="136" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">布局模式中，框上方的红色 x 用于关闭它</text>
+  </svg>
+  <figcaption>一辆车的第一个布局：所有框平铺，随时可以关闭或拖到合适位置。</figcaption>
+</figure>
 <table>
   <tr><th style="width:42%">文件或文件夹（位于 <code>Bin64\Plugins</code>）</th><th>内容</th></tr>
   <tr><td><code>rF2SkrOverlayPublic.ini</code></td><td>所有设置和面板位置。</td></tr>
@@ -1842,12 +2128,32 @@ Courier New，因此选择它们会显示为 DejaVu Sans Mono。如果文字看�
 
 <!-- ============================================================ -->
 <h2 id="changes">本版本的更新内容</h2>
-<h3>更改</h3>
+<h3>新增</h3>
 <ul>
-  <li><strong>相对计时</strong>：正赛领跑时，赛道上在你前面的慢车在距你 10 秒以内之前不显示；排在最后时，来套你圈的车在距你 10 秒以内之前不显示。</li>
-  <li><strong>Tyre-wear target</strong> 框：圈数和时间行现在显示 <em>Remain 12 laps</em> 和 <em>Remain 0h 18m</em>：从现在起的剩余量，而不是轮胎的总寿命。</li>
-  <li><strong>源代码</strong>：不再包含 rFactor 2 SDK 头文件。见<a href="#licence">源代码与许可证</a>。</li>
+  <li><a href="#gforce"><strong>G 值圆</strong></a>：新框，以一个点在间隔 1 g 的圆环中显示赛车所受的力，带淡出拖尾以及过弯和刹车的峰值 g。</li>
+  <li><a href="#wearspread"><strong>轮胎磨损分布</strong></a>：新框，以箱线图显示每条轮胎的每圈磨损，并以绿、橙或红色的点显示最差轮胎本圈的磨损。</li>
+  <li>正赛中的 <a href="#lastlap"><strong>LAST LAP 提示</strong></a>，带白旗；它跟随领跑者，所以被套圈的车也会在正确的那一圈收到。</li>
+  <li>燃油框（<em>Laps Left at Line</em>）和轮胎框（<em>Laps to 15%</em>）的<strong>剩余圈数视图</strong>，默认关闭。</li>
+  <li><strong>排名表</strong>：起步以来获得或失去的名次、带进站次数和实时进站计时的维修区计时框、处罚、以四个圆圈显示的轮胎配方，以及组别行。</li>
+  <li><strong>处罚详情</strong>：PENALTY 行写出处罚类型、停车时间和原因，维修区限速提醒会说明这次进站执行的是哪项处罚。</li>
+  <li><strong>来自赛道自身文件的赛道地图</strong>：第一圈就有，沿路面中线绘制，并显示维修通道及其中的车。</li>
+  <li><strong>雷达路面</strong>：在车辆下方淡淡地画出路面及其边缘。</li>
+  <li>在你没有设置时，<strong>使用赛道文件中的维修区限速</strong>。</li>
+  <li><strong>踏板曲线</strong>：ABS 工作处为粉色，TC 断油处为紫罗兰色；时间窗口 3&ndash;20 秒。</li>
+  <li><strong>布局模式</strong>：红色 x 关闭框，被拖动的框有深色衬底，新车开始时所有框都打开，以最小尺寸并排摆放。</li>
+  <li>新的旋钮设置：<em>Pedal trace time</em>、<em>Pit box time</em>、<em>Fuel box figure</em>、<em>Tyre box figure</em>、<em>Last lap notice</em>。</li>
 </ul>
+<h3>移除</h3>
+<ul>
+  <li><strong>HUD 常亮</strong>（Ctrl+Shift+A）：HUD 现在只在你坐在车里时显示。误开时，它会在 rFactor 2 菜单上绘制面板。</li>
+</ul>
+<h3>修复</h3>
+<ul>
+  <li>如果游戏结束时没有关闭插件，rFactor 2 在退出时可能崩溃（天气预报线程）。</li>
+  <li>叠加层关闭（Ctrl+Shift+H）时，它仍会响应其他快捷键、方向盘按钮和旋钮。现在它只监听自己的开关键。</li>
+  <li>踏板曲线：线条上不再出现奇怪的斑驳颜色。</li>
+</ul>
+
 <p>更早的版本：见源码文件夹中或 GitHub 上的 CHANGELOG.md。</p>
 
 <h2 id="licence">源代码与许可证</h2>

@@ -79,9 +79,15 @@ namespace Shortcuts
     // toast, which has to keep working or the key could not be found again.
     bool OverlayEnabled();
     // HUD drawn even out of the car (Ctrl+Shift+A).
-    bool AlwaysOn();
     // The shortcut list is open.
     bool ListOpen();
+    // Layout mode's close button: whether the panel layout mode labels 'name'
+    // has an on/off switch in the shortcut list, and switching it off there
+    // (saved like a click on its row). Render thread.
+    bool CanClosePanel(const char* name);
+    void ClosePanel(const char* name);
+    // Every box on, cover boxes included (a new car's starting layout).
+    void ShowAllPanels();
 
     // rF2's own "Toggle Cursor" key as display text ("F9", or "not bound"),
     // for the layout-mode banner. A cached copy of what Controller.JSON says,

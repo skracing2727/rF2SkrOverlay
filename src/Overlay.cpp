@@ -37,6 +37,10 @@
 #include "Config.h"
 #include "Version.h"
 #include "UpdateCheck.h"
+#include "GForce.h"
+#include "LastLap.h"
+#include "WearSpread.h"
+#include "TrackAiw.h"
 #include "Layout.h"
 #include "Log.h"
 #include "RenderThrottle.h"
@@ -508,7 +512,114 @@ namespace
         if (blipCount == 0)
             return;
 
-        // No background disc, no ring -- just the cars.
+        // No background disc, no ring -- just the cars, over a faint road
+        // from the track's AI file: the band between the real road edges,
+        // and the edges themselves (user, 2026-12-03). Same transform as the
+        // blips; points beyond the radar's range are left out.
+        if (cfg.showRoad)
+        {
+            const std::shared_ptr<const TrackAiw::Road> road = TrackAiw::CurrentRoad();
+            if (road)
+            {
+                // Points from well past the range, faded out toward it (as the
+                // blips are), so the road slides in instead of arriving 5 m at
+                // a time at a hard edge (user, 2026-12-03).
+                const double keep = worldRange * 1.5;
+                auto fadeAt = [&](float sx, float sy)
+                {
+                    const float d = sqrtf((sx - centerX) * (sx - centerX) + (sy - centerY) * (sy - centerY)) / (scale * worldRange);
+                    float f = (1.25f - d) / 0.45f;          // 1 inside 0.8 x range, 0 from 1.25 x
+                    f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+                    return f * f * (3.0f - 2.0f * f);
+                };
+                auto toScreen = [&](float wx, float wz, float& sx, float& sy)
+                {
+                    const double dx = wx - player->x, dz = wz - player->z;
+                    const double relX = dx * cosH - dz * sinH, relZ = dx * sinH + dz * cosH;
+                    sx = centerX + static_cast<float>(-relX) * scale;
+                    sy = centerY - static_cast<float>(-relZ) * scale;
+                };
+                static std::vector<float> s_c, s_l, s_r, s_smooth;
+                // The AIW has a point every 5 m, which the radar's zoom shows
+                // as corners: each line is curved through its points
+                // (Catmull-Rom, 6 steps a segment) before drawing.
+                auto smooth = [&](std::vector<float>& v)
+                {
+                    const int n = static_cast<int>(v.size() / 2);
+                    if (n < 3) return;
+                    const int steps = 6;
+                    s_smooth.clear();
+                    auto at = [&](int i, int c) { i = i < 0 ? 0 : (i >= n ? n - 1 : i); return v[i * 2 + c]; };
+                    for (int i = 0; i + 1 < n; ++i)
+                        for (int k = 0; k < steps; ++k)
+                        {
+                            const float t = static_cast<float>(k) / steps, t2 = t * t, t3 = t2 * t;
+                            for (int c = 0; c < 2; ++c)
+                            {
+                                const float p0 = at(i - 1, c), p1 = at(i, c), p2 = at(i + 1, c), p3 = at(i + 2, c);
+                                s_smooth.push_back(0.5f * (2.0f * p1 + (p2 - p0) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2
+                                                           + (3.0f * p1 - p0 - 3.0f * p2 + p3) * t3));
+                            }
+                        }
+                    s_smooth.push_back(v[(n - 1) * 2]);
+                    s_smooth.push_back(v[(n - 1) * 2 + 1]);
+                    v.swap(s_smooth);
+                };
+                auto flush = [&](float widthSum, int n)
+                {
+                    if (n >= 2)
+                    {
+                        smooth(s_l); smooth(s_r);
+                        const int k = static_cast<int>(s_l.size() / 2);
+                        const float alpha = strongestAlpha;
+                        // The tarmac: exactly the area between the two edges,
+                        // one quad per step (no overlaps, so the shade is even).
+                        // It used to be a band round the AI line at the mean
+                        // width, which missed the edges wherever the road is
+                        // wider on one side (user screenshot, Spa, 2026-12-03).
+                        const float edgeW = (std::max)(1.5f, radarRadiusPx * 0.012f);
+                        for (int q = 0; q + 1 < k; ++q)
+                        {
+                            const float qx[4] = { s_l[q * 2], s_l[q * 2 + 2], s_r[q * 2 + 2], s_r[q * 2] };
+                            const float qy[4] = { s_l[q * 2 + 1], s_l[q * 2 + 3], s_r[q * 2 + 3], s_r[q * 2 + 1] };
+                            const float f = fadeAt((qx[0] + qx[1] + qx[2] + qx[3]) * 0.25f, (qy[0] + qy[1] + qy[2] + qy[3]) * 0.25f) * alpha;
+                            if (f < 0.01f) continue;
+                            g_renderer.AddFilledQuad(qx, qy, cfg.roadR, cfg.roadG, cfg.roadB, cfg.roadAlpha * f);
+                            // Edges a segment at a time, each with its own fade.
+                            const float fl = fadeAt((qx[0] + qx[1]) * 0.5f, (qy[0] + qy[1]) * 0.5f) * alpha;
+                            const float fr = fadeAt((qx[2] + qx[3]) * 0.5f, (qy[2] + qy[3]) * 0.5f) * alpha;
+                            g_renderer.AddLineSmooth(qx[0], qy[0], qx[1], qy[1], edgeW, cfg.roadR, cfg.roadG, cfg.roadB, cfg.roadEdgeAlpha * fl);
+                            g_renderer.AddLineSmooth(qx[3], qy[3], qx[2], qy[2], edgeW, cfg.roadR, cfg.roadG, cfg.roadB, cfg.roadEdgeAlpha * fr);
+                        }
+                    }
+                    s_c.clear(); s_l.clear(); s_r.clear();
+                };
+                for (const std::vector<TrackAiw::RoadPoint>* path : { &road->loop, &road->pit })
+                {
+                    const int n = static_cast<int>(path->size());
+                    const bool closed = path == &road->loop;
+                    float widthSum = 0.0f;
+                    int run = 0;
+                    // A closed loop is walked once round plus one point, so a run
+                    // crossing the line is not cut in two (it is cut at the start
+                    // instead, which is out of range unless you are on it).
+                    for (int j = 0; j < n + (closed ? 1 : 0); ++j)
+                    {
+                        const TrackAiw::RoadPoint& p = (*path)[j % n];
+                        const double dx = p.x - player->x, dz = p.z - player->z;
+                        if (dx * dx + dz * dz > keep * keep) { flush(widthSum, run); widthSum = 0.0f; run = 0; continue; }
+                        float sx, sy;
+                        toScreen(p.x, p.z, sx, sy); s_c.push_back(sx); s_c.push_back(sy);
+                        toScreen(p.lx, p.lz, sx, sy); s_l.push_back(sx); s_l.push_back(sy);
+                        toScreen(p.rx, p.rz, sx, sy); s_r.push_back(sx); s_r.push_back(sy);
+                        const float ex = p.rx - p.lx, ez = p.rz - p.lz;
+                        widthSum += sqrtf(ex * ex + ez * ez);
+                        ++run;
+                    }
+                    flush(widthSum, run);
+                }
+            }
+        }
 
         bool anyDanger = false;
         for (int i = 0; i < blipCount; ++i)
@@ -1489,6 +1600,7 @@ namespace BoxStats
         // Marks every remembered panel unseen; each panel re-registers as it
         // draws. Deliberately not a clear -- see the note in Layout.h.
         Layout::BeginFrame(sw, sh);
+        Layout::DrawBacking(g_renderer);
 
         // Master switch, checked once around the whole overlay rather than
         // per panel. Its own toast still draws (below) -- otherwise the key
@@ -1499,7 +1611,7 @@ namespace BoxStats
             // mode is deliberately used FROM THE COCKPIT (see Layout.cpp),
             // not from the monitor/garage. Out of the car, only the perf
             // overlay below stays up, as the one "the plugin is alive" sign.
-            if (g_inRealtime || Shortcuts::AlwaysOn() || Shortcuts::ListOpen())
+            if (g_inRealtime || Shortcuts::ListOpen())
             {
                 // Each panel timed for the DLL-cost panel (Profiler.h).
                 // Cover boxes first: they hide the car's own display, and
@@ -1549,6 +1661,9 @@ namespace BoxStats
                 { DRAWN("Brake temps"); BrakeTemps::Draw(g_renderer, sw, sh); }
                 { DRAWN("FFB strength"); FfbLevel::Draw(g_renderer, sw, sh); }
                 { DRAWN("Track conditions"); Conditions::Draw(g_renderer, sw, sh); }
+                { DRAWN("G-force"); GForce::Draw(g_renderer, sw, sh); }
+                { DRAWN("Last lap"); LastLap::Draw(g_renderer, sw, sh); }
+                { DRAWN("Tyre wear spread"); WearSpread::Draw(g_renderer, sw, sh); }
                 if (Shortcuts::Visible(Shortcuts::BrakeCue))
                     { DRAWN("Brake cue"); BrakeCue::Draw(g_renderer, sw, sh); }
             }
@@ -1575,6 +1690,7 @@ namespace BoxStats
         // this frame's real rectangles rather than the previous frame's.
         {
             PROF("Layout");
+            Layout::TilePoll(sw, sh);
             Layout::Poll(desc.OutputWindow, sw, sh);
             Layout::Draw(g_renderer, sw, sh, g_inRealtime);
         }

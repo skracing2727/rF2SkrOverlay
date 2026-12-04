@@ -38,6 +38,10 @@
 #include "AmdGpuPower.h"
 #include "Shortcuts.h"
 #include "UpdateCheck.h"
+#include "GForce.h"
+#include "LastLap.h"
+#include "TrackAiw.h"
+#include "PenaltyReplay.h"
 #include "GpuEngineUsage.h"
 #include "FfbGraph.h"
 #include "Profiler.h"
@@ -309,6 +313,8 @@ public:
         g_localPlayerLapClean = false;
         g_carState.Clear();
         g_pedalTrace.Clear();
+        GForce::Clear();
+        LastLap::Clear();
         g_brakeCue.Clear();
         g_gearDisplay.Clear();
         g_lapDelta.Clear();
@@ -331,6 +337,7 @@ public:
         TrackMap::Clear();
         DriverAbbrev::Clear();
         TyreStore::Clear();
+        PenaltyReplay::Clear();
     }
 
     // Called by the game occasionally with the session's physics options --
@@ -417,6 +424,8 @@ public:
         { PROF("Conditions"); Conditions::OnScoring(view); }
         { PROF("Weather"); Weather::OnScoring(info); }
         { PROF("Pit stints"); PitStint::OnScoring(info); }
+        TrackAiw::SetSession(view.mSession);
+        { PROF("Alerts"); PenaltyReplay::OnScoring(view); }
         // The view, so the position keeps moving while riding along (review F54).
         if (g_resetTimingRequested.exchange(false))
         {
@@ -425,6 +434,7 @@ public:
         }
         { PROF("Relative"); g_relativeTiming.OnScoring(view); }
         { PROF("Fuel"); g_fuelStore.OnScoring(view); }
+        { PROF("Fuel"); LastLap::OnScoring(view); }
         { PROF("Track alerts"); g_trackAlerts.OnScoring(view); } // after LapDelta: reads its PB trace
         { PROF("Mini-sectors"); g_miniSector.OnScoring(info); }
         { PROF("Relative"); DriverAbbrev::OnScoring(view); }
@@ -508,6 +518,7 @@ public:
 
         g_headlightsOn.store(info.mHeadlights ? 1 : 0, std::memory_order_relaxed);
         { PROF("Pedal trace"); g_pedalTrace.Update(info); }
+        { PROF("G-force"); GForce::OnTelemetry(info); }
         {
             PROF("FFB graph");
             g_ffbSpectrum.OnTelemetry(info.mLapNumber, static_cast<float>(sqrt(

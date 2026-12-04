@@ -127,6 +127,35 @@ namespace
         } while (FindNextFileW(h, &fd));
         FindClose(h);
     }
+
+    // Keeps g_liveFile current; its size in bytes, 0 while there is none.
+    ULONGLONG UpdateLiveFile()
+    {
+        const ULONGLONG now = GetTickCount64();
+        if (g_liveFile.empty() ? now - g_lastScan >= 5000 : now - g_lastScan >= 30000)
+        {
+            g_lastScan = now;
+            ScanForLiveFile();
+        }
+        if (g_liveFile.empty())
+            return 0;
+        // The size from the file's own metadata (no handle, no read): stays
+        // current while rF2 keeps appending to it.
+        WIN32_FILE_ATTRIBUTE_DATA fa;
+        if (GetFileAttributesExW(g_liveFile.c_str(), GetFileExInfoStandard, &fa))
+            return (static_cast<ULONGLONG>(fa.nFileSizeHigh) << 32) | fa.nFileSizeLow;
+        g_liveFile.clear();         // saved and deleted at session end: look again soon
+        g_lastScan = 0;
+        return 0;
+    }
+}
+
+std::wstring ReplayInfo::LiveFile()
+{
+    if (!FindGameDir())
+        return std::wstring();
+    UpdateLiveFile();
+    return g_liveFile;
 }
 
 void ReplayInfo::Poll()
@@ -142,26 +171,9 @@ void ReplayInfo::Poll()
     s.fidelity = g_fidelity;
     if (g_recording && !g_toMemory)
     {
-        const ULONGLONG now = GetTickCount64();
-        if (g_liveFile.empty() ? now - g_lastScan >= 5000 : now - g_lastScan >= 30000)
-        {
-            g_lastScan = now;
-            ScanForLiveFile();
-        }
-        // The size from the file's own metadata (no handle, no read): stays
-        // current while rF2 keeps appending to it.
-        WIN32_FILE_ATTRIBUTE_DATA fa;
-        if (!g_liveFile.empty() && GetFileAttributesExW(g_liveFile.c_str(), GetFileExInfoStandard, &fa))
-        {
-            const ULONGLONG bytes = (static_cast<ULONGLONG>(fa.nFileSizeHigh) << 32) | fa.nFileSizeLow;
-            s.haveFile = true;
-            s.fileMB = static_cast<double>(bytes) / (1024.0 * 1024.0);
-        }
-        else if (!g_liveFile.empty())
-        {
-            g_liveFile.clear();         // saved and deleted at session end: look again soon
-            g_lastScan = 0;
-        }
+        const ULONGLONG bytes = UpdateLiveFile();
+        s.haveFile = !g_liveFile.empty();
+        s.fileMB = static_cast<double>(bytes) / (1024.0 * 1024.0);
     }
     AcquireSRWLockExclusive(&g_lock);
     g_state = s;

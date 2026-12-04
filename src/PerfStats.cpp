@@ -1,4 +1,5 @@
 #include "PerfStats.h"
+#include "PenaltyReplay.h"
 #include "EcoThread.h"
 #include "GpuEngineUsage.h"
 #include "AmdGpuPower.h"
@@ -648,6 +649,7 @@ namespace
             // on the render thread.
             if (cfg.showReplay)
                 ReplayInfo::Poll();
+            PenaltyReplay::Poll();  // returns at once while it is off
             const float hz = g_perfUpdateConfig.updateHz > 0.1f ? g_perfUpdateConfig.updateHz : 2.0f;
             const DWORD waitMs = static_cast<DWORD>(1000.0f / hz);
             // A stop event instead of Sleep slices: StopPoller wakes it at once.

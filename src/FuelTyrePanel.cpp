@@ -213,6 +213,18 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     {
         const double lapsFromFuel = (fuel.fuelPerLap > 0.01) ? (fuel.fuelLoad / fuel.fuelPerLap) : -1.0;
         const double minsFromFuel = (fuel.timeLeftSeconds >= 0.0) ? (fuel.timeLeftSeconds / 60.0) : -1.0;
+        // Laps left counted to the line: what this lap still needs comes off
+        // first, so the figure holds through a lap and reads 0.0 when the
+        // tank would be empty exactly at the line (user, 2026-12-03).
+        double lapsAtLine = -1.0;
+        if (fuel.fuelPerLap > 0.01)
+        {
+            const double usedThisLap = (std::max)(0.0, fuel.fuelAtLapStart - fuel.fuelLoad);
+            const double toLine = (std::max)(0.0, fuel.fuelPerLap - usedThisLap);
+            lapsAtLine = (fuel.fuelLoad - toLine) / fuel.fuelPerLap;
+            if (lapsAtLine > 999.0) lapsAtLine = 999.0;
+        }
+        const bool fuelLaps = cfg.fuelShowLapsLeft && lapsAtLine > -900.0 && fuel.fuelPerLap > 0.01;
 
         if (!fuel.isRaceSession)
         {
@@ -239,8 +251,10 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             stint.alert = false;
 
             Row& left = fuelRows[fuelRowCount++];
-            strcpy_s(left.label, "Fuel Remaining");
-            if (minsFromFuel >= 0.0 && lapsFromFuel >= 0.0)
+            strcpy_s(left.label, fuelLaps ? "Laps Left at Line" : "Fuel Remaining");
+            if (fuelLaps)
+                sprintf_s(left.value, "%.1f laps", lapsAtLine);
+            else if (minsFromFuel >= 0.0 && lapsFromFuel >= 0.0)
                 sprintf_s(left.value, "%.0f min / %.1f laps", minsFromFuel, lapsFromFuel);
             else
                 strcpy_s(left.value, "-- / --");
@@ -260,8 +274,16 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         else
         {
             Row& load = fuelRows[fuelRowCount++];
-            strcpy_s(load.label, "Current Fuel Load");
-            sprintf_s(load.value, "%.1f L", fuel.fuelLoad);
+            if (fuelLaps)
+            {
+                strcpy_s(load.label, "Laps Left at Line");
+                sprintf_s(load.value, "%.1f laps", lapsAtLine);
+            }
+            else
+            {
+                strcpy_s(load.label, "Current Fuel Load");
+                sprintf_s(load.value, "%.1f L", fuel.fuelLoad);
+            }
             load.alert = false;
 
             // Right under Fuel Load, so the two can be compared at a glance
@@ -368,7 +390,9 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     static const char* kWheelLabel[4] = { "FL", "FR", "RL", "RR" };
     char cellDeg[4][20] = {};
     bool wheelAlert[4] = {};
-    static const char* kTyreHeader = "Wear %/lap";
+    char kTyreHeader[32] = "Wear %/lap";
+    const bool tyreLaps = cfg.tyreShowLapsLeft;
+    if (tyreLaps) sprintf_s(kTyreHeader, "Laps to %.0f%%", cfg.tyreMinPercent);
     Row tyreLifeRow = {};
     Row tyreEndRow = {};
     // Projecting tyre life to "the end of the race" means nothing in
@@ -392,7 +416,22 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             const double deg = (std::min)((std::max)(tyreWheels[w].degradationThisLapPercent, 0.0), 999.0);
             // Bare number: the grid position already says which corner, and
             // the header line above the grid says what the unit is.
-            _snprintf_s(cellDeg[w], sizeof(cellDeg[w]), _TRUNCATE, "%.1f", deg);
+            if (tyreLaps)
+            {
+                // Laps until this tyre is down to TyreMinPercent: its own
+                // laps-to-zero estimate scaled down to that mark.
+                const double toZero = tyreWheels[w].lapsRemaining;
+                const double rem = tyreWheels[w].remainingPercent;
+                if (toZero < 0.0 || rem <= 0.0)
+                    strcpy_s(cellDeg[w], "--");
+                else
+                {
+                    const double laps = (std::min)(99.9, (std::max)(0.0, toZero * (rem - cfg.tyreMinPercent) / rem));
+                    _snprintf_s(cellDeg[w], sizeof(cellDeg[w]), _TRUNCATE, "%.1f", laps);
+                }
+            }
+            else
+                _snprintf_s(cellDeg[w], sizeof(cellDeg[w]), _TRUNCATE, "%.1f", deg);
             wheelAlert[w] = tyreWheels[w].anomalyHigh;
         }
 
@@ -628,7 +667,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     {
         return static_cast<float>(rows) * lineStep - cfg.lineGapPx * uiScale;
     };
-    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Stint Time", "Current Fuel Load", "Fuel Lasts (time)",
+    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Laps Left at Line", "Stint Time", "Current Fuel Load", "Fuel Lasts (time)",
                                       "Fuel Lasts (laps)", "Fuel Required to Finish", "Fuel Excess", "Fuel Deficit", "Estimated Fuel, Full Race" }, fuelTextPx)
                          + fuelColumnGapPx
                          + maxTextW({ "888 min / 888.8 laps", ">99:59  marginal", "888.8 laps  marginal", "+888.8 L" }, fuelTextPx);

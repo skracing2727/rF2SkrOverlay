@@ -78,6 +78,11 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\Benchmark.cpp ^
   ..\src\FfbLevel.cpp ^
   ..\src\Conditions.cpp ^
+  ..\src\GForce.cpp ^
+  ..\src\LastLap.cpp ^
+  ..\src\WearSpread.cpp ^
+  ..\src\TrackAiw.cpp ^
+  ..\src\PenaltyReplay.cpp ^
   ..\src\Weather.cpp ^
   ..\src\PitStint.cpp ^
   ..\src\TyreWear.cpp ^

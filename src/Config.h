@@ -160,8 +160,6 @@ struct ShortcutConfig
     int masterToggle = 'H';
     // Ctrl+Shift+A: draw the HUD even when not driving (watching a team-mate
     // drive your shared car, the monitor, a replay). Kept until toggled off.
-    int alwaysOnToggle = 'A';
-    bool alwaysOn = false;
 
     int resetSessionBest = 0;    // Zero the session best -- in-memory, no confirm
     int resetPersonalBest = 0;   // WIPE the saved PB -- destructive, press twice
@@ -267,6 +265,17 @@ struct ShortcutConfig
     int leftSettingDownButton = 0;
     int rightSettingUpButton = 0;
     int rightSettingDownButton = 0;
+    // Stick chat: up/down pick one of rF2's quick-chat messages, the press
+    // sends it (taps the keyboard key bound to that slot in rF2). Wheel
+    // button numbers, 0 = off (all off by default).
+    int chatUpButton = 0;
+    int chatDownButton = 0;
+    int chatSendButton = 0;
+    // Chat list placement (centre, screen fractions) and size; draggable and
+    // resizeable in layout mode.
+    float chatCenterXFraction = 0.12f;
+    float chatCenterYFraction = 0.55f;
+    float chatScale = 0.55f;
 
     // The shortcut list. -1 is a sentinel meaning "auto-anchor below the
     // fuel/tyre panel's real bottom edge", which is what it did before it
@@ -284,6 +293,13 @@ extern ShortcutConfig g_shortcutConfig;
 
 struct RadarConfig
 {
+    // The road under the cars, from the track's AI file (TrackAiw.h): a
+    // faint band between the real road edges (track limits) and the edges
+    // as thin lines, the pit lane too. INI ShowRoad / RoadAlpha / RoadEdgeAlpha.
+    bool showRoad = true;
+    float roadAlpha = 0.10f;
+    float roadEdgeAlpha = 0.35f;
+    float roadR = 0.85f, roadG = 0.88f, roadB = 0.95f;
     bool enabled = true;
 
     float widthFraction = 1.0f / 6.0f;
@@ -496,6 +512,18 @@ struct PedalConfig
     float lockupR = 1.00f, lockupG = 0.70f, lockupB = 0.00f;  // amber, like brake
     float spinR = 0.15f, spinG = 0.85f, spinB = 0.95f;        // cyan, like throttle
 
+    // Seconds of history shown, 3..20 (was fixed at 10).
+    // Also on the centre knob ("Pedal trace time").
+    float windowSeconds = 10.0f;
+    // Pedal line drawn in the ABS / TC colour where the electronics cut the
+    // pedal by more than electronicsMinGap (0..1), and the faint
+    // after-ABS/TC line underneath where it differs.
+    bool showElectronicsColour = true;
+    bool showElectronicsLine = true;
+    float electronicsMinGap = 0.03f;
+    float absR = 1.00f, absG = 0.25f, absB = 0.65f;   // pink, on the amber brake
+    float tcR = 0.70f, tcG = 0.45f, tcB = 1.00f;      // violet, on the cyan throttle
+
     // Force-feedback line (was steering input), drawn across the same plot
     // area as throttle/brake but bipolar (-1..1 mapped to the full plot
     // height, 0 = dead centre) rather than 0..1 from the floor. INI keys
@@ -656,6 +684,10 @@ struct FrameLatencyConfig
 struct GearDisplayConfig
 {
     bool enabled = true;
+    // The PENALTY line names the kind and stop time ("STOP/GO 10 s") and the
+    // reason, read from the replay rF2 is recording (PenaltyReplay.h).
+    // INI ShowPenaltyKind.
+    bool showPenaltyKind = true;
 
     // Default sits just above the pedal trace's default position
     // (PedalConfig::centerYFraction = 0.9149, height 0.066667 -> top edge
@@ -1411,6 +1443,17 @@ struct RelativeTimingConfig
     bool showTyre = true;
     // Laps since each car's last pit stop ("L12"), see PitStint.h.
     bool showPitLaps = false;
+    // LMU-style extras: places gained/lost since the start (race), pit stops
+    // made, outstanding penalties, the compound as small circles instead of
+    // letters, and a class line (class, your place in it, cars in it) above.
+    bool showGridGain = true;
+    bool showPitStops = true;
+    // The pit box's time while a car is in the pits and for a lap after:
+    // 0 = pit-lane time (entry to exit), 1 = standing time (stationary).
+    int pitTimeMode = 0;
+    bool showPenalties = true;
+    bool showTyreIcon = true;
+    bool showClassLine = true;
     // Car number ("#19", read from the entry name) between place and name.
     bool showCarNumber = true;
     // Gap box: a small second table of the two places ahead of you and the
@@ -1481,6 +1524,15 @@ struct FuelTyrePanelConfig
     // FreezeAfterLineSeconds.
     float tyreFreezeAfterLineSeconds = 5.0f;
 
+    // Laps-left view (user, 2026-12-03). Tyres: the four corner numbers show
+    // laps until that tyre is down to TyreMinPercent life instead of wear per
+    // lap. Fuel: the load row shows laps of fuel left, counted so that 0 is
+    // an empty tank exactly at the line (the fuel needed to finish this lap
+    // is taken off first), instead of litres.
+    bool tyreShowLapsLeft = false;
+    float tyreMinPercent = 15.0f;
+    bool fuelShowLapsLeft = false;
+
 
     // Fuel-versus-race verdict, applied to the "Fuel Time Left" and "Fuel
     // Laps Left" values in RACE sessions. Green means the tank comfortably
@@ -1504,6 +1556,11 @@ struct FuelTyrePanelConfig
 // that mode is active, so none of this costs anything in normal use.
 struct LayoutConfig
 {
+    // A car seen for the first time starts with every box on (cover boxes
+    // too) at its smallest size, side by side; false = it copies the layout
+    // on screen. INI [Layout] NewCarTiled.
+    bool newCarTiled = true;
+
     // Alignment grid. Minor lines are faint by design: at 4K a 100px spacing
     // is already ~38 columns, and anything more prominent reads as a grey
     // wash rather than as a grid. The major line every few minors is what
@@ -1706,6 +1763,14 @@ extern FfbGraphConfig g_ffbGraphConfig;
 struct TrackMapConfig
 {
     bool enabled = true;
+    // Draw the circuit from its own AI path in the track's .mas (exact, no lap
+    // to record) when there is no own recording. INI UseTrackAiw.
+    bool useTrackAiw = true;
+    // The pit lane from the AIW, as a thin line; cars in the pits are placed
+    // on it. INI ShowPitLane.
+    bool showPitLane = true;
+    float pitLaneWidthPx = 4.0f;
+    float pitLaneR = 0.55f, pitLaneG = 0.58f, pitLaneB = 0.62f, pitLaneA = 0.85f;
 
     // Right-hand side, above centre -- clear of the radar and the dashboard.
     float posXFraction = 0.86f;
@@ -1893,6 +1958,42 @@ struct FfbLevelConfig
     float scale = 1.0f;
 };
 extern FfbLevelConfig g_ffbLevelConfig;
+// G-force circle -- see GForce.h.
+struct GForceConfig
+{
+    bool enabled = true;
+    float centerXFraction = 0.08f;
+    float centerYFraction = 0.80f;
+    float scale = 1.0f;
+    float maxG = 3.0f;        // the outer ring, g
+    bool showTrail = true;    // a blur of where the dot has been
+    float trailSeconds = 5.0f; // how long the blur takes to fade, 0.5..10 s
+    bool showVertical = false; // the up/down force bar on the right
+    float peakHoldSeconds = 1.0f;     // peak numbers: held this long after a new peak
+    float peakDecayGPerSecond = 0.5f; // then fall this fast
+};
+extern GForceConfig g_gForceConfig;
+
+// "LAST LAP" notice (LastLap.h). INI [LastLap].
+struct LastLapConfig
+{
+    bool enabled = true;
+    float showSeconds = 4.0f;      // big banner time
+    bool keepSmall = true;         // then a small "LAST LAP" until the flag
+    float centerXFraction = 0.5f;
+    float centerYFraction = 0.28f;
+    float scale = 1.0f;
+};
+extern LastLapConfig g_lastLapConfig;
+// Tyre wear spread (box plots of your own four tyres) -- see WearSpread.h.
+struct WearSpreadConfig
+{
+    bool enabled = true;
+    float centerXFraction = 0.85f;
+    float centerYFraction = 0.30f;
+    float scale = 1.0f;
+};
+extern WearSpreadConfig g_wearSpreadConfig;
 // Track conditions box -- see Conditions.h.
 struct ConditionsConfig
 {

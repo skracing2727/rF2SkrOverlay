@@ -14,6 +14,8 @@
 #include "StoreFile.h"
 #include "Persist.h"
 #include "TyreWear.h"
+#include "PenaltyReplay.h"
+#include "TrackAiw.h"
 #include <cstdio>
 #include <cstring>
 #include <cmath>
@@ -1364,7 +1366,11 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Pit limiter on: the box shows the whole time it is engaged (coloured
     // by speed vs the pit-lane limit, see below), not only during a cut.
     // The pit-lane limit: the one set for this track, else the learned one.
-    const double pitLimitKmh = state.pitLaneLimitKmh > 0.0 ? state.pitLaneLimitKmh : state.learnedPitLimitKmh;
+    // Yours for this track, else the track's own (its .gdb, TrackAiw.h),
+    // else where the limiter has been seen to hold.
+    const double trackPitKmh = TrackAiw::PitLimitKmh();
+    const double pitLimitKmh = state.pitLaneLimitKmh > 0.0 ? state.pitLaneLimitKmh
+                             : trackPitKmh > 0.0 ? trackPitKmh : state.learnedPitLimitKmh;
     // OVER SPEED also in the pit lane with the limiter off (review F48). The
     // player's mInPits, not speed alone, so the pit-entry road before the lane
     // proper does not flash it.
@@ -1998,16 +2004,40 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
     const float right = cfg.speedEnabled ? (speedPanelCenterX + speedPanelW * 0.5f) : (gearPanelCenterX + gearPanelW * 0.5f);
     const float midX = (left + right) * 0.5f;
 
+    // Your penalties' kind and stop time, from rF2's live replay
+    // (PenaltyReplay.h); none known yet (or no replay being recorded): just
+    // the count.
+    PenaltyReplay::Penalty pens[4];
+    const int knownPens = al.penalties > 0 ? PenaltyReplay::Penalties(pens, 4) : 0;
+    auto penaltyText = [&](const PenaltyReplay::Penalty& p, char* out, size_t n)
+    {
+        if (p.driveThrough) strcpy_s(out, n, "DRIVE-THROUGH");
+        else if (p.seconds > 0) sprintf_s(out, n, "STOP/GO %d s", p.seconds);
+        else strcpy_s(out, n, "STOP/GO");
+    };
+
     // The PIT box takes over once the limiter is on.
     if (ta.showPitLimitReminder && al.pitRequested && !state.speedLimiterOn)
     {
-        char pitBuf[48];
+        char pitBuf[96];
+        const double trackPitKmh = TrackAiw::PitLimitKmh();
         if (state.pitLaneLimitKmh > 0.0)
             sprintf_s(pitBuf, "PIT LIMIT %.0f %s", state.pitLaneLimitKmh / unitDiv, unitName);
+        else if (trackPitKmh > 0.0)
+            sprintf_s(pitBuf, "PIT LIMIT %.0f %s", trackPitKmh / unitDiv, unitName);
         else if (state.learnedPitLimitKmh > 0.0)
             sprintf_s(pitBuf, "PIT LIMIT ~%.0f %s", state.learnedPitLimitKmh / unitDiv, unitName);
         else
             strcpy_s(pitBuf, "PIT LIMIT");
+        // Coming in with a penalty to serve: which one this stop serves.
+        if (al.penalties > 0)
+        {
+            char kind[32] = "PENALTY";
+            if (knownPens > 0) penaltyText(pens[0], kind, sizeof(kind));
+            char tail[48];
+            sprintf_s(tail, "  -  SERVE %s", kind);
+            strcat_s(pitBuf, tail);
+        }
         drawLine(cfg.speedEnabled ? speedPanelCenterX : gearPanelCenterX, pitBuf, true, ta.r, ta.g, ta.b);
     }
 
@@ -2062,27 +2092,41 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
         drawLine(midX, "BLUE FLAG", true, 0.25f, 0.55f, 1.0f);
 
     // Penalty (user, 2026-11-24: the full line sat in the view for laps):
-    // the PENALTY line shows for 5 s when the count first appears or rises,
+    // the PENALTY line shows for 8 s when the count first appears or rises,
     // then shrinks to a small red "P" / "P2" tag on the gear box's top-right
     // corner until it is served. Render thread only, so plain statics.
     {
-        static int s_lastPenalties = 0;
+        static int s_lastPenalties = 0, s_lastKnown = 0;
         static ULONGLONG s_penaltyShownMs = 0;
         const ULONGLONG nowMs = GetTickCount64();
-        if (al.penalties > s_lastPenalties)
+        // Shown again when the kind becomes known (the replay record comes a
+        // second or few after the count).
+        if (al.penalties > s_lastPenalties || knownPens > s_lastKnown)
             s_penaltyShownMs = nowMs;
         s_lastPenalties = al.penalties;
+        s_lastKnown = knownPens;
         if (al.penalties > 0)
         {
-            // rF2 gives only the count, not the kind (drive-through, stop-go):
-            // CrewChief also only reads mNumPenalties for rF2.
-            if (nowMs - s_penaltyShownMs < 5000)
+            // rF2 gives a plugin only the count (CrewChief too reads only
+            // mNumPenalties); the kind and reason come from the live replay.
+            if (nowMs - s_penaltyShownMs < 8000)
             {
-                char penBuf[32];
+                char penBuf[128];
                 if (al.penalties > 1)
                     sprintf_s(penBuf, "PENALTY x%d", (std::min)(al.penalties, 99));
                 else
                     strcpy_s(penBuf, "PENALTY");
+                if (knownPens > 0)
+                {
+                    // The newest one: the one just given.
+                    const PenaltyReplay::Penalty& p = pens[knownPens - 1];
+                    char kind[32];
+                    penaltyText(p, kind, sizeof(kind));
+                    char tail[96];
+                    if (p.reason[0]) sprintf_s(tail, ": %s  (%s)", kind, p.reason);
+                    else sprintf_s(tail, ": %s", kind);
+                    strcat_s(penBuf, tail);
+                }
                 drawLine(midX, penBuf, true, 1.0f, 0.15f, 0.1f);
             }
             else

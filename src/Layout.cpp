@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
+#include <vector>
 
 static int g_ownerTag = -1;   // box-stats owner tag, see Layout::SetOwnerTag
 
@@ -193,6 +195,15 @@ namespace
 // Edit mode only shows and grabs boxes that are on: drawn within the last
 // 1.5 s (throttled or auto-hiding boxes skip frames). User, 2026-11-27.
 static bool PanelOn(const Panel& p) { return GetTickCount64() - p.lastSeenMs < 1500; }
+
+// The close button: a square just above the box's top edge, left of the
+// top-right resize handle. 'half' = half its side.
+static void CloseButton(const Panel& p, float pcx, float pcy, float handlePx, float& bx, float& by, float& half)
+{
+    half = handlePx * 0.6f;
+    bx = pcx + p.halfW - handlePx * 1.6f - half;
+    by = pcy - p.halfH - handlePx * 0.9f - half * 0.2f;
+}
 
 void Layout::BeginFrame(int screenWidth, int screenHeight)
 {
@@ -445,6 +456,24 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
 
     if (buttonDown && !g_prevButtonDown && !claimed)
     {
+        // The close buttons first: they sit outside the boxes, over nothing
+        // else draggable. A click switches the panel off (user, 2026-12-03).
+        for (int i = 0; i < g_panelCount; ++i)
+        {
+            Panel& p = g_panels[i];
+            if (p.screenW != bbW || p.screenH != bbH || !PanelOn(p) || !Shortcuts::CanClosePanel(p.name)) continue;
+            float pcx, pcy, bx, by, half;
+            PanelBox(p, bbW, bbH, pcx, pcy);
+            CloseButton(p, pcx, pcy, handlePx, bx, by, half);
+            if (fabsf(cx - bx) <= half * 1.2f && fabsf(cy - by) <= half * 1.2f)
+            {
+                Shortcuts::ClosePanel(p.name);
+                p.lastSeenMs = 0;              // gone from layout mode at once
+                g_pressClaimed = true;
+                g_prevButtonDown = buttonDown;
+                return;
+            }
+        }
         // Corner handles are tested BEFORE panel bodies: a handle sits on its
         // own panel's edge, so body-first would always win and resizing
         // would be unreachable.
@@ -748,6 +777,17 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         renderer.AddText(cx, cy - p.halfH - labelPx * 1.2f, p.name, labelPx,
                          r, g, b, 1.0f, Renderer::HAlign::Center);
 
+        // Close button (switches the panel off).
+        if (Shortcuts::CanClosePanel(p.name))
+        {
+            float bx, by, half;
+            CloseButton(p, cx, cy, 22.0f * uiScale, bx, by, half);
+            renderer.AddFilledRoundedRect(bx, by, half, half, half * 0.25f, 0.0f, 0.70f, 0.12f, 0.10f, 0.92f);
+            const float arm = half * 0.62f, thick = (std::max)(1.5f, half * 0.16f);
+            renderer.AddFilledRect(bx, by, arm, thick, 0.785398f, 1.0f, 1.0f, 1.0f, 1.0f);
+            renderer.AddFilledRect(bx, by, arm, thick, -0.785398f, 1.0f, 1.0f, 1.0f, 1.0f);
+        }
+
         // Resize handle, bottom-right. Solid rather than an outline so it
         // reads as a grabbable thing rather than more panel edge.
         if (p.scale || p.boxW)
@@ -857,4 +897,84 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         renderer.AddText(bannerX, bannerY + bannerPx + lineStep * 0.0f, hint3, hintPx,
                          1.0f, 0.6f, 0.3f, 1.0f, Renderer::HAlign::Center);
     }
+}
+
+void Layout::DrawBacking(Renderer& renderer)
+{
+    if (!g_active || !(g_dragX || g_resizeScale || g_boxW)) return;
+    for (int i = 0; i < g_panelCount; ++i)
+    {
+        const Panel& p = g_panels[i];
+        const bool held = (g_dragX && p.xFraction == g_dragX)
+                       || (g_resizeScale && p.scale == g_resizeScale)
+                       || (g_boxW && p.boxW == g_boxW);
+        if (!held || p.screenW != g_lastScreenW || p.screenH != g_lastScreenH) continue;
+        float cx, cy;
+        PanelBox(p, g_lastScreenW, g_lastScreenH, cx, cy);
+        const float pad = 6.0f * (static_cast<float>(g_lastScreenH) / 2160.0f);
+        renderer.AddFilledRoundedRect(cx, cy, p.halfW + pad, p.halfH + pad, pad * 2.0f, 0.0f, 0.04f, 0.05f, 0.07f, 0.85f);
+    }
+}
+
+namespace
+{
+    ULONGLONG g_tileAtMs = 0;    // 0 = no tiling asked for
+
+    void TileNow(int bbW, int bbH)
+    {
+        struct Item { Panel* p; float w, h, ratio; };
+        std::vector<Item> items;
+        std::vector<float*> scaled;
+        for (int i = 0; i < g_panelCount; ++i)
+        {
+            Panel& p = g_panels[i];
+            if (p.screenW != bbW || p.screenH != bbH || !PanelOn(p)) continue;
+            if (*p.xFraction < 0.0f || *p.yFraction < 0.0f) continue;                       // not placed yet
+            // Cover boxes keep their size (they have no scale), but get a place too.
+            const float ratio = p.scale && *p.scale > 0.0f ? kMinScale / *p.scale : 1.0f;
+            items.push_back(Item{ &p, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, ratio });
+        }
+        // The scale is shared by some panels (the delta strip drives the delta
+        // bar's): each scale is set once, after every ratio was taken.
+        for (Item& it : items)
+            if (it.p->scale && std::find(scaled.begin(), scaled.end(), it.p->scale) == scaled.end())
+            {
+                *it.p->scale = kMinScale;
+                scaled.push_back(it.p->scale);
+                Config::WriteFloat(it.p->scaleSection, it.p->scaleKey, kMinScale);
+            }
+        std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.h > b.h; });
+        // Shelves, left to right, from below the layout-mode banner.
+        const float gap = 14.0f * (static_cast<float>(bbH) / 2160.0f);
+        float x = gap, y = bbH * 0.07f, rowH = 0.0f;
+        int placed = 0;
+        for (Item& it : items)
+        {
+            if (x + it.w > bbW - gap && x > gap) { x = gap; y += rowH + gap; rowH = 0.0f; }
+            const float cx = x + it.w * 0.5f, cy = y + it.h * 0.5f;
+            // The anchor sits at the same scaled offset from the box centre.
+            Panel& p = *it.p;
+            *p.xFraction = Clamp01((cx - p.offsetX * it.ratio) / bbW);
+            *p.yFraction = Clamp01((cy - p.offsetY * it.ratio) / bbH);
+            Config::WriteFloat(p.section, p.xKey, *p.xFraction);
+            Config::WriteFloat(p.section, p.yKey, *p.yFraction);
+            x += it.w + gap;
+            rowH = (std::max)(rowH, it.h);
+            ++placed;
+        }
+        Log::Write("Layout: new-car layout -- %d panels at the smallest size, side by side%s", placed,
+                   y + rowH > bbH ? " (more than fit: the last row runs off the bottom)" : "");
+    }
+}
+
+void Layout::RequestTile()
+{
+    g_tileAtMs = GetTickCount64() + 2000;
+}
+
+void Layout::TilePoll(int bbW, int bbH)
+{
+    if (!g_tileAtMs || GetTickCount64() < g_tileAtMs || g_dragX || g_resizeScale || g_boxW) return;
+    g_tileAtMs = 0;
+    TileNow(bbW, bbH);
 }

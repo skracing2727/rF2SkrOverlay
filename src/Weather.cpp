@@ -57,7 +57,9 @@ namespace
     };
 
     std::mutex s_mx;
-    std::thread s_thread;
+    // Never destroyed: rF2 can end the process without calling Shutdown(), and
+    // destroying a thread that is still joinable aborts (crash at exit, 2026-12-01).
+    std::thread& s_thread = *new std::thread;
     std::atomic<bool> s_stop{ false };
     std::atomic<bool> s_started{ false };
     std::atomic<bool> s_gameRefetch{ true };   // set by Reset: fetch the game forecast again (review F142)

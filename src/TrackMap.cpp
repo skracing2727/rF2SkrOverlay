@@ -10,6 +10,7 @@
 #include "RenderThrottle.h"
 #include "LapDelta.h"
 #include "StoreFile.h"
+#include "TrackAiw.h"
 #include <Windows.h>
 #include <cstdio>
 #include <cstring>
@@ -68,6 +69,8 @@ namespace
         float trackLength = 0.0f;
         int   s1 = -1, s2 = -1;       // sector indices into both
         bool  ok = false;
+        std::vector<Pt>    pit;       // the pit lane (AIW only), entry to exit
+        std::vector<float> pitDist;   // its lap distances (game scale, run on past the line)
     };
 
     // A finished recording, queued for the disk write (g_saveQueue, see
@@ -484,6 +487,8 @@ namespace
 
     std::vector<Pt>    g_raw;      // as read from the file / recording
     std::vector<Pt>    g_baked;    // after mirror + rotation
+    std::vector<Pt>    g_pitRaw, g_pitBaked;   // the pit lane (AIW), same space
+    std::vector<float> g_pitDist;
     std::vector<float> g_lapDist;  // lap distance at each index, strictly increasing
     float g_trackLength = 0.0f;
     // Map length / game length (ScoringInfoV01::mLapDist). 1 unless the map's
@@ -831,6 +836,8 @@ namespace
     {
         g_raw.swap(m.raw);
         g_lapDist.swap(m.lapDist);
+        g_pitRaw.swap(m.pit);
+        g_pitDist.swap(m.pitDist);
         g_trackLength = m.trackLength;
         g_lapScale = 1.0f;
         g_lenChecked = false;
@@ -840,9 +847,10 @@ namespace
         return m.ok;
     }
 
-    // Finds and reads the circuit's SVG (own map folder first, then
-    // TinyPedal's). File I/O only -- run on the map-load worker thread.
-    bool ReadMapText(const char* trackName, std::string& text)
+    // Finds and reads the circuit's SVG: this plugin's own recording
+    // (tinyPedal false) or TinyPedal's (true). File I/O only -- run on the
+    // map-load worker thread.
+    bool ReadMapText(const char* trackName, std::string& text, bool tinyPedal)
     {
         if (!trackName || !trackName[0])
             return false;
@@ -857,7 +865,7 @@ namespace
         const std::wstring tpDir = ToWide(g_trackMapConfig.tinyPedalMapDir);
         candidates[1] = tpDir + TinyPedalFileName(trackName) + L".svg";
         candidates[2] = tpDir + ToWide(trackName) + L".svg";
-        for (int i = 0; i < 3; ++i)
+        for (int i = tinyPedal ? 1 : 0; i < (tinyPedal ? 3 : 1); ++i)
         {
             if (i == 2 && candidates[2] == candidates[1])
                 break;
@@ -866,7 +874,7 @@ namespace
             Log::Write("TrackMap: loaded '%ls'", candidates[i].c_str());
             return true;
         }
-        Log::Write("TrackMap: no map file for track '%s'", trackName);
+        Log::Write("TrackMap: no %s map file for track '%s'", tinyPedal ? "TinyPedal" : "own", trackName);
         return false;
     }
 
@@ -1061,16 +1069,25 @@ namespace
             g_baked[i].x = dx * cs - dz * sn;
             g_baked[i].z = dx * sn + dz * cs;
         }
+        g_pitBaked.resize(g_pitRaw.size());
+        for (size_t i = 0; i < g_pitRaw.size(); ++i)
+        {
+            const float dx = (g_pitRaw[i].x - cx) * mir;
+            const float dz = (g_pitRaw[i].z - cz);
+            g_pitBaked[i].x = dx * cs - dz * sn;
+            g_pitBaked[i].z = dx * sn + dz * cs;
+        }
 
         g_minX = g_maxX = g_baked[0].x;
         g_minZ = g_maxZ = g_baked[0].z;
-        for (const Pt& p : g_baked)
-        {
-            if (p.x < g_minX) g_minX = p.x;
-            if (p.x > g_maxX) g_maxX = p.x;
-            if (p.z < g_minZ) g_minZ = p.z;
-            if (p.z > g_maxZ) g_maxZ = p.z;
-        }
+        for (const std::vector<Pt>* v : { &g_baked, &g_pitBaked })
+            for (const Pt& p : *v)
+            {
+                if (p.x < g_minX) g_minX = p.x;
+                if (p.x > g_maxX) g_maxX = p.x;
+                if (p.z < g_minZ) g_minZ = p.z;
+                if (p.z > g_maxZ) g_maxZ = p.z;
+            }
 
         g_bakedRotationDeg = g_trackRotationDeg;
         g_bakedMirror = g_trackMirror;
@@ -1146,6 +1163,33 @@ namespace
         }
 
         BakedToScreen(bx + ox, bz + oz, sx, sy);
+    }
+
+    // A car in the pit lane, on the AIW's pit lane by lap distance; false
+    // (place it on the track) where there is none, or it is not near it
+    // (the garage, the pit exit road past the AIW's last point).
+    bool PlaceInPitLane(double lapDist, float& sx, float& sy)
+    {
+        const int n = static_cast<int>(g_pitBaked.size());
+        if (n < 2 || !g_trackMapConfig.showPitLane) return false;
+        const float len = g_trackLength > 1.0f ? g_trackLength : 1.0e9f;
+        const float d = static_cast<float>(lapDist) * g_lapScale;
+        auto gap = [&](float a) { float g = fmodf(d - a, len); if (g < 0.0f) g += len; return g; };   // metres past a
+        int best = -1;
+        float bestGap = 1.0e9f;
+        for (int i = 0; i + 1 < n; ++i)
+        {
+            const float g = gap(g_pitDist[i]);
+            if (g < bestGap) { bestGap = g; best = i; }
+        }
+        if (best < 0 || bestGap > 40.0f) return false;
+        float span = g_pitDist[best + 1] - g_pitDist[best];
+        if (span < 0.0f) span += len;
+        const float t = span > 0.001f ? (std::min)(1.0f, bestGap / span) : 0.0f;
+        const float bx = g_pitBaked[best].x + (g_pitBaked[best + 1].x - g_pitBaked[best].x) * t;
+        const float bz = g_pitBaked[best].z + (g_pitBaked[best + 1].z - g_pitBaked[best].z) * t;
+        BakedToScreen(bx, bz, sx, sy);
+        return true;
     }
 
     // --- The track line on the GPU -----------------------------------------------
@@ -1312,6 +1356,7 @@ namespace
         MapData map;
         float rotDeg = 0.0f;
         bool mirror = false;
+        double lapLen = 0.0;     // the game's lap length when the job started, 0 = not known yet
     } g_mapJob;
     unsigned g_mapGen = 0;   // bumped by DropLoadedMap: a load in flight is then stale
 
@@ -1326,8 +1371,38 @@ namespace
 
     DWORD MapJobProcBody(LPVOID)
     {
+        // The track's own AI path from its .mas first (user, 2026-12-03: "do
+        // not use recording anymore"); only a track without one falls back
+        // to a recorded map (own, then TinyPedal's), else a lap is recorded.
         std::string text;
-        const bool read = ReadMapText(g_mapJob.track, text);
+        bool read = false;
+        if (g_trackMapConfig.useTrackAiw)
+        {
+            std::vector<TrackAiw::Point> aiw, pit;
+            int s1 = -1, s2 = -1;
+            if (TrackAiw::Load(g_mapJob.track, g_mapJob.lapLen, aiw, s1, s2, &pit))
+            {
+                std::vector<Pt> mapPts, distPts;
+                mapPts.reserve(aiw.size());
+                distPts.reserve(aiw.size());
+                for (const TrackAiw::Point& p : aiw)
+                {
+                    mapPts.push_back({ p.x, p.z });
+                    distPts.push_back({ p.lapDist, p.y });
+                }
+                BuildMapData(g_mapJob.track, std::move(mapPts), &distPts, s1, s2, g_mapJob.map);
+                for (const TrackAiw::Point& p : pit)
+                {
+                    g_mapJob.map.pit.push_back({ p.x, p.z });
+                    g_mapJob.map.pitDist.push_back(p.lapDist);
+                }
+                ReadTrackSettings(g_mapJob.track, g_mapJob.rotDeg, g_mapJob.mirror);
+                return 0;
+            }
+        }
+        read = ReadMapText(g_mapJob.track, text, false);
+        if (!read)
+            read = ReadMapText(g_mapJob.track, text, true);
         ParseMap(g_mapJob.track, text, read, g_mapJob.map);
         ReadTrackSettings(g_mapJob.track, g_mapJob.rotDeg, g_mapJob.mirror);
         return 0;
@@ -1370,6 +1445,9 @@ namespace
         g_raw.clear();
         g_baked.clear();
         g_lapDist.clear();
+        g_pitRaw.clear();
+        g_pitBaked.clear();
+        g_pitDist.clear();
         g_bakeValid = false;
     }
 }
@@ -1504,6 +1582,7 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (g_pendingChanged && !g_mapJob.thread)
         {
             strcpy_s(wanted, sizeof(wanted), g_pendingTrack);
+            g_mapJob.lapLen = g_scoringTrackLen;
             g_pendingChanged = false;
             changed = true;
         }
@@ -1837,6 +1916,28 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // a megabyte to the GPU at every mini-sector boundary.
     static RibbonBatch s_outline, s_line;
     static RibbonBatch s_pieces[kMaxRibbonPieces];
+    // The pit lane underneath the track, thin and grey (AIW maps only).
+    if (cfg.showPitLane && g_pitBaked.size() >= 2)
+    {
+        static std::vector<float> s_pitXy;
+        s_pitXy.clear();
+        for (const Pt& p : g_pitBaked)
+        {
+            float sx, sy;
+            BakedToScreen(p.x, p.z, sx, sy);
+            const size_t m = s_pitXy.size();
+            if (m >= 2)
+            {
+                const float dx = sx - s_pitXy[m - 2], dy = sy - s_pitXy[m - 1];
+                if (dx * dx + dy * dy < kMinSpacingPx * kMinSpacingPx) continue;
+            }
+            s_pitXy.push_back(sx);
+            s_pitXy.push_back(sy);
+        }
+        if (s_pitXy.size() >= 4)
+            renderer.AddPolylineSmooth(s_pitXy.data(), static_cast<int>(s_pitXy.size() / 2), false,
+                                       cfg.pitLaneWidthPx * uiScale, cfg.pitLaneR, cfg.pitLaneG, cfg.pitLaneB, cfg.pitLaneA);
+    }
     if (cfg.outlineWidthPx > 0.0f)
         DrawRibbon(renderer, s_outline, s_screen.data(), screenCount, true, outlineW,
                    cfg.outlineR, cfg.outlineG, cfg.outlineB, cfg.outlineA, nullptr);
@@ -2107,7 +2208,8 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const CarSample& c = cars[order[k]];
         const DriverAbbrev::CarInfo* info = infoOf[order[k]] >= 0 ? &s_info[infoOf[order[k]]] : nullptr;
         float cxp = 0.0f, cyp = 0.0f;
-        PlaceByLapDist(c.lapDist, c.pathLateral, cxp, cyp);
+        if (!c.inPits || !PlaceInPitLane(c.lapDist, cxp, cyp))
+            PlaceByLapDist(c.lapDist, c.pathLateral, cxp, cyp);
 
         // Your own car keeps its fixed colour by default, so it is findable
         // without remembering which hue you were given this session.

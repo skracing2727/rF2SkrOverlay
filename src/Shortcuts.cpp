@@ -1,4 +1,5 @@
 #include "Shortcuts.h"
+#include "TrackAiw.h"
 #include "EcoThread.h"
 #include "SetupInfo.h"
 #include "UpdateCheck.h"
@@ -124,7 +125,8 @@ namespace
 
     // The order both the mouse list and the centre rotary go through, in
     // groups. >= 0 and < ElementCount: a panel; >= 1000: an extra on/off row
-    // (custom row id = code - 1000; 26 = reset timing tower, an action);
+    // (custom row id = code - 1000; 26 = reset timing tower, an action;
+    // 35 = G-force circle, 36 = tyre wear spread);
     // < 0: a group heading (-1 - index into kGroupName), shown in the mouse
     // list and skipped by the rotary.
     const char* const kGroupName[] = { "DRIVING", "TIMING", "FUEL, TYRES & BRAKES", "CAR & FFB", "TRACK & WEATHER", "SCREEN" };
@@ -140,8 +142,8 @@ namespace
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
             1028, 1027, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
-            1031, 1032, 1033, 1034,
-        -4, 1021, 1022, Shortcuts::FfbGraph,
+            1031, 1032, 1033, 1034, 1036,
+        -4, 1021, 1022, Shortcuts::FfbGraph, 1035,
         -5, Shortcuts::TrackMap, 1023, 1024,
         -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029,
     };
@@ -325,7 +327,7 @@ namespace
     enum { kKnobAbs, kKnobBias, kKnobFrontArb, kKnobRearArb,
            kKnobTcLevel, kKnobTcCut, kKnobTcSlip, kKnobMixture, kKnobShiftTarget,
            kKnobFuelStint, kKnobFuelBox, kKnobRequiredStops, kKnobTyreWear, kKnobTyreTime,
-           kKnobPitLimit, kKnobMapColour, kKnobRadarRange,
+           kKnobPitLimit, kKnobMapColour, kKnobRadarRange, kKnobPedalWindow, kKnobPitTime, kKnobFuelLaps, kKnobTyreLaps, kKnobLastLap,
            kKnobCoverOpacity, kKnobCoverShade,
            kKnobFov, kKnobSeatX, kKnobSeatY,
            kKnobHeadlights, kKnobSettingCount };
@@ -333,7 +335,7 @@ namespace
         "ABS", "Brake bias", "Front anti-roll bar", "Rear anti-roll bar",
         "Traction control", "TC power cut", "TC slip", "Engine mixture", "Shift point",
         "Fuel stint length", "Fuel box", "Required stops", "Tyre max wear", "Tyre target time",
-        "Pit lane limit", "Track map colour", "Radar range",
+        "Pit lane limit", "Track map colour", "Radar range", "Pedal trace time", "Pit box time", "Fuel box figure", "Tyre box figure", "Last lap notice",
         "Cover box opacity", "Cover box shade",
         "Field of view", "Seat fore/aft", "Seat height",
         "Headlights" };
@@ -342,7 +344,7 @@ namespace
         kGroupChassis, kGroupChassis, kGroupChassis, kGroupChassis,
         kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine,
         kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy,
-        kGroupHud, kGroupHud, kGroupHud,
+        kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud,
         kGroupCover, kGroupCover,
         kGroupSeat, kGroupSeat, kGroupSeat,
         kGroupLights };
@@ -384,6 +386,11 @@ namespace
         case kKnobPitLimit: return IcPitLimit;
         case kKnobMapColour: return IcMap;
         case kKnobRadarRange: return IcMap;
+        case kKnobPedalWindow: return IcTyreTime;
+        case kKnobPitTime: return IcPitLimit;
+        case kKnobFuelLaps: return IcFuelBox;
+        case kKnobTyreLaps: return IcTyreWear;
+        case kKnobLastLap: return IcWarning;
         case kKnobCoverOpacity: return IcCoverOpacity;
         case kKnobCoverShade: return IcCoverShade;
         case kKnobFov: return IcFov;
@@ -487,7 +494,7 @@ namespace
                     LkDelta, LkBestDelta, LkStrip, LkTiming, LkGapBox, LkCarNum, LkPitLaps, LkResetTower,
                     LkFuel, LkFuelSave, LkTyres, LkTyreWear, LkTyreTemps, LkBias, LkEngineTemps,
                     LkFfbLevel, LkFfbGraph, LkTrackMap, LkConditions, LkWeather, LkClock, LkCover,
-                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkOther };
+                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkGForce, LkWearSpread, LkOther };
 
     int ListKindFor(int code)
     {
@@ -508,6 +515,7 @@ namespace
         case 1022: return LkFfbLevel;   case 1023: return LkConditions; case 1024: return LkWeather;
         case 1025: return LkPitLaps;    case 1026: return LkResetTower; case 1027: return LkCarNum;
         case 1028: return LkGapBox;     case 1030: return LkBenchmark;  case kUpdateCheckCode: return LkUpdate;
+        case 1035: return LkGForce;     case 1036: return LkWearSpread;
         default: return LkOther;
         }
     }
@@ -547,6 +555,8 @@ namespace
         case LkPerf: return "Perf stats";
         case LkBenchmark: return "Benchmark";
         case LkDllCost: return "DLL cost";
+        case LkGForce: return "G-force";
+        case LkWearSpread: return "Tyre wear spread";
         default: return nullptr;   // no box of its own (update check)
         }
     }
@@ -610,6 +620,8 @@ namespace
         case LkPerf: case LkBenchmark: bars(); break;
         case LkDllCost:    frame(0, 0, 0.55f, 0.55f); box(0, 0, 0.25f, 0.25f, 1.0f);   // chip
                            for (int i = -1; i <= 1; ++i) { line(-0.55f, i * 0.3f, -0.9f, i * 0.3f); line(0.55f, i * 0.3f, 0.9f, i * 0.3f); } break;
+        case LkGForce:     ring(0, 0, 0.9f); ring(0, 0, 0.45f); dot(0.3f, -0.35f, 0.22f); break;
+        case LkWearSpread: line(-0.85f, 0, 0.85f, 0); frame(0, 0, 0.4f, 0.4f); line(0.05f, -0.4f, 0.05f, 0.4f); break;
         default:           dot(0, 0, 0.3f); break;
         }
     }
@@ -636,6 +648,10 @@ namespace
         case kKnobPitLimit:     return g_entries[Shortcuts::Gear].visible;
         case kKnobMapColour:    return EntryVisible(Shortcuts::TrackMap);
         case kKnobRadarRange:   return EntryVisible(Shortcuts::Radar);
+        case kKnobPedalWindow:  return EntryVisible(Shortcuts::PedalTrace);
+        case kKnobPitTime:      return g_relativeTimingConfig.showPitStops;
+        case kKnobFuelLaps:     return EntryVisible(Shortcuts::FuelPanel);
+        case kKnobTyreLaps:     return EntryVisible(Shortcuts::TyresPanel);
         case kKnobCoverOpacity:
         case kKnobCoverShade:   return EntryVisible(Shortcuts::CoverBoxes);
         default:                return true;
@@ -891,6 +907,14 @@ namespace
         {
         case kKnobMapColour:    strcpy_s(out, outSize, MapModeName(g_trackMapConfig.deltaColourMode)); break;
         case kKnobRadarRange:   sprintf_s(out, outSize, "%.0f m ahead/behind", g_radarConfig.rangeRearM > g_radarConfig.rangeForwardM ? g_radarConfig.rangeRearM : g_radarConfig.rangeForwardM); break;
+        case kKnobPedalWindow:  sprintf_s(out, outSize, "%.0f s shown", g_pedalConfig.windowSeconds); break;
+        case kKnobPitTime:      strcpy_s(out, outSize, g_relativeTimingConfig.pitTimeMode == 1 ? "standing time" : "pit lane time"); break;
+        case kKnobFuelLaps:     strcpy_s(out, outSize, g_fuelTyrePanelConfig.fuelShowLapsLeft ? "laps left (0 L at line)" : "litres"); break;
+        case kKnobTyreLaps:
+            if (g_fuelTyrePanelConfig.tyreShowLapsLeft) sprintf_s(out, outSize, "laps to %.0f%%", g_fuelTyrePanelConfig.tyreMinPercent);
+            else strcpy_s(out, outSize, "wear per lap");
+            break;
+        case kKnobLastLap:      strcpy_s(out, outSize, g_lastLapConfig.enabled ? "on" : "off"); break;
         case kKnobCoverOpacity: sprintf_s(out, outSize, "%d%%", static_cast<int>(g_coverBoxConfig.a * 100.0f + 0.5f)); break;
         case kKnobCoverShade:   sprintf_s(out, outSize, "%d%% white", static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f)); break;
         case kKnobFov:          steps(kKeyFov); break;
@@ -913,8 +937,11 @@ namespace
             const GearDisplayStore::State gs = g_gearDisplay.Read();
             const double div = g_gearDisplayConfig.speedUnitsKmh ? 1.0 : 1.60934;
             const char* unit = g_gearDisplayConfig.speedUnitsKmh ? "km/h" : "mph";
+            const double trackKmh = TrackAiw::PitLimitKmh();
             if (gs.pitLaneLimitKmh > 0.0)
                 sprintf_s(out, outSize, "%.0f %s (this track)", gs.pitLaneLimitKmh / div, unit);
+            else if (trackKmh > 0.0)
+                sprintf_s(out, outSize, "off (track file %.0f %s)", trackKmh / div, unit);
             else if (gs.learnedPitLimitKmh > 0.0)
                 sprintf_s(out, outSize, "off (learned ~%.0f %s)", gs.learnedPitLimitKmh / div, unit);
             else
@@ -1015,6 +1042,66 @@ namespace
         return !out.empty();
     }
 
+    // --- Stick chat ----------------------------------------------------
+    // rF2's quick-chat slots: the text from player.JSON ("CHAT") and the
+    // keyboard key bound to each slot in Controller.JSON. Only slots with
+    // both make the list. Read on the input thread when the list opens.
+    struct ChatEntry { char text[64]; int scan; };
+    SRWLOCK g_chatLock = SRWLOCK_INIT;
+    ChatEntry g_chat[12] = {};
+    int g_chatCount = 0;
+    std::atomic<int> g_chatSel{ 0 };
+    std::atomic<ULONGLONG> g_chatMs{ 0 };      // last stick use; 0 = closed
+    std::atomic<ULONGLONG> g_chatSentMs{ 0 };  // "Sent" flash
+    const ULONGLONG kChatHoldMs = 4000;
+
+    void LoadChatSlots()
+    {
+        char ctl[MAX_PATH];
+        ControllerJsonPath(ctl, sizeof(ctl));
+        if (!ctl[0]) return;
+        char plr[MAX_PATH];
+        strcpy_s(plr, ctl);
+        char* slash = strrchr(plr, '\\');
+        if (!slash) return;
+        strcpy_s(slash + 1, sizeof(plr) - (slash + 1 - plr), "player.JSON");
+        std::string cj, pj;
+        if (!ReadFileText(ctl, cj) || !ReadFileText(plr, pj)) return;
+        ChatEntry list[12] = {};
+        int n = 0;
+        for (int slot = 1; slot <= 12; ++slot)
+        {
+            char key[48];
+            sprintf_s(key, "\"Quick Chat #%d\":\"", slot);
+            size_t at = pj.find(key);
+            if (at == std::string::npos) continue;
+            at += strlen(key);
+            char text[64] = {};
+            int len = 0;
+            for (size_t i = at; i < pj.size() && pj[i] != '"' && len < 63; ++i)
+            {
+                if (pj[i] == '\\' && i + 1 < pj.size()) ++i;   // "\/" -> "/"
+                text[len++] = pj[i];
+            }
+            if (len == 0) continue;
+            sprintf_s(key, "\"Control - Quick Chat #%d\"", slot);
+            at = cj.find(key);
+            if (at == std::string::npos) continue;
+            at = cj.find('[', at);
+            if (at == std::string::npos) continue;
+            int dev = -1, code = -1;
+            if (sscanf_s(cj.c_str() + at + 1, " %d , %d", &dev, &code) != 2 || dev != 0 || code <= 0 || code > 0xFF || code == 89)
+                continue;
+            strcpy_s(list[n].text, text);
+            list[n].scan = code;
+            ++n;
+        }
+        AcquireSRWLockExclusive(&g_chatLock);
+        memcpy(g_chat, list, sizeof(list));
+        g_chatCount = n;
+        ReleaseSRWLockExclusive(&g_chatLock);
+    }
+
     // Input thread (or Poll, if that thread could not start).
     void RefreshCursorKey(CursorKeyWatch& w)
     {
@@ -1095,7 +1182,7 @@ namespace
 
     // The Ctrl+Shift hotkeys: the element toggles (0..ElementCount-1), then
     // the actions, in the order Poll applies them.
-    enum { kHotList = Shortcuts::ElementCount, kHotResetSb, kHotResetPb, kHotLayout, kHotMaster, kHotAlwaysOn, kHotCount };
+    enum { kHotList = Shortcuts::ElementCount, kHotResetSb, kHotResetPb, kHotLayout, kHotMaster, kHotCount };
     // Presses counted by the input thread, taken (and zeroed) by Poll.
     std::atomic<int> g_hotPresses[kHotCount] = {};
 
@@ -1108,7 +1195,6 @@ namespace
         case kHotResetPb:  return cfg.resetPersonalBest;
         case kHotLayout:   return cfg.layoutMode;
         case kHotMaster:   return cfg.masterToggle;
-        case kHotAlwaysOn: return cfg.alwaysOnToggle;
         default:           return ElementKey(cfg, h);
         }
     }
@@ -1208,7 +1294,8 @@ namespace
                           sc.leftKnobPrevButton, sc.leftKnobNextButton, sc.rightKnobPrevButton, sc.rightKnobNextButton,
                           sc.leftSettingUpButton, sc.leftSettingDownButton,
                           sc.rightSettingUpButton, sc.rightSettingDownButton,
-                          tm.deltaPrevButton, tm.deltaNextButton };
+                          tm.deltaPrevButton, tm.deltaNextButton,
+                          sc.chatUpButton, sc.chatDownButton, sc.chatSendButton };
         int most = 0;
         for (int v : b)
             if (v >= 1 && v <= 128 && v > most)
@@ -1399,6 +1486,7 @@ namespace
         // Previous state per watched button, for press edges.
         const int kWatched = 13;
         bool was[kWatched] = {};
+        bool chUpWas = false, chDnWas = false, chSendWas = false;
         while (!g_joyStop.load())
         {
             // Before the keys, so a hotkey never finds the binding unread.
@@ -1438,6 +1526,51 @@ namespace
                 const bool now = ButtonDown(buttons, watch[i].btn);
                 if (live && now && !was[i]) watch[i].target->fetch_add(watch[i].delta);
                 was[i] = now;
+            }
+            // Stick chat: the first up opens the list on slot 1 (Thanks!), the
+            // first down on slot 2 (Sorry!); after that up/down move through it,
+            // the press sends and closes. Idle 4 s closes without sending.
+            {
+                const ULONGLONG nowMs = GetTickCount64();
+                const bool chUp = ButtonDown(buttons, g_shortcutConfig.chatUpButton);
+                const bool chDn = ButtonDown(buttons, g_shortcutConfig.chatDownButton);
+                const bool chSend = ButtonDown(buttons, g_shortcutConfig.chatSendButton);
+                ULONGLONG opened = g_chatMs.load();
+                if (opened && nowMs - opened > kChatHoldMs) { g_chatMs.store(0); opened = 0; }
+                if (live && ((chUp && !chUpWas) || (chDn && !chDnWas)))
+                {
+                    if (!opened)
+                    {
+                        LoadChatSlots();
+                        g_chatSel.store(chUp ? 0 : 1);
+                    }
+                    else
+                        g_chatSel.fetch_add(chUp ? -1 : 1);
+                    g_chatMs.store(nowMs);
+                }
+                if (live && chSend && !chSendWas && opened)
+                {
+                    AcquireSRWLockShared(&g_chatLock);
+                    const int cnt = g_chatCount;
+                    int scan = 0;
+                    if (cnt > 0)
+                    {
+                        const int sel = ((g_chatSel.load() % cnt) + cnt) % cnt;
+                        scan = g_chat[sel].scan;
+                    }
+                    ReleaseSRWLockShared(&g_chatLock);
+                    if (scan > 0)
+                    {
+                        AcquireSRWLockExclusive(&g_keyQueueLock);
+                        KeyPress t = { kKeyCount, false };
+                        t.scan = scan;
+                        g_keyQueue.push_back(t);
+                        ReleaseSRWLockExclusive(&g_keyQueueLock);
+                        g_chatSentMs.store(nowMs);
+                    }
+                    g_chatMs.store(0);
+                }
+                chUpWas = chUp; chDnWas = chDn; chSendWas = chSend;
             }
             Sleep(10);
         }
@@ -1599,6 +1732,8 @@ namespace
         case 32: return "  Brake temps: now";
         case 33: return "  Brake temps: last lap min";
         case 34: return "  Brake temps: last lap max";
+        case 35: return "G-force circle";
+        case 36: return "Tyre wear spread (per lap)";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -1622,6 +1757,8 @@ namespace
         case 32: return g_brakeTempsConfig.showNow;
         case 33: return g_brakeTempsConfig.showMin;
         case 34: return g_brakeTempsConfig.showMax;
+        case 35: return g_gForceConfig.enabled;
+        case 36: return g_wearSpreadConfig.enabled;
         default: return true;
         }
     }
@@ -1691,6 +1828,14 @@ namespace
             g_brakeTempsConfig.showMax = !g_brakeTempsConfig.showMax;
             Config::WriteBool("BrakeTemps", "ShowMax", g_brakeTempsConfig.showMax);
             break;
+        case 35:
+            g_gForceConfig.enabled = !g_gForceConfig.enabled;
+            Config::WriteBool("GForce", "Enabled", g_gForceConfig.enabled);
+            break;
+        case 36:
+            g_wearSpreadConfig.enabled = !g_wearSpreadConfig.enabled;
+            Config::WriteBool("WearSpread", "Enabled", g_wearSpreadConfig.enabled);
+            break;
         case 30:
             g_benchmarkConfig.enabled = !g_benchmarkConfig.enabled;
             Config::WriteBool("Benchmark", "Enabled", g_benchmarkConfig.enabled);
@@ -1705,6 +1850,62 @@ namespace
             break;
         }
     }
+}
+
+namespace
+{
+    // Layout-mode panel name -> its code in the shortcut list (kListOrder).
+    int PanelListCode(const char* name)
+    {
+        if (!name) return -1;
+        static const struct { const char* panel; const char* iniKey; int code; } kMap[] =
+        {
+            { "Radar", "ShowRadar", -1 }, { "Pedal trace", "ShowPedalTrace", -1 }, { "Perf stats", "ShowPerf", -1 },
+            { "Gear / speed", "ShowGear", -1 }, { "Delta bar", "ShowLapDelta", -1 }, { "PB delta", "ShowBestDelta", -1 },
+            { "Standings", "ShowRelativeTiming", -1 }, { "Fuel", "ShowFuelPanel", -1 }, { "Tyres", "ShowTyresPanel", -1 },
+            { "Brake bias", "ShowBrakeBiasPanel", -1 }, { "Tyre lockup", "ShowTyreLockup", -1 },
+            { "Shift stats", "ShowShiftStats", -1 }, { "Tyre temps", "ShowTyreTemps", -1 },
+            { "FFB spectrum", "ShowFfbGraph", -1 }, { "Track map", "ShowTrackMap", -1 }, { "DLL cost", "ShowDllCost", -1 },
+            { "Clock", "ShowClock", -1 }, { "DRS", "ShowDrs", -1 }, { "Brake reaction", "ShowBrakeCue", -1 },
+            { "Fuel save", nullptr, 1019 }, { "Tyre wear target", nullptr, 1020 }, { "Engine temps", nullptr, 1021 },
+            { "FFB strength", nullptr, 1022 }, { "Track conditions", nullptr, 1023 }, { "Gap box", nullptr, 1028 },
+            { "Benchmark", nullptr, 1030 }, { "Brake temps", nullptr, 1031 },
+            { "G-force", nullptr, 1035 }, { "Tyre wear spread", nullptr, 1036 },
+        };
+        for (const auto& m : kMap)
+        {
+            if (strcmp(m.panel, name) != 0) continue;
+            if (!m.iniKey) return m.code;
+            for (int i = 0; i < Shortcuts::ElementCount; ++i)
+                if (strcmp(g_entries[i].iniKey, m.iniKey) == 0) return i;
+        }
+        return -1;
+    }
+}
+
+bool Shortcuts::CanClosePanel(const char* name)
+{
+    return PanelListCode(name) >= 0;
+}
+
+void Shortcuts::ClosePanel(const char* name)
+{
+    const int code = PanelListCode(name);
+    if (code < 0 || !ListEntryOn(code)) return;
+    ToggleListEntry(code);
+    Log::Write("Layout: closed '%s' (switched off; back on from the shortcut list)", name);
+}
+
+void Shortcuts::ShowAllPanels()
+{
+    for (int code = 0; code < Shortcuts::ElementCount; ++code)
+        if (!ListEntryOn(code))
+            ToggleListEntry(code);
+    // The boxes kept outside the element list (not the column options).
+    static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036 };
+    for (int c : kExtra)
+        if (!ListEntryOn(c))
+            ToggleListEntry(c);
 }
 
 void Shortcuts::Poll()
@@ -1752,6 +1953,16 @@ void Shortcuts::Poll()
         RefreshCursorKey(s_cursorWatch);
         PollKeyboard(s_keys, true);
     }
+
+    // Overlay hidden (master toggle off): it does nothing but wait for its
+    // own on/off key -- every other hotkey press is thrown away, and the
+    // wheel/knob input below is dropped as it is out of the car (2026-12-03:
+    // with two HUD DLLs installed, a hidden one must not act on the other's
+    // keys or send car-setting key presses to rF2 a second time).
+    if (!g_shortcutConfig.showOverlay)
+        for (int h = 0; h < kHotCount; ++h)
+            if (h != kHotMaster)
+                TakePresses(h);
 
     // The Ctrl+Shift hotkeys, as counted by PollKeyboard: one count per
     // press, applied in the same order as always.
@@ -1865,15 +2076,6 @@ void Shortcuts::Poll()
             g_listOpen = false;
     }
 
-    // HUD always on, also when not driving.
-    for (int n = TakePresses(kHotAlwaysOn); n > 0; --n)
-    {
-        g_shortcutConfig.alwaysOn = !g_shortcutConfig.alwaysOn;
-        Config::WriteBool("Shortcuts", "AlwaysOn", g_shortcutConfig.alwaysOn);
-        sprintf_s(g_toastText, "HUD always on: %s", g_shortcutConfig.alwaysOn ? "ON" : "OFF");
-        ShowPopup(Popup::Toast, 1.5);
-    }
-
     // --- Wheel buttons and the rotary menu ---
     // Buttons are read on the input thread (see JoyThreadProc), which only
     // opens DirectInput once a button is actually configured; only the
@@ -1883,7 +2085,7 @@ void Shortcuts::Poll()
     TrackMapConfig& tmc = g_trackMapConfig;
 
     // Track map colouring: step through off / PB / SB / session fastest / wet.
-    const int mapSteps = g_mapModeSteps.exchange(0);
+    const int mapSteps = g_mapModeSteps.exchange(0) * (g_shortcutConfig.showOverlay ? 1 : 0);
     if (mapSteps != 0)
     {
         tmc.deltaColourMode = (((tmc.deltaColourMode + mapSteps) % 4) + 4) % 4;
@@ -1899,7 +2101,7 @@ void Shortcuts::Poll()
     // Out of the car the rotary lists are not drawn, so rotary input is
     // dropped there rather than acted on unseen (review F214); queued key
     // presses are dropped too, so none go into the garage screens.
-    const bool knobsLive = g_inRealtime.load(std::memory_order_relaxed);
+    const bool knobsLive = g_inRealtime.load(std::memory_order_relaxed) && g_shortcutConfig.showOverlay;
     if (!knobsLive)
     {
         AcquireSRWLockExclusive(&g_keyQueueLock);
@@ -2047,12 +2249,53 @@ void Shortcuts::Poll()
                 {
                     // From the learned limit (else 60 km/h / 40 mph), never below the
                     // 20 cut-off, so a low learned limit (30 km/h = 19 mph) can be set.
-                    const double start = gs.learnedPitLimitKmh > 0.0 ? floor(gs.learnedPitLimitKmh / div + 0.5)
+                    // The track's own limit (its .gdb, TrackAiw.h) comes first.
+                    const double trackKmh = TrackAiw::PitLimitKmh();
+                    const double start = trackKmh > 0.0 ? floor(trackKmh / div + 0.5)
+                                       : gs.learnedPitLimitKmh > 0.0 ? floor(gs.learnedPitLimitKmh / div + 0.5)
                                        : (g_gearDisplayConfig.speedUnitsKmh ? 60.0 : 40.0);
                     v = (std::max)(start, 20.0) + (adjSteps - 1);
                 }
                 if (v > 250.0) v = 250.0;
                 g_gearDisplay.SetPitLaneLimit(v < 20.0 ? 0.0 : v * div);
+                break;
+            }
+            case kKnobPitTime:
+                if (adjSteps % 2 != 0)
+                {
+                    g_relativeTimingConfig.pitTimeMode = g_relativeTimingConfig.pitTimeMode == 1 ? 0 : 1;
+                    Config::WriteFloat("RelativeTiming", "PitTimeMode", static_cast<float>(g_relativeTimingConfig.pitTimeMode));
+                }
+                break;
+            case kKnobFuelLaps:
+                if (adjSteps % 2 != 0)
+                {
+                    g_fuelTyrePanelConfig.fuelShowLapsLeft = !g_fuelTyrePanelConfig.fuelShowLapsLeft;
+                    Config::WriteBool("FuelTyrePanel", "FuelShowLapsLeft", g_fuelTyrePanelConfig.fuelShowLapsLeft);
+                }
+                break;
+            case kKnobTyreLaps:
+                if (adjSteps % 2 != 0)
+                {
+                    g_fuelTyrePanelConfig.tyreShowLapsLeft = !g_fuelTyrePanelConfig.tyreShowLapsLeft;
+                    Config::WriteBool("FuelTyrePanel", "TyreShowLapsLeft", g_fuelTyrePanelConfig.tyreShowLapsLeft);
+                }
+                break;
+            case kKnobLastLap:
+                if (adjSteps % 2 != 0)
+                {
+                    g_lastLapConfig.enabled = !g_lastLapConfig.enabled;
+                    Config::WriteBool("LastLap", "Enabled", g_lastLapConfig.enabled);
+                }
+                break;
+            case kKnobPedalWindow:
+            {
+                // 3..20 s in 1 s steps, stopping at the ends.
+                float v = floorf(g_pedalConfig.windowSeconds + 0.5f) + static_cast<float>(adjSteps);
+                if (v < 3.0f) v = 3.0f;
+                if (v > 20.0f) v = 20.0f;
+                g_pedalConfig.windowSeconds = v;
+                Config::WriteFloat("PedalTrace", "WindowSeconds", v);
                 break;
             }
             case kKnobTyreTime:
@@ -2137,11 +2380,6 @@ void Shortcuts::ToggleCursorKeyName(char* out, size_t outSize)
 bool Shortcuts::ListOpen()
 {
     return g_listOpen;
-}
-
-bool Shortcuts::AlwaysOn()
-{
-    return g_shortcutConfig.alwaysOn;
 }
 
 bool Shortcuts::OverlayEnabled()
@@ -2394,7 +2632,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
 
 
         addAction(cfg.masterToggle, "Overlay on/off (everything)");
-        addAction(cfg.alwaysOnToggle, g_shortcutConfig.alwaysOn ? "HUD always on (also not driving): ON" : "HUD always on (also not driving): off");
         addAction(cfg.resetSessionBest, "Reset session best");
         addAction(cfg.resetPersonalBest, "Delete personal best (press twice)");
 
@@ -3316,7 +3553,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
-            case 30: case 31: case 32: case 33: case 34:
+            case 30: case 31: case 32: case 33: case 34: case 35: case 36:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:
@@ -3341,6 +3578,79 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             // point is turning several things on and off in a row. The idle
             // timer is restarted instead, so it stays up while being used.
             QueryPerformanceCounter(&g_listTime);
+        }
+    }
+
+    // --- Stick chat list: the quick-chat messages, the picked one
+    // highlighted, at the message position. "Sent" shows briefly after.
+    {
+        const ULONGLONG nowMs = GetTickCount64();
+        const ULONGLONG opened = g_chatMs.load();
+        const ULONGLONG sent = g_chatSentMs.load();
+        const bool open = opened && nowMs - opened <= kChatHoldMs;
+        const bool flash = sent && nowMs - sent < 1200;
+        // Layout mode shows it too, so it can be dragged and resized.
+        const bool preview = Layout::Active() && !open && !flash;
+        if ((open || flash || preview) && cfg.enabled && cfg.showOverlay)
+        {
+            renderer.BeginTopLayer();
+            ShortcutConfig& csc = g_shortcutConfig;
+            const float ms = uiScale * csc.chatScale;
+            const float px = 38.0f * ms, pad = 16.0f * ms, step = px * 1.25f;
+            const float cx = screenWidth * csc.chatCenterXFraction;
+            const float cy = screenHeight * csc.chatCenterYFraction;
+            ChatEntry list[12];
+            int cnt;
+            AcquireSRWLockShared(&g_chatLock);
+            memcpy(list, g_chat, sizeof(list));
+            cnt = g_chatCount;
+            ReleaseSRWLockShared(&g_chatLock);
+            const bool bg = renderer.TextBackgroundEnabled();
+            renderer.SetTextBackground(false);
+            // Registered at its biggest size (user, 2026-12-01): the full message
+            // list (or the longest one-line prompt), in every state. Smaller
+            // states draw anchored to the top edge of that box.
+            float listW = 0.0f;
+            for (int i = 0; i < cnt; ++i) listW = (std::max)(listW, renderer.MeasureText(list[i].text, px));
+            const float boxHw = (std::max)(renderer.MeasureText("Quick chat: no messages found", px) * 0.5f + pad,
+                                           cnt > 0 ? listW * 0.5f + pad * 2.0f : 0.0f);
+            const float boxHh = (std::max)(px * 0.5f + pad, step * cnt * 0.5f + pad);
+            const float boxTop = cy - boxHh;
+            const float lineCy = boxTop + px * 0.5f + pad;   // one-line states
+            if (flash && !open)
+            {
+                const char* t = "Sent";
+                const float hw = renderer.MeasureText(t, px) * 0.5f + pad;
+                renderer.AddFilledRoundedRect(cx, lineCy, hw, px * 0.5f + pad, 10.0f * ms, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+                renderer.AddText(cx, lineCy - px * 0.5f, t, px, 0.45f, 0.95f, 0.5f, 1.0f, Renderer::HAlign::Center);
+            }
+            else if (cnt == 0)
+            {
+                const char* t = open ? "Quick chat: no messages found" : "Quick chat";
+                const float hw = renderer.MeasureText(t, px) * 0.5f + pad;
+                renderer.AddFilledRoundedRect(cx, lineCy, hw, px * 0.5f + pad, 10.0f * ms, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+                renderer.AddText(cx, lineCy - px * 0.5f, t, px, open ? 1.0f : 0.45f, open ? 0.7f : 0.95f, open ? 0.4f : 0.5f, 1.0f,
+                                 Renderer::HAlign::Center);
+            }
+            else
+            {
+                const int sel = open ? ((g_chatSel.load() % cnt) + cnt) % cnt : -1;
+                const float hw = listW * 0.5f + pad * 2.0f, hh = step * cnt * 0.5f + pad;
+                renderer.AddFilledRoundedRect(cx, cy, hw, hh, 10.0f * ms, 0.0f, 0.08f, 0.08f, 0.08f, 0.7f);
+                const float top = cy - step * cnt * 0.5f;
+                if (sel >= 0) renderer.AddFilledRoundedRect(cx, top + step * (sel + 0.5f), hw - pad * 0.5f, step * 0.5f, 6.0f * ms, 0.0f,
+                                              0.25f, 0.55f, 0.95f, 0.55f);
+                for (int i = 0; i < cnt; ++i)
+                {
+                    const float g = i == sel ? 1.0f : 0.75f;
+                    renderer.AddText(cx, top + step * i + (step - px) * 0.5f, list[i].text, px, g, g, g, 1.0f,
+                                     Renderer::HAlign::Center);
+                }
+            }
+            renderer.SetTextBackground(bg);
+            Layout::Register("Quick chat", "Shortcuts", "ChatCenterXFraction", "ChatCenterYFraction",
+                             &csc.chatCenterXFraction, &csc.chatCenterYFraction, cx, cy, boxHw, boxHh,
+                             &csc.chatScale, "ChatScale");
         }
     }
 

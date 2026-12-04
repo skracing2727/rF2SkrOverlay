@@ -111,6 +111,18 @@ namespace Layout
 
     bool Active();
     void Toggle();
+    // While a panel is being moved or resized: a dark, nearly opaque backing
+    // behind it (its own background is see-through), so you can see what you
+    // are holding against the game behind (user, 2026-12-03). Called after
+    // BeginFrame and BEFORE the panels draw.
+    void DrawBacking(Renderer& renderer);
+    // Every panel at its smallest size, laid out in rows so none overlap --
+    // the starting layout for a new car (user, 2026-12-03), easy to pick
+    // apart in layout mode. Runs ~2 s after the call, from Poll, so the
+    // panels just switched on have drawn and their sizes are known. Cover
+    // boxes keep their size but are placed too. Saved like a drag.
+    void RequestTile();
+    void TilePoll(int backbufferWidth, int backbufferHeight);   // every frame, render thread
 
     // Mouse polling and the drag itself. Called once per Present AFTER every
     // panel has drawn (and therefore registered), so the hit-test uses this

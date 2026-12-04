@@ -38,6 +38,9 @@ EngineTempsConfig g_engineTempsConfig;
 BrakeTempsConfig g_brakeTempsConfig;
 BenchmarkConfig g_benchmarkConfig;
 FfbLevelConfig g_ffbLevelConfig;
+GForceConfig g_gForceConfig;
+LastLapConfig g_lastLapConfig;
+WearSpreadConfig g_wearSpreadConfig;
 ConditionsConfig g_conditionsConfig;
 BrakeCueConfig g_brakeCueConfig;
 DrsCueConfig g_drsCueConfig;
@@ -1331,11 +1334,10 @@ void Config::Load()
     sc.resetPersonalBest = ReadKey("Shortcuts", "ResetPersonalBest", sc.resetPersonalBest);
     sc.layoutMode = ReadKey("Shortcuts", "LayoutMode", sc.layoutMode);
     sc.masterToggle = ReadKey("Shortcuts", "MasterToggle", sc.masterToggle);
-    sc.alwaysOnToggle = ReadKey("Shortcuts", "AlwaysOnToggle", sc.alwaysOnToggle);
-    sc.alwaysOn = ReadBool("Shortcuts", "AlwaysOn", sc.alwaysOn);
 
     LayoutConfig& lay = g_layoutConfig;
     lay.gridEnabled = ReadBool("Layout", "GridEnabled", lay.gridEnabled);
+    lay.newCarTiled = ReadBool("Layout", "NewCarTiled", lay.newCarTiled);
     lay.gridMinorPx = ReadFloat("Layout", "GridMinorPixels", lay.gridMinorPx);
     lay.gridMajorPx = ReadFloat("Layout", "GridMajorPixels", lay.gridMajorPx);
     lay.gridR = ReadFloat("Layout", "GridColorR", lay.gridR);
@@ -1380,6 +1382,12 @@ void Config::Load()
     if (sc.listTextSize < 0 || sc.listTextSize > 2) sc.listTextSize = 0;
     sc.messageScale = ReadFloat("Shortcuts", "MessageScale", sc.messageScale);
     sc.startupHintSeconds = ReadFloat("Shortcuts", "StartupHintSeconds", sc.startupHintSeconds);
+    sc.chatUpButton = ReadInt("Shortcuts", "ChatUpButton", sc.chatUpButton);
+    sc.chatDownButton = ReadInt("Shortcuts", "ChatDownButton", sc.chatDownButton);
+    sc.chatSendButton = ReadInt("Shortcuts", "ChatSendButton", sc.chatSendButton);
+    sc.chatCenterXFraction = ReadFloat("Shortcuts", "ChatCenterXFraction", sc.chatCenterXFraction);
+    sc.chatCenterYFraction = ReadFloat("Shortcuts", "ChatCenterYFraction", sc.chatCenterYFraction);
+    sc.chatScale = ReadFloat("Shortcuts", "ChatScale", sc.chatScale);
     sc.showKnobBox = ReadBool("Shortcuts", "ShowKnobBox", sc.showKnobBox);
     sc.knobBoxCenterXFraction = ReadFloat("Shortcuts", "KnobBoxCenterXFraction", sc.knobBoxCenterXFraction);
     sc.knobBoxCenterYFraction = ReadFloat("Shortcuts", "KnobBoxCenterYFraction", sc.knobBoxCenterYFraction);
@@ -1431,6 +1439,9 @@ void Config::Load()
     sc.rightSettingDownButton = ReadInt("Shortcuts", "RightSettingDownButton", sc.rightSettingDownButton);
 
     r.enabled = ReadBool("Radar", "Enabled", r.enabled);
+    r.showRoad = ReadBool("Radar", "ShowRoad", r.showRoad);
+    r.roadAlpha = ReadFloat("Radar", "RoadAlpha", r.roadAlpha);
+    r.roadEdgeAlpha = ReadFloat("Radar", "RoadEdgeAlpha", r.roadEdgeAlpha);
     r.widthFraction = ReadFloat("Radar", "WidthFraction", r.widthFraction);
     r.centerXFraction = ReadFloat("Radar", "CenterXFraction", r.centerXFraction);
     r.centerYFraction = ReadFloat("Radar", "CenterYFraction", r.centerYFraction);
@@ -1547,6 +1558,16 @@ void Config::Load()
     p.steeringB = ReadFloat("PedalTrace", "SteeringB", p.steeringB);
     p.idleFadeSeconds = ReadFloat("PedalTrace", "IdleFadeSeconds", p.idleFadeSeconds);
     p.pointSpacingPx = ReadFloat("PedalTrace", "PointSpacingPixels", p.pointSpacingPx);
+    p.windowSeconds = ReadFloat("PedalTrace", "WindowSeconds", p.windowSeconds);
+    p.showElectronicsColour = ReadBool("PedalTrace", "ShowAbsTcColour", p.showElectronicsColour);
+    p.showElectronicsLine = ReadBool("PedalTrace", "ShowAbsTcLine", p.showElectronicsLine);
+    p.electronicsMinGap = ReadFloat("PedalTrace", "AbsTcMinGap", p.electronicsMinGap);
+    p.absR = ReadFloat("PedalTrace", "AbsR", p.absR);
+    p.absG = ReadFloat("PedalTrace", "AbsG", p.absG);
+    p.absB = ReadFloat("PedalTrace", "AbsB", p.absB);
+    p.tcR = ReadFloat("PedalTrace", "TcR", p.tcR);
+    p.tcG = ReadFloat("PedalTrace", "TcG", p.tcG);
+    p.tcB = ReadFloat("PedalTrace", "TcB", p.tcB);
 
     BrakeCueConfig& b = g_brakeCueConfig;
     b.enabled = ReadBool("BrakeCue", "Enabled", b.enabled);
@@ -1677,6 +1698,7 @@ void Config::Load()
 
     GearDisplayConfig& gd = g_gearDisplayConfig;
     gd.enabled = ReadBool("GearDisplay", "Enabled", gd.enabled);
+    gd.showPenaltyKind = ReadBool("GearDisplay", "ShowPenaltyKind", gd.showPenaltyKind);
     gd.centerXFraction = ReadFloat("GearDisplay", "CenterXFraction", gd.centerXFraction);
     gd.centerYFraction = ReadFloat("GearDisplay", "CenterYFraction", gd.centerYFraction);
     gd.scale = ReadFloat("GearDisplay", "Scale", gd.scale);
@@ -1914,6 +1936,9 @@ void Config::Load()
     tm.lateralEnabled = ReadBool("TrackMap", "LateralEnabled", tm.lateralEnabled);
     tm.lateralFlip = ReadBool("TrackMap", "LateralFlip", tm.lateralFlip);
     tm.bgA = ReadFloat("TrackMap", "BackgroundAlpha", tm.bgA);
+    tm.useTrackAiw = ReadBool("TrackMap", "UseTrackAiw", tm.useTrackAiw);
+    tm.showPitLane = ReadBool("TrackMap", "ShowPitLane", tm.showPitLane);
+    tm.pitLaneWidthPx = ReadFloat("TrackMap", "PitLaneWidthPixels", tm.pitLaneWidthPx);
     ReadString("TrackMap", "TinyPedalMapDir", tm.tinyPedalMapDir, sizeof(tm.tinyPedalMapDir));
     {
         // The loader appends the file name straight on, so it needs the slash.
@@ -1999,6 +2024,12 @@ void Config::Load()
     rt.scale = ReadFloat("RelativeTiming", "Scale", rt.scale);
     rt.showTyre = ReadBool("RelativeTiming", "ShowTyre", rt.showTyre);
     rt.showPitLaps = ReadBool("RelativeTiming", "ShowPitLaps", rt.showPitLaps);
+    rt.showGridGain = ReadBool("RelativeTiming", "ShowGridGain", rt.showGridGain);
+    rt.showPitStops = ReadBool("RelativeTiming", "ShowPitStops", rt.showPitStops);
+    rt.pitTimeMode = ReadInt("RelativeTiming", "PitTimeMode", rt.pitTimeMode);
+    rt.showPenalties = ReadBool("RelativeTiming", "ShowPenalties", rt.showPenalties);
+    rt.showTyreIcon = ReadBool("RelativeTiming", "ShowTyreIcon", rt.showTyreIcon);
+    rt.showClassLine = ReadBool("RelativeTiming", "ShowClassLine", rt.showClassLine);
     rt.showCarNumber = ReadBool("RelativeTiming", "ShowCarNumber", rt.showCarNumber);
     rt.showGapBox = ReadBool("RelativeTiming", "ShowGapBox", rt.showGapBox);
     rt.gapPosXFraction = ReadFloat("RelativeTiming", "GapBoxPosXFraction", rt.gapPosXFraction);
@@ -2113,6 +2144,30 @@ void Config::Load()
     ffl.centerXFraction = ReadFloat("FfbLevel", "CenterXFraction", ffl.centerXFraction);
     ffl.centerYFraction = ReadFloat("FfbLevel", "CenterYFraction", ffl.centerYFraction);
     ffl.scale = ReadFloat("FfbLevel", "Scale", ffl.scale);
+    LastLapConfig& llc = g_lastLapConfig;
+    llc.enabled = ReadBool("LastLap", "Enabled", llc.enabled);
+    llc.showSeconds = ReadFloat("LastLap", "ShowSeconds", llc.showSeconds);
+    llc.keepSmall = ReadBool("LastLap", "KeepSmall", llc.keepSmall);
+    llc.centerXFraction = ReadFloat("LastLap", "CenterXFraction", llc.centerXFraction);
+    llc.centerYFraction = ReadFloat("LastLap", "CenterYFraction", llc.centerYFraction);
+    llc.scale = ReadFloat("LastLap", "Scale", llc.scale);
+
+    GForceConfig& gfc = g_gForceConfig;
+    gfc.enabled = ReadBool("GForce", "Enabled", gfc.enabled);
+    gfc.centerXFraction = ReadFloat("GForce", "CenterXFraction", gfc.centerXFraction);
+    gfc.centerYFraction = ReadFloat("GForce", "CenterYFraction", gfc.centerYFraction);
+    gfc.scale = ReadFloat("GForce", "Scale", gfc.scale);
+    gfc.maxG = ReadFloat("GForce", "MaxG", gfc.maxG);
+    gfc.showTrail = ReadBool("GForce", "ShowTrail", gfc.showTrail);
+    gfc.trailSeconds = ReadFloat("GForce", "TrailSeconds", gfc.trailSeconds);
+    gfc.showVertical = ReadBool("GForce", "ShowVertical", gfc.showVertical);
+    gfc.peakHoldSeconds = ReadFloat("GForce", "PeakHoldSeconds", gfc.peakHoldSeconds);
+    gfc.peakDecayGPerSecond = ReadFloat("GForce", "PeakDecayGPerSecond", gfc.peakDecayGPerSecond);
+    WearSpreadConfig& wsc = g_wearSpreadConfig;
+    wsc.enabled = ReadBool("WearSpread", "Enabled", wsc.enabled);
+    wsc.centerXFraction = ReadFloat("WearSpread", "CenterXFraction", wsc.centerXFraction);
+    wsc.centerYFraction = ReadFloat("WearSpread", "CenterYFraction", wsc.centerYFraction);
+    wsc.scale = ReadFloat("WearSpread", "Scale", wsc.scale);
 
     ConditionsConfig& cnd = g_conditionsConfig;
     cnd.enabled = ReadBool("Conditions", "Enabled", cnd.enabled);
@@ -2181,6 +2236,11 @@ void Config::Load()
     ft.fuelShortB = ReadFloat("FuelTyrePanel", "FuelShortColorB", ft.fuelShortB);
     ft.groupGapPx = ReadFloat("FuelTyrePanel", "GroupGapPixels", ft.groupGapPx);
     ft.tyreFreezeAfterLineSeconds = ReadFloat("FuelTyrePanel", "TyreFreezeAfterLineSeconds", ft.tyreFreezeAfterLineSeconds);
+    ft.tyreShowLapsLeft = ReadBool("FuelTyrePanel", "TyreShowLapsLeft", ft.tyreShowLapsLeft);
+    ft.tyreMinPercent = ReadFloat("FuelTyrePanel", "TyreMinPercent", ft.tyreMinPercent);
+    if (ft.tyreMinPercent < 0.0f) ft.tyreMinPercent = 0.0f;
+    if (ft.tyreMinPercent > 90.0f) ft.tyreMinPercent = 90.0f;
+    ft.fuelShowLapsLeft = ReadBool("FuelTyrePanel", "FuelShowLapsLeft", ft.fuelShowLapsLeft);
     ft.bgEnabled = ReadBool("FuelTyrePanel", "BackgroundEnabled", ft.bgEnabled);
     ft.bgPaddingPx = ReadFloat("FuelTyrePanel", "BackgroundPaddingPixels", ft.bgPaddingPx);
     ft.bgCornerRadiusPx = ReadFloat("FuelTyrePanel", "BackgroundCornerRadiusPixels", ft.bgCornerRadiusPx);

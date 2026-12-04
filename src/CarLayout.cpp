@@ -1,4 +1,5 @@
 #include "CarLayout.h"
+#include "Layout.h"
 #include "EcoThread.h"
 #include "InternalsPlugin.hpp"
 #include "Config.h"
@@ -57,6 +58,15 @@ namespace
         { "FfbLevel", "CenterXFraction", &g_ffbLevelConfig.centerXFraction },
         { "FfbLevel", "CenterYFraction", &g_ffbLevelConfig.centerYFraction },
         { "FfbLevel", "Scale", &g_ffbLevelConfig.scale },
+        { "GForce", "CenterXFraction", &g_gForceConfig.centerXFraction },
+        { "GForce", "CenterYFraction", &g_gForceConfig.centerYFraction },
+        { "GForce", "Scale", &g_gForceConfig.scale },
+        { "LastLap", "CenterXFraction", &g_lastLapConfig.centerXFraction },
+        { "LastLap", "CenterYFraction", &g_lastLapConfig.centerYFraction },
+        { "LastLap", "Scale", &g_lastLapConfig.scale },
+        { "WearSpread", "CenterXFraction", &g_wearSpreadConfig.centerXFraction },
+        { "WearSpread", "CenterYFraction", &g_wearSpreadConfig.centerYFraction },
+        { "WearSpread", "Scale", &g_wearSpreadConfig.scale },
         { "Conditions", "CenterXFraction", &g_conditionsConfig.centerXFraction },
         { "Conditions", "CenterYFraction", &g_conditionsConfig.centerYFraction },
         { "Conditions", "Scale", &g_conditionsConfig.scale },
@@ -632,6 +642,14 @@ void CarLayout::Poll()
     if (known)
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s: %s -- its saved HUD layout is loaded (saved per car)",
                     firstCar ? "Car detected" : "Car changed", carName);
+    else if (g_layoutConfig.newCarTiled)
+    {
+        // Every box on, smallest, side by side: easy to pick apart.
+        Shortcuts::ShowAllPanels();
+        Layout::RequestTile();
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE,
+                    "New car detected: %s -- every box on at its smallest, side by side: arrange them in layout mode", carName);
+    }
     else
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, "New car detected: %s -- HUD layout and settings now save for this car", carName);
     Shortcuts::ShowMessage(msg, 6.0);

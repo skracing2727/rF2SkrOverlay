@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 // The game's own replay recording, for the frame-time stats box: whether
 // replays are recorded, to disk or to RAM, the fidelity setting, and -- when
@@ -33,6 +34,10 @@ namespace ReplayInfo
         double fileMB = 0.0;
     };
     State Get();
+
+    // Full path of the live recording file, empty if there is none. Poller
+    // thread only, like Poll() (PenaltyReplay reads the file).
+    std::wstring LiveFile();
 
     // The options screen's name: Low / Medium / High / Max for 1..4;
     // nullptr otherwise (shown as the number).

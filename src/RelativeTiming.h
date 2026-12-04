@@ -143,6 +143,16 @@ public:
         bool haveLastLapGain = false;
         int lastLapGain = 0;
 
+        // Race: grid place (mQualification, 1-based; -1 = unknown or not a
+        // race), so the table can show places gained since the start.
+        int gridPlace = -1;
+        int pitStops = 0;        // mNumPitstops
+        int penalties = 0;       // mNumPenalties: outstanding, not yet served
+        // Pit box: in the pit lane now (pitLane/pitStand = this stop so far),
+        // or just out (pitShowLast: the finished stop's times, for a lap).
+        bool pitNow = false, pitShowLast = false;
+        float pitLane = 0.0f, pitStand = 0.0f;
+
         // This car's last lap is the fastest lap of the session so far.
         bool lastLapIsSessionFastest = false;
 
@@ -204,6 +214,11 @@ public:
         // Your own best lap this session (footer "PB"); <= 0 = none yet.
         double myBestLapSeconds = -1.0;
         char fastestLapName[32] = {};
+        // Your class, your place in it and how many cars it has (class
+        // header line, LMU-style). Empty class = not known.
+        char playerClass[32] = {};
+        int classPlace = 0, classCount = 0;
+        int classesInSession = 0;
 
         // Gap box: the two cars placed just ahead of the player, the player,
         // and the one just behind, picked from the whole field by place
@@ -257,6 +272,15 @@ private:
         LARGE_INTEGER pendingPlaceTime = {};
         int placeChangeSign = 0;         // -1 = last confirmed change was a gain, +1 = a loss, 0 = none pending
         LARGE_INTEGER placeChangeTime = {};
+
+        // Pit stop timing (see UpdatePits), session clock (mCurrentET).
+        bool pitWasIn = false;
+        double pitEntryET = 0.0;      // entered the pit lane
+        double pitStand = 0.0;        // seconds stationary in the pit lane so far
+        double pitLastET = 0.0;       // previous tick, for the standing sum
+        bool pitHaveLast = false;     // a completed stop to show
+        double pitLastLane = 0.0, pitLastStand = 0.0;
+        long pitShowUntilLap = 0;     // show the last stop's time until this lap is completed
 
         // Places gained over the car's last completed lap (see Row).
         long lapsSeen = -1;
@@ -367,6 +391,7 @@ private:
     // Notes every car that finished a sector this tick and re-judges the
     // affected rows' colours against the player's time for that sector.
     void UpdateSectors(const struct ScoringInfoV01& info, const struct VehicleScoringInfoV01* player);
+    void UpdatePits(const struct ScoringInfoV01& info);
 };
 
 extern RelativeTimingStore g_relativeTiming;

@@ -4,8 +4,11 @@
 // Overhead track map: the circuit outline with a dot and short name per car.
 //
 // WHERE THE OUTLINE COMES FROM, in this order:
-//  1. This plugin's own recordings, in rF2SkrOverlayPublic_TrackMaps\ beside the DLL.
-//  2. TinyPedal's saved maps (TrackMapConfig::tinyPedalMapDir), when TinyPedal
+//  1. The circuit's own AI path (.aiw) read from its .mas archive in
+//     Installed\Locations (TrackAiw.h) -- every installed track has one, so
+//     the map is there from the first second. TrackMapConfig::useTrackAiw.
+//  2. Only for a track without one: this plugin's own recording, then
+//     TinyPedal's saved maps (TrackMapConfig::tinyPedalMapDir), when TinyPedal
 //     is installed (often dozens of circuits).
 // A circuit found in neither is RECORDED: the player's next clean, pit-free
 // lap is captured from scoring (~5Hz) and becomes the map at the line. The

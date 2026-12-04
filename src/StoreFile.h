@@ -6,8 +6,8 @@
 #include <string>
 
 // Whole-file rewrites for the learned-data stores (best laps, brake profiles,
-// fuel stats and profiles, tyre profiles, pit limits, shift points, track
-// maps). The content goes to "<path>.tmp" first and only replaces the real
+// fuel stats and profiles, tyre profiles, pit limits, pit-lane limits,
+// shift points). The content goes to "<path>.tmp" first and only replaces the real
 // file, in one rename, once all of it has been written -- so the game being
 // killed, a crash or a full disk mid-save leaves the previous file as it was
 // rather than a truncated one that would load as garbage next session.

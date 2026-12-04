@@ -211,6 +211,50 @@ void RelativeTimingStore::UpdateSectors(const ScoringInfoV01& info, const Vehicl
     }
 }
 
+// Pit stops, every car, every scoring tick: pit-lane time from entering to
+// leaving the lane (mInPits), standing time = time below 0.5 m/s while in it
+// (from the ~5 Hz samples, so to about 0.2 s). After the stop, its times stay
+// up until the car completes the lap it rejoined on.
+void RelativeTimingStore::UpdatePits(const ScoringInfoV01& info)
+{
+    const double now = info.mCurrentET;
+    for (long i = 0; i < info.mNumVehicles; ++i)
+    {
+        const VehicleScoringInfoV01* v = &info.mVehicle[i];
+        TrendTracker& tr = GetTracker(v->mID);
+        const bool in = v->mInPits != 0;
+        if (in && !tr.pitWasIn)
+        {
+            tr.pitEntryET = now;
+            tr.pitStand = 0.0;
+        }
+        else if (in)
+        {
+            const double speed = sqrt(v->mLocalVel.x * v->mLocalVel.x + v->mLocalVel.y * v->mLocalVel.y
+                                    + v->mLocalVel.z * v->mLocalVel.z);
+            const double dt = now - tr.pitLastET;
+            if (speed < 0.5 && dt > 0.0 && dt < 2.0)
+                tr.pitStand += dt;
+        }
+        else if (tr.pitWasIn)
+        {
+            const double lane = now - tr.pitEntryET;
+            // A real stop: a garage visit or a reset is not (lane time sane).
+            if (lane > 1.0 && lane < 600.0)
+            {
+                tr.pitHaveLast = true;
+                tr.pitLastLane = lane;
+                tr.pitLastStand = tr.pitStand;
+                tr.pitShowUntilLap = v->mTotalLaps + 1;
+            }
+        }
+        if (tr.pitHaveLast && !in && v->mTotalLaps >= tr.pitShowUntilLap)
+            tr.pitHaveLast = false;
+        tr.pitWasIn = in;
+        tr.pitLastET = now;
+    }
+}
+
 RelativeTimingStore::TrendTracker& RelativeTimingStore::GetTracker(long carId)
 {
     for (int i = 0; i < m_trackerCount; ++i)
@@ -286,6 +330,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
 
     PruneTrackers(info);
     UpdateSectors(info, player);
+    UpdatePits(info);
 
     // ScoringInfoV01::mLapDist is the TRACK LENGTH (confusingly, the exact
     // same field name on VehicleScoringInfoV01 means "this car's current
@@ -748,6 +793,21 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             }
         }
         row.lastLapTime = v->mLastLapTime;
+        row.gridPlace = (isRaceSession && v->mQualification > 0) ? static_cast<int>(v->mQualification) : -1;
+        row.pitStops = v->mNumPitstops;
+        row.penalties = v->mNumPenalties;
+        row.pitNow = tr.pitWasIn;
+        row.pitShowLast = !tr.pitWasIn && tr.pitHaveLast;
+        if (row.pitNow)
+        {
+            row.pitLane = static_cast<float>(info.mCurrentET - tr.pitEntryET);
+            row.pitStand = static_cast<float>(tr.pitStand);
+        }
+        else if (row.pitShowLast)
+        {
+            row.pitLane = static_cast<float>(tr.pitLastLane);
+            row.pitStand = static_cast<float>(tr.pitLastStand);
+        }
         row.gapSeconds = gap;
         row.trendPerSecond = trendPerSecond;
         row.sectorVerdict = isPlayer ? 0 : tr.sectorVerdict;
@@ -911,6 +971,31 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         }
         if (info.mVehicle[k].mIsPlayer && best > 5.0 && best < 100000.0)
             newState.myBestLapSeconds = best;
+    }
+
+    // Class header: your class, your place in it, how many cars it has.
+    {
+        const VehicleScoringInfoV01* me = nullptr;
+        for (long k = 0; k < info.mNumVehicles; ++k)
+            if (info.mVehicle[k].mIsPlayer) { me = &info.mVehicle[k]; break; }
+        if (me && me->mVehicleClass[0])
+        {
+            DriverAbbrev::FoldToAscii(me->mVehicleClass, newState.playerClass, sizeof(newState.playerClass));
+            char seen[8][32] = {};
+            int nSeen = 0;
+            for (long k = 0; k < info.mNumVehicles; ++k)
+            {
+                const VehicleScoringInfoV01& o = info.mVehicle[k];
+                if (isTrainer(&o)) continue;
+                bool known = false;
+                for (int c = 0; c < nSeen; ++c) if (strncmp(seen[c], o.mVehicleClass, 31) == 0) { known = true; break; }
+                if (!known && nSeen < 8) strncpy_s(seen[nSeen++], o.mVehicleClass, _TRUNCATE);
+                if (strncmp(o.mVehicleClass, me->mVehicleClass, 31) != 0) continue;
+                ++newState.classCount;
+                if (o.mPlace <= me->mPlace) ++newState.classPlace;
+            }
+            newState.classesInSession = nSeen;
+        }
     }
     newState.stintLapsFractional = totalLapsFractional - m_stintStartTotalLaps;
     newState.stintSeconds = info.mCurrentET >= m_stintStartET ? info.mCurrentET - m_stintStartET : 0.0;
@@ -1640,6 +1725,11 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         float lapGainR, lapGainG, lapGainB;
         bool pitKnown;      // laps since the last stop known (else "L?", greyed)
         char pit[16];
+        int gridGain;       // places gained since the start (+ = gained); valid when haveGrid
+        bool haveGrid;
+        int pitStops, penalties;
+        bool pitNow, pitShowLast;
+        float pitTime;      // lane or standing time per PitTimeMode
 
         bool printed;       // false until this slot's text has been printed once
         unsigned char keyPlace;
@@ -1779,6 +1869,13 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
 
         rt.isPlayer = row.isPlayer;
         rt.inPits = row.carInPits;
+        rt.haveGrid = row.gridPlace > 0 && !row.trackRelative;
+        rt.gridGain = rt.haveGrid ? row.gridPlace - static_cast<int>(row.place) : 0;
+        rt.pitStops = row.pitStops;
+        rt.pitNow = row.pitNow;
+        rt.pitShowLast = row.pitShowLast;
+        rt.pitTime = cfg.pitTimeMode == 1 ? row.pitStand : row.pitLane;
+        rt.penalties = row.penalties;
         // Compound, as looked up at scoring time (Row::Lookups).
         const RelativeTimingStore::Row::Lookups& found = row.lookups;
         rt.haveTyre = cfg.showTyre && found.haveTyre;
@@ -2039,16 +2136,25 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // "S/M" is the widest the compound column can print (a split strategy);
     // measured like every other column here rather than guessed, so the panel
     // does not resize as compounds change.
-    const float tyreW = cfg.showTyre ? renderer.MeasureText("S/M", textHeightPx) : 0.0f;
+    const float tyreW = cfg.showTyre ? (cfg.showTyreIcon ? textHeightPx * 0.85f : renderer.MeasureText("S/M", textHeightPx)) : 0.0f;
     const float tyreAdvance = cfg.showTyre ? (tyreW + colGap) : 0.0f;
     const float gainW = renderer.MeasureText("+99", textHeightPx);
     // Laps since the car's last pit stop, "L99" at most wide.
     const bool showPitLaps = cfg.showPitLaps;
     const float pitW = showPitLaps ? renderer.MeasureText("L999", textHeightPx) : 0.0f;
     const float pitAdvance = showPitLaps ? (pitW + colGap) : 0.0f;
+    // LMU-style extras: places since the start (a small triangle + number),
+    // pit stops ("2"), penalties ("1" on red), the compound as a circle.
+    const bool showGrid = cfg.showGridGain && !gapBox;
+    const float gridW = showGrid ? textHeightPx * 0.55f + renderer.MeasureText("99", textHeightPx) : 0.0f;
+    const float gridAdvance = showGrid ? gridW + colGap : 0.0f;
+    const float stopsW = cfg.showPitStops ? renderer.MeasureText("188.8", textHeightPx) + textHeightPx * 0.3f : 0.0f;
+    const float stopsAdvance = cfg.showPitStops ? stopsW + colGap : 0.0f;
+    const float penW = cfg.showPenalties ? textHeightPx * 0.9f : 0.0f;
+    const float penAdvance = cfg.showPenalties ? penW + colGap : 0.0f;
     const float numW = cfg.showCarNumber ? renderer.MeasureText("#999", textHeightPx) : 0.0f;
     const float numAdvance = cfg.showCarNumber ? (numW + colGap) : 0.0f;
-    const float tableW = numAdvance + placeW + colGap + gainW + colGap + nameW + colGap + gapW + colGap + lapDiffW + colGap + lapW + tyreAdvance + pitAdvance;
+    const float tableW = numAdvance + placeW + colGap + gainW + colGap + nameW + colGap + gapW + colGap + lapDiffW + colGap + lapW + tyreAdvance + pitAdvance + gridAdvance + stopsAdvance + penAdvance;
 
     // Footer: the session's fastest lap, who set it, in purple, then your
     // own best lap this SESSION (not the all-time best) on the same line
@@ -2093,6 +2199,17 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
 
     const bool showHeader = !gapBox;
     const bool showFooter = haveFooter && !gapBox;
+    // Class line (LMU-style): "GT3   P4 / 12 in class", or "GT3   12 cars"
+    // when everyone is in one class.
+    char classBuf[80] = "";
+    const bool showClass = !gapBox && cfg.showClassLine && state.playerClass[0];
+    if (showClass)
+    {
+        if (state.classesInSession > 1)
+            _snprintf_s(classBuf, _TRUNCATE, "%s   P%d / %d in class", state.playerClass, state.classPlace, state.classCount);
+        else
+            _snprintf_s(classBuf, _TRUNCATE, "%s   %d car%s", state.playerClass, state.classCount, state.classCount == 1 ? "" : "s");
+    }
 
     // Registered at its biggest size (user, 2026-12-01): the box handed to
     // Layout is the most rows the panel can ever list (standings: the "cars
@@ -2114,10 +2231,10 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             "Fastest lap  88:88.8  WWWWWWWWWWWWWW    PB  88:88.8", textHeightPx);
         maxContentW = (std::max)((std::max)(tableW, headerMaxW), footerMaxW);
     }
-    const float maxContentH = static_cast<float>(maxRows + (gapBox ? 0 : 2)) * rowStep - rowGapPx;
+    const float maxContentH = static_cast<float>(maxRows + (gapBox ? 0 : (cfg.showClassLine ? 3 : 2))) * rowStep - rowGapPx;
 
     const float contentW = (std::min)(gapBox ? tableW : (std::max)((std::max)(tableW, headerW), footerW), maxContentW);
-    const float contentH = static_cast<float>(state.rowCount + (showHeader ? 1 : 0) + (showFooter ? 1 : 0)) * rowStep - rowGapPx;
+    const float contentH = static_cast<float>(state.rowCount + (showClass ? 1 : 0) + (showHeader ? 1 : 0) + (showFooter ? 1 : 0)) * rowStep - rowGapPx;
 
     // (posXFraction, posYFraction) anchors the panel's own top-right outer
     // corner (padding included), matching the "top right = timing metrics"
@@ -2171,6 +2288,13 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     const float leftX = centerX - contentW * 0.5f;
     float y = centerY - contentH * 0.5f;
 
+    if (showClass)
+    {
+        renderer.AddFilledRect(centerX, y + textHeightPx * 0.5f, contentW * 0.5f, textHeightPx * 0.58f, 0.0f,
+                               0.25f, 0.25f, 0.3f, 0.6f);
+        renderer.AddText(leftX, y, classBuf, textHeightPx, 1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Left);
+        y += rowStep;
+    }
     if (showHeader)
     {
         renderer.AddText(leftX, y, headerBuf, textHeightPx, cfg.colorR, cfg.colorG, cfg.colorB, 1.0f, Renderer::HAlign::Left);
@@ -2219,6 +2343,28 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                 renderer.AddText(x, y, rt.carNumber, textHeightPx, rowR, rowG, rowB, 0.75f, Renderer::HAlign::Left);
             x += numW + colGap;
         }
+        if (showGrid)
+        {
+            // Places since the start: green up-triangle gained, red down
+            // lost, a grey dash for none.
+            const float tri = textHeightPx * 0.32f;
+            const float tcx = x + tri, tcy = y + textHeightPx * 0.52f;
+            if (rt.haveGrid && rt.gridGain != 0)
+            {
+                const bool up = rt.gridGain > 0;
+                const float gr = up ? 0.3f : 0.95f, gg = up ? 0.9f : 0.3f, gb = up ? 0.35f : 0.3f;
+                const float tipY = up ? tcy - tri : tcy + tri, baseY = up ? tcy + tri * 0.8f : tcy - tri * 0.8f;
+                const float qx[4] = { tcx, tcx, tcx + tri, tcx - tri };
+                const float qy[4] = { tipY, tipY, baseY, baseY };
+                renderer.AddFilledQuad(qx, qy, gr, gg, gb, 1.0f);
+                char gbuf[8];
+                _snprintf_s(gbuf, _TRUNCATE, "%d", up ? rt.gridGain : -rt.gridGain);
+                renderer.AddText(x + gridW, y, gbuf, textHeightPx, gr, gg, gb, 1.0f, Renderer::HAlign::Right);
+            }
+            else if (rt.haveGrid)
+                renderer.AddText(x + gridW, y, "-", textHeightPx, rowR, rowG, rowB, 0.4f, Renderer::HAlign::Right);
+            x += gridW + colGap;
+        }
         if (rt.lapGain[0])
             renderer.AddText(x + gainW, y, rt.lapGain, textHeightPx, rt.lapGainR, rt.lapGainG, rt.lapGainB, 1.0f, Renderer::HAlign::Right);
         x += gainW + colGap;
@@ -2233,7 +2379,29 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         if (cfg.showTyre)
         {
             x += lapW + colGap;
-            if (rt.haveTyre && rt.tyre[1] == '/' && rt.tyre[2])
+            if (rt.haveTyre && cfg.showTyreIcon)
+            {
+                // Four small circles, one per tyre as on the car (front pair
+                // on top, rear pair below), each in its compound's colour
+                // (user, 2026-12-03, preferred over one split circle). A dark
+                // rim keeps white (hard) visible on the grey background.
+                const bool split = rt.tyre[1] == '/' && rt.tyre[2];
+                const float rad = textHeightPx * 0.17f;
+                const float ccx = x + tyreW * 0.5f, ccy = y + textHeightPx * 0.52f;
+                const float ox = rad * 1.25f, oy = rad * 1.2f;
+                for (int w = 0; w < 4; ++w)
+                {
+                    const bool rear = w >= 2;
+                    const float px = ccx + ((w & 1) ? ox : -ox);
+                    const float py = ccy + (rear ? oy : -oy);
+                    const float r = (rear && split) ? rt.tyreRearR : rt.tyreR;
+                    const float g = (rear && split) ? rt.tyreRearG : rt.tyreG;
+                    const float b = (rear && split) ? rt.tyreRearB : rt.tyreB;
+                    renderer.AddFilledCircle(px, py, rad + 1.2f, 0.0f, 0.0f, 0.0f, 0.85f, 12);
+                    renderer.AddFilledCircle(px, py, rad, r, g, b, 1.0f, 12);
+                }
+            }
+            else if (rt.haveTyre && rt.tyre[1] == '/' && rt.tyre[2])
             {
                 // Split set: front letter, "/", rear letter, each in its
                 // own compound colour (F1 colours: S red, M yellow, H white,
@@ -2261,13 +2429,56 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                                  rowR, rowG, rowB, 0.5f, Renderer::HAlign::Left);
             }
         }
+        // x is at the last drawn column's left edge: step past it.
+        x += cfg.showTyre ? (tyreW + colGap) : (lapW + colGap);
         if (showPitLaps)
         {
-            // x is at the last drawn column's left edge: step past it.
-            x += cfg.showTyre ? (tyreW + colGap) : (lapW + colGap);
             // Greyed while the car is in the pits, or when not known.
             const float a = (rt.inPits || !rt.pitKnown) ? 0.45f : 1.0f;
             renderer.AddText(x + pitW, y, rt.pit, textHeightPx, rowR, rowG, rowB, a, Renderer::HAlign::Right);
+            x += pitW + colGap;
+        }
+        if (cfg.showPitStops)
+        {
+            // Pit box: the number of stops inside a box; red with a live
+            // timer while the car is in the pit lane, then that stop's time
+            // in red until it completes the lap it rejoined on (user,
+            // 2026-12-03). Lane or standing time per PitTimeMode.
+            const float bh = textHeightPx * 0.56f;
+            const float bcy = y + textHeightPx * 0.52f;
+            char sbuf[16];
+            const bool timed = rt.pitNow || rt.pitShowLast;
+            if (timed) _snprintf_s(sbuf, _TRUNCATE, "%.1f", rt.pitTime > 999.9f ? 999.9f : rt.pitTime);
+            else _snprintf_s(sbuf, _TRUNCATE, "%d", rt.pitStops > 99 ? 99 : rt.pitStops);
+            const float tw = renderer.MeasureText(sbuf, textHeightPx);
+            const float bw = (tw + textHeightPx * 0.3f) * 0.5f;
+            const float bcx = x + stopsW - bw;
+            if (rt.pitNow)
+            {
+                renderer.AddFilledRect(bcx, bcy, bw, bh, 0.0f, 0.8f, 0.12f, 0.12f, 0.95f);
+                renderer.AddText(bcx, y, sbuf, textHeightPx, 1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
+            }
+            else if (rt.pitShowLast)
+            {
+                renderer.AddRectOutline(bcx, bcy, bw, bh, 1.5f, 0.95f, 0.25f, 0.25f, 0.95f);
+                renderer.AddText(bcx, y, sbuf, textHeightPx, 1.0f, 0.35f, 0.35f, 1.0f, Renderer::HAlign::Center);
+            }
+            else
+            {
+                renderer.AddRectOutline(bcx, bcy, bw, bh, 1.2f, rowR, rowG, rowB, 0.5f);
+                renderer.AddText(bcx, y, sbuf, textHeightPx, rowR, rowG, rowB, rt.pitStops > 0 ? 1.0f : 0.5f, Renderer::HAlign::Center);
+            }
+            x += stopsW + colGap;
+        }
+        if (cfg.showPenalties && rt.penalties > 0)
+        {
+            // Outstanding penalties: white count on a red square.
+            const float bh = textHeightPx * 0.45f;
+            const float bcx = x + penW * 0.5f, bcy = y + textHeightPx * 0.52f;
+            renderer.AddFilledRect(bcx, bcy, bh, bh, 0.0f, 0.85f, 0.15f, 0.15f, 0.95f);
+            char pbuf[8];
+            _snprintf_s(pbuf, _TRUNCATE, "%d", rt.penalties > 9 ? 9 : rt.penalties);
+            renderer.AddText(bcx, y, pbuf, textHeightPx, 1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
         }
 
         y += rowStep;

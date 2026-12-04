@@ -393,7 +393,10 @@ namespace
     // returns how many. Flat runs (a pedal resting at 0% or held at 100%)
     // become one segment: a point equal to the points either side of it adds
     // nothing.
-    int ThinTrace(const PedalTraceStore::Sample* samples, int count, int channel, int* keep)
+    // 'state' (may be null): per point, ABS/TC working; a point where it
+    // changes is always kept, so the colour changes at the right place.
+    int ThinTrace(const PedalTraceStore::Sample* samples, int count, int channel, int* keep,
+                  const unsigned char* state = nullptr)
     {
         int n = 0;
         keep[n++] = 0;
@@ -402,7 +405,8 @@ namespace
         {
             const float v = ChannelValue(samples[i], channel);
             if (i < count - 1 && v == ChannelValue(samples[prev], channel)
-                && ChannelValue(samples[i + 1], channel) == v)
+                && ChannelValue(samples[i + 1], channel) == v
+                && (!state || (state[i] == state[prev] && state[i + 1] == state[i])))
                 continue;
             keep[n++] = i;
             prev = i;
@@ -410,42 +414,30 @@ namespace
         return n;
     }
 
-    // Draws one pedal channel through its kept points.
-    //
-    // 'coverNext' (the post-electronics lines, while the panel is fully
-    // opaque): the raw line drawn later on top of this one, as the next kept
-    // point after each of its kept points (-1 elsewhere). Where that line has
-    // the very same segment -- the same two points at the same values, so the
-    // TC or ABS did nothing there -- its solid core is the identical quad at
-    // full alpha, which hides this line's core pixel for pixel. So only this
-    // line's soft edge is sent there, the halo pass of AddLineSmooth alone:
-    // the raw line's own edge is translucent and that one still shows
-    // through it. With no TC or ABS working that is every segment of both
-    // lines, half their vertices. (AddPolylineSmooth was not used instead: it is 18
-    // vertices a segment against AddLineSmooth's 12, and its mitred corners
-    // pinch the sharp spikes these lines are full of.)
+    // Draws one pedal channel through its kept points. With 'state', a
+    // segment whose end point has the ABS/TC working is drawn in the
+    // (sr,sg,sb) colour instead (Micha, SKR Discord 2026-12-02: see ABS/TC
+    // at a glance). 'onlyWhere' (the after-ABS/TC line): only the segments
+    // where that line differs from the pedal are drawn at all.
     void DrawTrace(Renderer& renderer, const PedalTraceStore::Sample* samples, const float* xs,
                    const int* keep, int keepCount, float yBottom, float plotH, float thickness,
                    float r, float g, float b, float a, int channel,
-                   const int* coverNext = nullptr, int coverChannel = 0)
+                   const unsigned char* state = nullptr, float sr = 0, float sg = 0, float sb = 0,
+                   const unsigned char* onlyWhere = nullptr)
     {
         for (int k = 1; k < keepCount; ++k)
         {
             const int prev = keep[k - 1];
             const int i = keep[k];
+            if (onlyWhere && !onlyWhere[prev] && !onlyWhere[i])
+                continue;
             const float v1 = ChannelValue(samples[prev], channel);
             const float v2 = ChannelValue(samples[i], channel);
-            const float x1 = xs[prev];
-            const float x2 = xs[i];
             const float y1 = yBottom - v1 * plotH;
             const float y2 = yBottom - v2 * plotH;
-            const bool covered = coverNext && coverNext[prev] == i
-                && ChannelValue(samples[prev], coverChannel) == v1
-                && ChannelValue(samples[i], coverChannel) == v2;
-            if (covered)
-                renderer.AddLine(x1, y1, x2, y2, thickness + 2.0f, r, g, b, a * 0.33f);
-            else
-                renderer.AddLineSmooth(x1, y1, x2, y2, thickness, r, g, b, a);
+            const bool on = state && state[i];
+            renderer.AddLineSmooth(xs[prev], y1, xs[i], y2, thickness,
+                                   on ? sr : r, on ? sg : g, on ? sb : b, a);
         }
     }
 }
@@ -464,12 +456,21 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // copy all 1440 samples). Sample number n is at ring[n % kHistory].
     static PedalTraceStore::Sample ring[PedalTraceStore::kHistory];
     static long long s_total = 0;
-    const int rawCount = g_pedalTrace.ReadNew(ring, s_total);
+    int rawCount = g_pedalTrace.ReadNew(ring, s_total);
     const long long total = s_total;
     if (rawCount < 2)
         return false;
 
     const PedalConfig& cfg = g_pedalConfig;
+
+    // Only the newest WindowSeconds are drawn (user, 2026-12-03), 3..20 s.
+    {
+        float win = cfg.windowSeconds;
+        if (win < 3.0f) win = 3.0f;
+        if (win > 20.0f) win = 20.0f;
+        const int want = static_cast<int>(win * PedalTraceStore::kSampleHz + 0.5f);
+        if (rawCount > want) rawCount = want;
+    }
 
     // Thinned to about one point per PointSpacingPixels of plot width (10 s
     // at 144 Hz is 1440 samples, more than the plot has pixels). Buckets are
@@ -482,13 +483,18 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // bucket's peak so a brief slip still shows.
     static PedalTraceStore::Sample samples[PedalTraceStore::kHistory];
     static int rawIdx[PedalTraceStore::kHistory];
+    // Per point: ABS (brake) / TC (throttle) cutting the pedal anywhere in
+    // its bucket -- the gap between pedal and after-electronics value.
+    static unsigned char absOn[PedalTraceStore::kHistory], tcOn[PedalTraceStore::kHistory];
+    const float gapMin = cfg.electronicsMinGap > 0.005f ? cfg.electronicsMinGap : 0.005f;
     int count = 0;
     int stride = 1;
     {
         const float plotW = screenWidth * cfg.widthFraction * cfg.scale;
         const float spacing = cfg.pointSpacingPx > 0.5f ? cfg.pointSpacingPx : 0.5f;
         const int maxPoints = (std::max)(2, static_cast<int>(plotW / spacing) + 1);
-        stride = (std::max)(1, (PedalTraceStore::kHistory + maxPoints - 1) / maxPoints);
+        const int windowSamples = (std::max)(2, static_cast<int>((cfg.windowSeconds < 3.0f ? 3.0f : cfg.windowSeconds > 20.0f ? 20.0f : cfg.windowSeconds) * PedalTraceStore::kSampleHz + 0.5f));
+        stride = (std::max)(1, (windowSamples + maxPoints - 1) / maxPoints);
         // Raw sample i (0 = oldest held) is absolute number first + i, at
         // ring[ri]; 'phase' is (first + i + 1) % stride, kept by counting
         // rather than dividing for every sample.
@@ -496,6 +502,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         int ri = static_cast<int>(first % PedalTraceStore::kHistory);
         int phase = static_cast<int>((first + 1) % stride);
         PedalTraceStore::Sample acc = ring[ri];
+        bool accAbs = false, accTc = false;
         for (int i = 0; i < rawCount; ++i)
         {
             const PedalTraceStore::Sample& s = ring[ri];
@@ -505,13 +512,18 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             ri = next;
             if (s.lockup > acc.lockup) acc.lockup = s.lockup;
             if (s.spin > acc.spin) acc.spin = s.spin;
+            if (s.brakeRaw - s.brakeActual > gapMin) accAbs = true;
+            if (s.throttleRaw - s.throttleActual > gapMin) accTc = true;
             if (!bucketEnd) continue;
             PedalTraceStore::Sample out = s;
             out.lockup = acc.lockup;
             out.spin = acc.spin;
             samples[count] = out;
             rawIdx[count] = i;
+            absOn[count] = accAbs ? 1 : 0;
+            tcOn[count] = accTc ? 1 : 0;
             ++count;
+            accAbs = accTc = false;
             if (i + 1 < rawCount) acc = ring[next];
         }
         if (count < 2)
@@ -634,39 +646,35 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         }
     }
 
-    // Actual (post-electronics) underneath, raw input on top of it. The raw
-    // lines' points are worked out first, so the actual lines can leave out
-    // the core they would hide (see DrawTrace) -- only while the panel is
-    // fully opaque, since mid-fade the raw core no longer hides anything.
+    // Pedal lines, coloured where ABS (brake) or TC (throttle) is cutting
+    // in; the after-electronics line underneath only where it differs.
+    // 26.11.12-26.12.03 drew that line everywhere and, where it matched the
+    // pedal, only its soft edge (a vertex saving), which made the colours
+    // patchy wherever the brake-pressure estimate wobbled round the pedal
+    // (Micha: "odd/noisy colours"). Now plain lines, drawn whole or not at all.
     static int s_keep[4][PedalTraceStore::kHistory];
     int keepCount[4];
-    for (int ch = 0; ch < 4; ++ch)
-        keepCount[ch] = ThinTrace(samples, count, ch, s_keep[ch]);
-    const bool opaque = s_displayAlpha >= 1.0f;
-    static int s_coverNext[2][PedalTraceStore::kHistory];
-    for (int p = 0; p < 2 && opaque; ++p)
-    {
-        const int rawCh = p * 2;   // 0 throttle, 2 brake
-        int* next = s_coverNext[p];
-        std::fill(next, next + count, -1);
-        for (int k = 1; k < keepCount[rawCh]; ++k)
-            next[s_keep[rawCh][k - 1]] = s_keep[rawCh][k];
-    }
-    // Main line = the driver's own pedal (mUnfiltered*); the faint line under
-    // it = what TC (mFilteredThrottle) or ABS (wheel brake pressure) let
-    // through, drawn in the pedal's own colour at 40% so it reads as the
-    // same pedal's shadow rather than a separate channel.
+    keepCount[0] = ThinTrace(samples, count, 0, s_keep[0], cfg.showElectronicsColour ? tcOn : nullptr);
+    keepCount[1] = ThinTrace(samples, count, 1, s_keep[1], tcOn);
+    keepCount[2] = ThinTrace(samples, count, 2, s_keep[2], cfg.showElectronicsColour ? absOn : nullptr);
+    keepCount[3] = ThinTrace(samples, count, 3, s_keep[3], absOn);
     const float kResultAlpha = 0.4f;
-    DrawTrace(renderer, samples, xs, s_keep[1], keepCount[1], yBottom, plotH, thickness,
-              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha, 1,
-              opaque ? s_coverNext[0] : nullptr, 0);
-    DrawTrace(renderer, samples, xs, s_keep[3], keepCount[3], yBottom, plotH, thickness,
-              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha, 3,
-              opaque ? s_coverNext[1] : nullptr, 2);
+    if (cfg.showElectronicsLine)
+    {
+        DrawTrace(renderer, samples, xs, s_keep[1], keepCount[1], yBottom, plotH, thickness,
+                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha, 1,
+                  nullptr, 0, 0, 0, tcOn);
+        DrawTrace(renderer, samples, xs, s_keep[3], keepCount[3], yBottom, plotH, thickness,
+                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha, 3,
+                  nullptr, 0, 0, 0, absOn);
+    }
+    const bool col = cfg.showElectronicsColour;
     DrawTrace(renderer, samples, xs, s_keep[0], keepCount[0], yBottom, plotH, thickness,
-              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha, 0);
+              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha, 0,
+              col ? tcOn : nullptr, cfg.tcR, cfg.tcG, cfg.tcB);
     DrawTrace(renderer, samples, xs, s_keep[2], keepCount[2], yBottom, plotH, thickness,
-              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha, 2);
+              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha, 2,
+              col ? absOn : nullptr, cfg.absR, cfg.absG, cfg.absB);
 
     // The FFB line was removed (user, 2026-11-27): pedals only.
 

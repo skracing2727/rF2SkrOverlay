@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **G-force circle** (new box, CAR & FFB group): sideways against braking/accelerating force as a dot in rings 1 g apart, amber when braking, cyan when accelerating, with a 5 s fading trail of where it has been. Underneath, `CORNER 2.1 g` and `BRAKE 1.8 g`: the peak, which jumps up at once, holds 1 s, then falls at 0.5 g/s (bright while holding). Optional up/down force bar (`[GForce] ShowVertical=1`). INI `[GForce]`: `MaxG`, `ShowTrail`, `TrailSeconds`, `PeakHoldSeconds`, `PeakDecayGPerSecond`.
+- **Tyre wear spread** (new box, FUEL, TYRES & BRAKES group): each tyre's wear per lap as a box plot over the counted laps (middle half of the laps, median, whiskers, outliers, last lap as a red dot), all four on one scale, then the worst tyre on its own scale with this lap's wear so far as a dot: green on normal pace, orange 3-15 % above its median, red more than 15 % above.
+- **LAST LAP notice** (races): as you cross the line onto your last lap, a big `LAST LAP` banner with a white flag for 4 s, then a small `LAST LAP` until the flag. Follows the leader (lap or time limit), so lapped cars get it on the right lap. No sound. INI `[LastLap]`; knob setting *Last lap notice*.
+- **Laps-left view** for the fuel and tyre boxes (off by default): the tyre box's four numbers become laps until that tyre is down to 15 % (`TyreMinPercent`), and the fuel box's first row becomes *Laps Left at Line*: the laps the fuel lasts after this lap, so 0.0 = empty exactly at the line. Knob settings *Fuel box figure* and *Tyre box figure*; INI `[FuelTyrePanel] FuelShowLapsLeft`, `TyreShowLapsLeft`, `TyreMinPercent`.
+- **Standings**: places gained or lost since the start (green/red triangle), pit stops (a box with the count; red with a running timer while in the pits; the stop's time in red for a lap after it), penalties (red square with the count), each car's front/rear tyre compounds as four small circles, and a class line above the table (`GT3   P4 / 12 in class`). Each can be switched off in `[RelativeTiming]`; `PitTimeMode` and the knob setting *Pit box time* choose pit lane time or standing time.
+- **Penalty details**: the PENALTY line reads e.g. `PENALTY: STOP/GO 10 s  (Speeding In Pitlane)`, and the pit-limit reminder adds `SERVE STOP/GO 10 s` while one is due. Read from the replay rF2 records, so it needs "Record Replays" on and "Record To Memory" off; otherwise just the count. `[GearDisplay] ShowPenaltyKind`.
+- **Track map from the track's own files**: the map is built from the circuit's AI path (its .aiw), following the middle of the road, so it is there from the first lap. The pit lane is drawn as a thin grey line and cars in the pits are placed on it. A recorded lap or TinyPedal's map is used only for a track without one. `[TrackMap] UseTrackAiw`, `ShowPitLane`.
+- **Radar road**: the road around you drawn faintly, with its real edges as thin lines (`[Radar] ShowRoad`, `RoadAlpha`, `RoadEdgeAlpha`). Needs the track map on.
+- **Pit-lane speed limit from the track file**, used when you have not set one with the knob.
+- **Pedal trace**: brake line coloured where ABS works and throttle line where TC cuts; time window 3-20 s (`[PedalTrace] WindowSeconds`, knob setting *Pedal trace time*).
+- **Layout mode**: a red x on each box closes it; the box being dragged gets a dark backing. A car seen for the first time starts with every box on, at its smallest, side by side (`[Layout] NewCarTiled=1`).
+
+### Removed
+- **HUD always on** (Ctrl+Shift+A, `[Shortcuts] AlwaysOn` / `AlwaysOnToggle`): the HUD now only shows while you are in the car. Left on by mistake, it drew boxes (such as the delta bar's "no session best set yet") over the rFactor 2 menus.
+
+### Fixed
+- rFactor 2 could crash while closing if the game ended without shutting the plugin down (the weather forecast thread).
+- With the overlay switched off (Ctrl+Shift+H), it still reacted to the other hotkeys, wheel buttons and the knobs (including sending car-setting keys to rF2). Now a hidden overlay only listens for its on/off key.
+- Pedal trace: the lines no longer show odd colours from the old outline trick.
+
 ## 26.12.02.2
 
 ### Changed

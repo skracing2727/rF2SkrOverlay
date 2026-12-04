@@ -843,6 +843,20 @@ void Renderer::AddFilledRect(float cx, float cy, float halfWidth, float halfHeig
     PushTriangle(v[0], v[2], v[3]);
 }
 
+void Renderer::AddFilledQuad(const float* x4, const float* y4, float r, float g, float b, float a)
+{
+    const UINT64 rgba = PackColor(r, g, b, a);
+    Vertex v[4];
+    for (int i = 0; i < 4; ++i)
+    {
+        float ndcX, ndcY;
+        PixelToNDC(x4[i], y4[i], ndcX, ndcY);
+        v[i] = Vertex{ ndcX, ndcY, rgba };
+    }
+    PushTriangle(v[0], v[1], v[2]);
+    PushTriangle(v[0], v[2], v[3]);
+}
+
 void Renderer::AddRectOutline(float cx, float cy, float halfWidth, float halfHeight, float thickness, float r, float g, float b, float a)
 {
     const float ht = thickness * 0.5f;
