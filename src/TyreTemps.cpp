@@ -292,7 +292,11 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Registered at its biggest size (user, 2026-12-01): the layout box is the
     // full grid height and the widest title it can show; the plate draws at
     // the live size inside it, anchored to the top edge (centred in x).
-    const float gridW = 2.0f * cellW + colGapPx + 2.0f * padPx;
+    // Mean temps (Micha, 2026-12-05): each tyre's average peak temp on the
+    // outer side of its bars, where that tyre sits on the car.
+    const float meanPx = labelPx;
+    const float meanW = cfg.showMeans ? renderer.MeasureText("888C", meanPx) + barGap * 2.0f : 0.0f;
+    const float gridW = 2.0f * cellW + colGapPx + 2.0f * meanW + 2.0f * padPx;
     float maxBoxW = gridW;
     maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Corner 888: right turn", titlePx) + 2.0f * padPx);
     maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Tyre temps - no corner yet", titlePx) + 2.0f * padPx);
@@ -360,6 +364,17 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float range = (std::max)(tMax - tMin, cfg.barMinRangeC);
         const float base = tMax - range;
         const float cellBottom = cellTop + cellH;
+
+        if (cfg.showMeans)
+        {
+            char mt[16];
+            sprintf_s(mt, "%.0fC", (temps[0] + temps[1] + temps[2]) / 3.0f);
+            const float my = cellTop + (cellH - meanPx) * 0.5f;
+            if (leftWheel)
+                renderer.AddText(cellLeft - barGap * 2.0f, my, mt, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Right);
+            else
+                renderer.AddText(cellLeft + cellW + barGap * 2.0f, my, mt, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Left);
+        }
 
         for (int c = 0; c < 3; ++c)
         {

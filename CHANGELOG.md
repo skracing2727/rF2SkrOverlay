@@ -1,5 +1,17 @@
 # Changelog
 
+## 26.12.05.1
+
+### Added
+- **Tyre temps**: each tyre's mean peak temperature (the average of its three bars) is shown as a small number on its outer side, so you don't need the rF2 pit menu (Micha's idea). INI `[TyreTemps] ShowMeans` (default 1).
+- **G-force**: each ring now shows its g value (1g, 2g, ...) next to the right-hand cross-hair (Micha's idea). INI `[GForce] ShowRingLabels` (default 1).
+- **Session multipliers** box (FUEL, TYRES & BRAKES group): the session's fuel use and tyre wear multipliers as rFactor 2 reports them (online: the server's settings). `1x` white, above 1x amber, `off` grey for 0x, `--` until the game has said. INI `[SessionMults]` `Enabled`, `CenterXFraction`, `CenterYFraction`, `Scale`.
+
+### Fixed
+- **Pedal trace**: no more false ABS/TC colouring when stopped or crawling (below about 5 km/h), e.g. rolling backwards in neutral.
+- **G-force**: the CORNER and BRAKE peak numbers no longer overlap. The box is now always wide enough for both, whatever the font, with the circle centred.
+- **Pedal trace**: the lines no longer shimmer while they scroll. The trace now moves by whole pixels and the points stay put relative to each other.
+
 ## 26.12.04.2
 
 ### Added

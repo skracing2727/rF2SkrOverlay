@@ -208,7 +208,12 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     // channels; peak-held for lockup/spin so a brief slip event between
     // 144Hz commits can't be missed entirely.
     m_accThrottleRaw += info.mUnfilteredThrottle;
-    m_accThrottleActual += info.mFilteredThrottle;
+    // No ABS/TC below ~5 km/h (Micha, 2026-12-05: pink ABS marks while
+    // rolling backwards in neutral at 0-1 km/h). The aids do nothing there and
+    // brake pressure lagging the pedal read as ABS: draw actual = raw.
+    const double kAidMinSpeedMs = 1.4;
+    const bool aidsPossible = speed > kAidMinSpeedMs;
+    m_accThrottleActual += aidsPossible ? info.mFilteredThrottle : info.mUnfilteredThrottle;
     m_accBrakeRaw += info.mUnfilteredBrake;
     {
         // Brake after ABS: summed wheel brake pressure scaled to pedal units
@@ -231,6 +236,7 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
             // Small non-linearity is not ABS: draw it on the raw line.
             if (fabs(actual - raw) < 0.01) actual = raw;
         }
+        if (!aidsPossible) actual = raw;
         m_accBrakeActual += actual;
     }
     if (worstLock > m_accLockupPeak) m_accLockupPeak = worstLock;
@@ -619,7 +625,17 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float dxRaw = w / static_cast<float>(rawCount - 1);
     const float dx = dxRaw * stride;   // width of one bucket, for the slip bars
     static float xs[PedalTraceStore::kHistory];
-    for (int i = 0; i < count; ++i) xs[i] = x0 + rawIdx[i] * dxRaw;
+    // Whole-pixel scrolling (2026-12-04): a sample is ~0.7 px wide, so placing
+    // the window at x0 every frame moved every point by a fraction of a pixel
+    // per frame and thin lines shimmered. Each sample now has a fixed position
+    // on an absolute scale (its sample number x dxRaw) and only the whole
+    // trace moves, by whole pixels (0 or 1 per frame): points never move
+    // relative to each other or to the pixel grid between steps.
+    const double base = static_cast<double>(total - 1) * dxRaw;   // newest sample, absolute
+    const double shift = ceil(base);                               // whole pixels; newest ends <= right edge
+    const long long firstAbs = total - rawCount;
+    for (int i = 0; i < count; ++i)
+        xs[i] = static_cast<float>(x0 + w - shift + static_cast<double>(firstAbs + rawIdx[i]) * dxRaw);
     const float thickness = h * 0.035f > 2.0f ? h * 0.035f : 2.0f;
 
     // Lockup strip (top) and spin strip (just below it). Each bar grows

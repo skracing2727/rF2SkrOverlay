@@ -117,7 +117,12 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float pad = 10.0f * sc;
     const float radius = 110.0f * sc;                 // the outer ring
     const float barW = cfg.showVertical ? 14.0f * sc : 0.0f;
-    const float halfW = radius + pad + (cfg.showVertical ? pad + barW : 0.0f);   // circle, then the optional vertical bar
+    // Wide enough for both peak labels side by side whatever the font
+    // (Micha, 2026-12-05: CORNER and BRAKE overlapped with a wide font);
+    // the circle is then centred in the spare width.
+    const float contentHalfW = radius + pad + (cfg.showVertical ? pad + barW : 0.0f);   // circle, then the optional vertical bar
+    const float labelsW = renderer.MeasureText("CORNER 8.8 g", textPx) + renderer.MeasureText("BRAKE 8.8 g", textPx) + 2.0f * pad;
+    const float halfW = (std::max)(contentHalfW, labelsW * 0.5f + pad);
     const float halfH = radius + pad + textPx + pad * 0.5f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
@@ -129,7 +134,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * sc, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
 
     const float maxG = cfg.maxG > 0.5f ? cfg.maxG : 0.5f;
-    const float ccx = cx - halfW + pad + radius;
+    const float ccx = cx - halfW + pad + radius + (halfW - contentHalfW);
     const float ccy = cy - halfH + pad + radius;
     const float px = radius / maxG;                   // pixels per g
     const float th = (std::max)(1.0f, 1.5f * sc);
@@ -141,6 +146,25 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.AddRing(ccx, ccy, radius - th, radius, 0.6f, 0.6f, 0.6f, 0.3f, 48);
     renderer.AddLine(ccx - radius, ccy, ccx + radius, ccy, th, 0.6f, 0.6f, 0.6f, 0.25f);
     renderer.AddLine(ccx, ccy - radius, ccx, ccy + radius, th, 0.6f, 0.6f, 0.6f, 0.25f);
+
+    // Ring labels (Micha, 2026-12-05): the g value where each ring crosses
+    // the right-hand cross-hair, just above the line, so the scale reads
+    // at a glance.
+    if (cfg.ringLabels)
+    {
+        const float lp = textPx * 0.6f;
+        char lb[16];
+        for (int gr = 1; gr <= static_cast<int>(maxG); ++gr)
+        {
+            sprintf_s(lb, "%dg", gr);
+            renderer.AddText(ccx + gr * px - 2.0f * sc, ccy - lp - 1.0f * sc, lb, lp, 0.7f, 0.7f, 0.7f, 0.8f, Renderer::HAlign::Right);
+        }
+        if (fabsf(maxG - floorf(maxG)) > 0.01f)
+        {
+            sprintf_s(lb, "%.1fg", maxG);
+            renderer.AddText(ccx + radius - 2.0f * sc, ccy - lp - 1.0f * sc, lb, lp, 0.7f, 0.7f, 0.7f, 0.6f, Renderer::HAlign::Right);
+        }
+    }
 
     auto clampToCircle = [&](float gx, float gy, float& x, float& y)
     {
@@ -188,7 +212,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // (standing still).
     if (cfg.showVertical)
     {
-        const float bx = cx + halfW - pad - barW * 0.5f;
+        const float bx = ccx + radius + pad + barW * 0.5f;
         const float top = ccy - radius, bottom = ccy + radius;
         renderer.AddFilledRect(bx, ccy, barW * 0.5f, radius, 0.0f, 0.25f, 0.25f, 0.25f, 0.8f);
         float v = s.vert;

@@ -15,6 +15,9 @@ extern std::atomic<bool> g_inRealtime;
 // litres per lap in a 6x-fuel session, so a saved rate must be stored (and
 // re-applied) normalised to 1x.
 extern std::atomic<int> g_fuelMult;
+// Same for the tyre-wear multiplier (PhysicsOptionsV01::mTireMult, 0-7x), for
+// the session multipliers box (SessionMults.h). -1 until told.
+extern std::atomic<int> g_tireMult;
 
 // The player's headlights from telemetry: 1 on, 0 off, -1 not known yet.
 // For the "Headlights" rotary setting.

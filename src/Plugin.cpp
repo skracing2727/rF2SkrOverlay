@@ -351,6 +351,12 @@ public:
             Log::Write("SkrPlugin: fuel multiplier is now %dx", mult);
             g_fuelMult = mult;
         }
+        const int tyreMult = static_cast<int>(options.mTireMult);
+        if (g_tireMult.load() != tyreMult)
+        {
+            Log::Write("SkrPlugin: tyre wear multiplier is now %dx", tyreMult);
+            g_tireMult = tyreMult;
+        }
         g_autoShift.store(options.mAutoShift, std::memory_order_relaxed);
     }
 

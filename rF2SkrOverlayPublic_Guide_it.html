@@ -60,7 +60,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">HUD di guida in abitacolo per rFactor 2 &middot; versione 26.12.04.2 &middot; di Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">HUD di guida in abitacolo per rFactor 2 &middot; versione 26.12.05.1 &middot; di Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -76,6 +76,7 @@
   <a href="#relative">Tempi relativi</a>
   <a href="#fueltyre">Carburante e gomme</a>
   <a href="#wearspread">Dispersione usura gomme</a>
+  <a href="#mults">Moltiplicatori di sessione</a>
   <a href="#stint">Obiettivi stint</a>
   <a href="#temps">Temp. gomme</a>
   <a href="#brakes">Temp. freni</a>
@@ -94,7 +95,7 @@
 </nav>
 
 <p>rF2SkrOverlayPublic è un plugin che disegna un HUD di guida direttamente nell'immagine di rFactor 2: radar, marcia e velocità,
-traccia dei pedali, delta giro, tempi relativi, dati di carburante e gomme, dispersione dell'usura gomme, temperature degli pneumatici, un cerchio delle forze G,
+traccia dei pedali, delta giro, tempi relativi, dati di carburante e gomme, dispersione dell'usura gomme, i moltiplicatori di carburante e gomme della sessione, temperature degli pneumatici, un cerchio delle forze G,
 una mappa della pista vista dall'alto, un grafico delle frequenze del FFB, un avviso LAST LAP e alcuni segnali audio. Impara dalla tua guida (consumo di carburante,
 limite di velocità in pit lane, punti di cambiata, giri migliori) e salva tutto per auto e pista.</p>
 <p>Ogni pannello può essere mostrato o nascosto, spostato o ridimensionato in gioco, e il layout viene ricordato separatamente per ogni
@@ -213,7 +214,7 @@ riga accanto a essa. Allo stesso modo si possono cambiare i tasti principali: <c
 <p>F9 è lasciato libero di proposito: rFactor 2 lo usa per il proprio comando Toggle Cursor. Ai pannelli senza tasto nella
 tabella (mappa pista, spettro FFB, costo DLL, riquadri di copertura, temperature gomme) se ne può assegnare uno con <code>TrackMap=</code>,
 <code>FfbGraph=</code>, <code>DllCost=</code>, <code>CoverBoxes=</code> e <code>TyreTemps=</code>. I riquadri che
-sono solo righe dell'elenco (cerchio forze G, dispersione usura gomme, barra delta consumo carburante e gli altri senza tasto) non hanno tasto rapido. Il tasto
+sono solo righe dell'elenco (cerchio forze G, dispersione usura gomme, moltiplicatori di sessione, barra delta consumo carburante e gli altri senza tasto) non hanno tasto rapido. Il tasto
 <code>FuelTyre</code> non è più usato (i tre riquadri carburante e gomme hanno ciascuno il proprio tasto).</p>
 <h3>Messaggi a schermo</h3>
 <p>Quando qualcosa cambia, al centro dello schermo appare per qualche secondo un breve messaggio:</p>
@@ -257,7 +258,7 @@ chiaramente sopra l'immagine del gioco. Ogni riquadro occupa la sua dimensione m
   <tr><td>Righe riquadri di copertura</td><td>Quanti riquadri di copertura, la loro tonalità e la loro opacità. Vedi <a href="#cover">Riquadri di copertura</a>.</td></tr>
   <tr><td>Gruppi</td><td>Ogni pannello e opzione on/off è elencato una volta, raggruppato in Driving, Timing, Fuel/tyres/brakes,
     Car &amp; FFB, Track &amp; weather e Screen. Questo include la barra delta del consumo carburante, l'obiettivo di usura gomme, le temperature
-    acqua/olio, la forza FFB, il cerchio delle forze G, la dispersione dell'usura gomme, le condizioni pista, le previsioni meteo reali, il riquadro distacchi e le opzioni della classifica. Ogni gruppo ha il suo colore (intestazione, una striscia sul bordo sinistro e il testo del tasto) e ogni riga una piccola icona; passa il mouse su una riga e una piccola mappa dello schermo nell'angolo dell'elenco mostra dove si trova quel pannello.</td></tr>
+    acqua/olio, la forza FFB, il cerchio delle forze G, la dispersione dell'usura gomme, i moltiplicatori di sessione, le condizioni pista, le previsioni meteo reali, il riquadro distacchi e le opzioni della classifica. Ogni gruppo ha il suo colore (intestazione, una striscia sul bordo sinistro e il testo del tasto) e ogni riga una piccola icona; passa il mouse su una riga e una piccola mappa dello schermo nell'angolo dell'elenco mostra dove si trova quel pannello.</td></tr>
   <tr><td>Cursore brake beep</td><td>Quali punti di frenata emettono il beep, in base a quanta velocità perdono. Vedi <a href="#brakebeep">Beep del punto di frenata</a>.</td></tr>
 </table>
 <p>L'elenco, dall'alto in basso, esattamente come le righe appaiono a schermo. Un pannello disattivato ha
@@ -268,13 +269,13 @@ chiaramente sopra l'immagine del gioco. Ogni riquadro occupa la sua dimensione m
   <tr><td>Righe in alto</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>; <em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>; poi le azioni con i loro tasti: <em>This list</em>, <em>Layout mode -- drag / resize panels</em>, <em>Overlay on/off (everything)</em>, <em>Reset session best</em>, <em>Delete personal best (press twice)</em>; e il cursore <em>Relative timing: cars shown (6)</em> (da 3 a 12).</td></tr>
   <tr><td>DRIVING</td><td><em>Radar</em>, <em>Side proximity bars</em>, <em>Gear + speed</em>, <em>Shift stats</em>, <em>Tyre lockup box</em>, <em>DRS sign + beep</em>, <em>Brake cue + beep</em>, <em>Pedal trace</em>.</td></tr>
   <tr><td>TIMING</td><td><em>Delta bar (session)</em>, <em>Delta bar (best)</em>, <em>Delta-speed strip</em>, <em>Relative timing</em>, <em>Gap box (2 ahead, 2 behind)</em>, <em>Car numbers (standings)</em>, <em>Laps since pit (standings)</em>, <em>&gt;&gt; Reset timing tower (gaps return after one lap)</em>.</td></tr>
-  <tr><td>FUEL, TYRES &amp; BRAKES</td><td><em>Fuel box</em>, <em>Fuel use delta bar (fuel save)</em>, <em>Tyres box</em>, <em>Tyre wear target</em>, <em>Tyre temps (corner)</em>, <em>Brake bias box</em>, <em>Brake temps (front / rear)</em> con le sue tre righe di colonna <em>Brake temps: now</em>, <em>Brake temps: last lap min</em>, <em>Brake temps: last lap max</em>; poi <em>Tyre wear spread (per lap)</em>.</td></tr>
+  <tr><td>FUEL, TYRES &amp; BRAKES</td><td><em>Fuel box</em>, <em>Fuel use delta bar (fuel save)</em>, <em>Tyres box</em>, <em>Tyre wear target</em>, <em>Tyre temps (corner)</em>, <em>Brake bias box</em>, <em>Brake temps (front / rear)</em> con le sue tre righe di colonna <em>Brake temps: now</em>, <em>Brake temps: last lap min</em>, <em>Brake temps: last lap max</em>; poi <em>Session multipliers (fuel / tyres)</em> e <em>Tyre wear spread (per lap)</em>.</td></tr>
   <tr><td>CAR &amp; FFB</td><td><em>Water / oil temps</em>, <em>FFB strength</em>, <em>FFB spectrum</em>, <em>G-force circle</em>.</td></tr>
   <tr><td>TRACK &amp; WEATHER</td><td><em>Track map</em>, <em>Track conditions</em>, <em>Real weather forecast</em>.</td></tr>
   <tr><td>SCREEN</td><td><em>Clock</em>, <em>Cover boxes</em> (con <em>Cover boxes: 2 (click for one more)</em>, <em>Cover box shade (0% white)</em> e <em>Cover box opacity (100%)</em> sotto), <em>Frametime stats</em>, <em>Benchmark (FPS per lap)</em>, <em>DLL cost (by module)</em>, <em>Update check (GitHub, at game start)</em>.</td></tr>
   <tr><td>Aiuto rotary</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, poi i pulsanti del volante che hai assegnato (o il promemoria "Bind keys in the INI").</td></tr>
   <tr><td>Opzioni</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em> (o <em>(click, or wheel btn 5/6)</em> quando sono impostati <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code>); il cursore <em>Track map mini-sectors (80 per lap)</em>; per il circuito attuale <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> e <em>&gt;&gt; Re-record this track map</em> (che diventa <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> una volta cliccato); il cursore <em>Brake beep: only stops losing 50+ km/h</em> (o <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>In fondo</td><td>La versione (<em>ver. 26.12.04.2</em>), l'autore e le righe di ringraziamento.</td></tr>
+  <tr><td>In fondo</td><td>La versione (<em>ver. 26.12.05.1</em>), l'autore e le righe di ringraziamento.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> azzera distacchi e storico della classifica (per esempio dopo che sono stati sballati
 da una ripartenza); i distacchi tornano dopo un giro. Nella lista rotary on/off questa voce mostra <em>press to reset</em>
@@ -302,7 +303,7 @@ schermo, trascina la barra di scorrimento sul lato.</p>
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.04.2</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.05.1</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">hover: dove si trova</text>
@@ -1136,6 +1137,52 @@ per clic (vedi <a href="#warnings">Avvisi sopra il cruscotto</a>).</p>
 </div>
 
 <!-- ============================================================ -->
+<h2 id="mults">Moltiplicatori di sessione</h2>
+<div class="feature">
+  <div>
+    <p>Un piccolo riquadro con i moltiplicatori di consumo carburante e di usura gomme della sessione in cui stai guidando
+    (<em>Session multipliers (fuel / tyres)</em> nell'elenco delle scorciatoie, gruppo FUEL, TYRES &amp; BRAKES). rFactor 2
+    li passa ai plugin al caricamento della sessione. Online sono le impostazioni del server, così puoi vedere quanto
+    velocemente se ne andranno carburante e gomme prima di partire.</p>
+    <p>Due righe, etichetta a sinistra in grigio, valore a destra:</p>
+    <ul>
+      <li><em>FUEL</em>: il moltiplicatore del carburante;</li>
+      <li><em>TYRES</em>: il moltiplicatore dell'usura gomme.</li>
+    </ul>
+    <p>Valori e colori:</p>
+    <ul>
+      <li><span class="swatch" style="background:#f2f2f2"></span><strong>bianco</strong> <em>1x</em>: consumo o usura
+      normali;</li>
+      <li><span class="swatch" style="background:#ffbf26"></span><strong>ambra</strong> sopra 1x, ad es. <em>3x</em>:
+      carburante o gomme si consumano tante volte più in fretta del normale;</li>
+      <li><span class="swatch" style="background:#999999"></span><strong>grigio</strong> <em>off</em>: il moltiplicatore
+      è 0, quindi nessun consumo di carburante o nessuna usura gomme;</li>
+      <li><span class="swatch" style="background:#999999"></span><strong>grigio</strong> <em>--</em>: il gioco non ha
+      ancora comunicato quel valore.</li>
+    </ul>
+    <p>Il riquadro resta nascosto finché il gioco non ha comunicato almeno uno dei due valori (in modalità layout è sempre
+    visibile, così puoi posizionarlo). La progressione del grip (quanto velocemente la pista si gomma) non viene passata
+    ai plugin, quindi non è mostrata.</p>
+    <p>Spostalo e ridimensionalo in modalità layout, dove si chiama <em>Session multipliers</em>. È uno dei riquadri con
+    cui parte una nuova auto quando tutti i riquadri sono attivi. <code>[SessionMults] Enabled</code> (predefinito 1),
+    <code>CenterXFraction</code> (0.85), <code>CenterYFraction</code> (0.47), <code>Scale</code> (1.0).</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="Schema del riquadro moltiplicatori di sessione">
+      <rect width="400" height="150" fill="#3b4048"/>
+      <rect x="110" y="30" width="180" height="90" rx="8" fill="#141414" opacity="0.9"/>
+      <g font-family="Segoe UI, sans-serif" font-size="24">
+        <text x="125" y="65" fill="#bfbfbf">FUEL</text>
+        <text x="275" y="65" fill="#f2f2f2" text-anchor="end">1x</text>
+        <text x="125" y="103" fill="#bfbfbf">TYRES</text>
+        <text x="275" y="103" fill="#ffbf26" text-anchor="end">3x</text>
+      </g>
+    </svg>
+    <figcaption>Consumo di carburante normale (1x bianco) e gomme che si usurano tre volte più in fretta del normale (3x ambra).</figcaption>
+  </figure>
+</div>
+
+<!-- ============================================================ -->
 <h2 id="stint">Obiettivi stint: risparmio carburante e usura gomme</h2>
 <p>Per le gare lunghe corse con stint di durata fissa. Entrambi si impostano nell'INI, si spostano e ridimensionano in modalità layout e possono essere
 disattivati con le loro righe nell'elenco scorciatoie.</p>
@@ -1302,6 +1349,7 @@ si colora anche in tempo reale durante il giro. Il cronometro riparte ogni volta
     <span class="swatch" style="background:#43a047"></span>nella finestra e
     <span class="swatch" style="background:#e53935"></span>calda. Le gomme che hanno portato il carico in quella curva sono
     disegnate più luminose. Serve a valutare il camber: l'interno un po' più caldo dell'esterno è l'obiettivo abituale.</p>
+    <p>Accanto a ogni gomma, sul lato esterno, un piccolo numero grigio indica la sua temperatura di picco media (la media delle tre barre), es. <em>94C</em>, così leggi il valore reale senza aprire il menu box di rF2. Si disattiva con <code>[TyreTemps] ShowMeans=0</code>.</p>
     <p>Il titolo indica la curva e la direzione, es. <em>Corner 12: right turn</em>; prima della prima
     curva mostra <em>Tyre temps - no corner yet</em>. La riga nell'elenco scorciatoie è <em>Tyre temps
     (corner)</em>.</p>
@@ -1502,6 +1550,7 @@ seconda (il valore di clip appare solo da 0.05%; <em>Last lap max --</em> prima 
       <li>Il punto è <span class="swatch" style="background:#ffb300"></span><strong>ambra</strong> in frenata,
       <span class="swatch" style="background:#26d9f2"></span><strong>ciano</strong> in accelerazione (i colori della traccia
       pedali) e bianco quando non fai né l'una né l'altra.</li>
+      <li>Ogni anello riporta il suo valore in g (<em>1g</em>, <em>2g</em>, e il bordo esterno se <code>MaxG</code> non è un numero intero) appena sopra il mirino a destra, così leggi la scala a colpo d'occhio (<code>ShowRingLabels</code>, attivo di default).</li>
       <li>Dietro, una scia ambra tenue mostra dove è stato negli ultimi 5 secondi, sfumando
       (<code>ShowTrail</code>, <code>TrailSeconds</code>, da 0,5 a 10). Dove l'auto passa più tempo, la scia si accumula
       più luminosa.</li>
@@ -2069,15 +2118,16 @@ viene normalmente determinato per ogni auto. Se un'impostazione non può essere 
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>, <code>MinPointSpacingMeters</code>, <code>MinSpeedDropKmh</code>, <code>LeadTimeSeconds</code>, <code>AdaptiveLeadTimeEnabled</code>, <code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>, <code>ShowReactionStats</code>, <code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>.</td></tr>
   <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (quando le righe del carburante diventano arancioni), <code>TyreFreezeAfterLineSeconds</code>, <code>FuelShowLapsLeft</code>, <code>TyreShowLapsLeft</code>, <code>TyreMinPercent</code>.</td></tr>
   <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>, <code>ShowTyre</code>, <code>ShowTyreIcon</code>, <code>ShowGridGain</code>, <code>ShowPitStops</code>, <code>PitTimeMode</code> (0 tempo in pit lane, 1 tempo da fermo), <code>ShowPenalties</code>, <code>ShowClassLine</code>, <code>ShowCarNumber</code>, <code>ShowPitLaps</code>, <code>ShowGapBox</code>, <code>PositionChangeHoldSeconds</code> (quanto a lungo lampeggia una riga dopo un cambio di posizione), <code>PositionChangeDebounceSeconds</code> (quanto deve reggere una nuova posizione prima di contare, di default 1 s), <code>RaceTrackOrder</code>, <code>TrackRelativeThresholdSeconds</code>.</td></tr>
-  <tr><td><code>[TyreTemps]</code></td><td>Quando inizia e finisce una curva: <code>CornerEnterG</code>/<code>CornerExitG</code> (0.5 / 0.3 g laterali), <code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>, <code>TailSeconds</code> (temperature ancora registrate dopo), <code>MinCornerSeconds</code> (quelle più brevi vengono ignorate); colori: <code>BarColdC</code>/<code>BarHotC</code> (70 / 100 &deg;C), <code>BarMinRangeC</code> (l'intervallo minimo su cui vengono distese le altezze delle barre); <code>SwapInsideOutside</code> se interno ed esterno sembrano invertiti.</td></tr>
+  <tr><td><code>[TyreTemps]</code></td><td>Quando inizia e finisce una curva: <code>CornerEnterG</code>/<code>CornerExitG</code> (0.5 / 0.3 g laterali), <code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>, <code>TailSeconds</code> (temperature ancora registrate dopo), <code>MinCornerSeconds</code> (quelle più brevi vengono ignorate); colori: <code>BarColdC</code>/<code>BarHotC</code> (70 / 100 &deg;C), <code>BarMinRangeC</code> (l'intervallo minimo su cui vengono distese le altezze delle barre); <code>SwapInsideOutside</code> se interno ed esterno sembrano invertiti. <code>ShowMeans</code> (temperatura media accanto a ogni gomma, attivo di default).</td></tr>
   <tr><td><code>[FfbGraph]</code></td><td><code>ClipLevel</code> (forza considerata clipping, di default 99.5%), <code>ClipFadeSeconds</code> (dissolvenza della linea rossa), <code>MinPercent</code>/<code>MaxPercent</code> (scala verticale), <code>BandsPerDecade</code>, <code>Realtime</code>, <code>WindowSeconds</code>, <code>ShowLapAverage</code>.</td></tr>
   <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>.</td></tr>
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code> (le etichette di frequenza e costo per riquadro).</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>.</td></tr>
   <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>: quanto spesso si aggiornano le misure in background (statistiche frame, potenza GPU, RAM), predefinito 2.</td></tr>
   <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>, <code>GridMinorPixels</code>, <code>GridMajorPixels</code>: la griglia di aggancio mostrata in modalità layout; <code>NewCarTiled</code> (un'auto nuova parte con ogni riquadro attivo, al minimo, affiancati).</td></tr>
-  <tr><td><code>[GForce]</code></td><td><code>Enabled</code>, <code>MaxG</code> (anello esterno, 3 g), <code>ShowTrail</code>, <code>TrailSeconds</code>, <code>ShowVertical</code>, <code>PeakHoldSeconds</code>, <code>PeakDecayGPerSecond</code>.</td></tr>
+  <tr><td><code>[GForce]</code></td><td><code>Enabled</code>, <code>MaxG</code> (anello esterno, 3 g), <code>ShowTrail</code>, <code>TrailSeconds</code>, <code>ShowRingLabels</code>, <code>ShowVertical</code>, <code>PeakHoldSeconds</code>, <code>PeakDecayGPerSecond</code>.</td></tr>
   <tr><td><code>[WearSpread]</code></td><td><code>Enabled</code>.</td></tr>
+  <tr><td><code>[SessionMults]</code></td><td><code>Enabled</code> (predefinito 1), <code>CenterXFraction</code> (0.85), <code>CenterYFraction</code> (0.47), <code>Scale</code> (1.0).</td></tr>
   <tr><td><code>[LastLap]</code></td><td><code>Enabled</code>, <code>ShowSeconds</code> (banner grande, 4 s), <code>KeepSmall</code>.</td></tr>
   <tr><td><code>[Text]</code></td><td><code>Font</code>, <code>FontWeight</code> (anche nell'elenco scorciatoie), e le chiavi dello sfondo del testo.</td></tr>
   <tr><td><code>[CoverBox]</code></td><td><code>Count</code>, <code>Grey</code>, <code>Alpha</code>, <code>CornerRadiusPixels</code>.</td></tr>
@@ -2164,28 +2214,14 @@ leggere, prova Normal o Bold.</p>
 <h2 id="changes">Novità di questa versione</h2>
 <h3>Aggiunto</h3>
 <ul>
-  <li><a href="#gforce"><strong>Cerchio delle forze G</strong></a>: un nuovo riquadro con le forze sull'auto come un punto in anelli a 1 g di distanza, una scia che sfuma e i picchi di g in curva e in frenata.</li>
-  <li><a href="#wearspread"><strong>Dispersione usura gomme</strong></a>: un nuovo riquadro con l'usura per giro di ogni gomma come box plot, e l'usura della gomma peggiore in questo giro come punto verde, arancione o rosso.</li>
-  <li><a href="#lastlap"><strong>Avviso LAST LAP</strong></a> in gara, con bandiera bianca; segue il leader, quindi le auto doppiate lo ricevono al giro giusto.</li>
-  <li><strong>Vista giri rimanenti</strong> per il riquadro carburante (<em>Laps Left at Line</em>) e il riquadro gomme (<em>Laps to 15%</em>), spenta di default.</li>
-  <li><strong>Classifica</strong>: posizioni guadagnate o perse dalla partenza, un riquadro pit con il numero di soste e un cronometro live della sosta, penalità, mescole come quattro cerchi e una riga della classe.</li>
-  <li><strong>Dettagli della penalità</strong>: la riga PENALTY indica tipo, tempo di sosta e motivo, e il promemoria del limite pit dice quale penalità sconta la sosta.</li>
-  <li><strong>Mappa pista dai file della pista stessa</strong>: disponibile dal primo giro, segue il centro della strada, con la pit lane e le auto che vi si trovano.</li>
-  <li><strong>Strada nel radar</strong>: la strada e i suoi bordi disegnati tenui sotto le auto.</li>
-  <li><strong>Limite di velocità in pit lane dal file della pista</strong>, quando non ne hai impostato uno.</li>
-  <li><strong>Traccia pedali</strong>: rosa dove lavora l'ABS, viola dove taglia il TC; finestra temporale 3&ndash;20 s.</li>
-  <li><strong>Modalità layout</strong>: una x rossa chiude un riquadro, il riquadro trascinato riceve uno sfondo scuro, e un'auto nuova parte con ogni riquadro attivo, al minimo, affiancati.</li>
-  <li>Nuove impostazioni manopola: <em>Pedal trace time</em>, <em>Pit box time</em>, <em>Fuel box figure</em>, <em>Tyre box figure</em>, <em>Last lap notice</em>.</li>
-</ul>
-<h3>Rimosso</h3>
-<ul>
-  <li><strong>HUD sempre attivo</strong> (Ctrl+Shift+A): ora l'HUD appare solo quando sei in auto. Lasciato attivo per errore, disegnava riquadri sopra i menu di rFactor 2.</li>
+  <li><a href="#mults"><strong>Moltiplicatori di sessione</strong></a>: un nuovo riquadro con i moltiplicatori di consumo carburante e usura gomme della sessione.</li>
+  <li><a href="#temps"><strong>Temperature gomme</strong></a>: la temperatura media di ogni gomma accanto alle sue barre, senza aprire il menu box di rF2.</li>
+  <li><a href="#gforce"><strong>Cerchio forza G</strong></a>: ogni anello mostra il suo valore in g (1g, 2g).</li>
 </ul>
 <h3>Corretto</h3>
 <ul>
-  <li>rFactor 2 poteva andare in crash alla chiusura se il gioco terminava senza spegnere il plugin (il thread delle previsioni meteo).</li>
-  <li>Con l'overlay spento (Ctrl+Shift+H), reagiva ancora agli altri tasti rapidi, pulsanti del volante e manopole. Ora ascolta solo il suo tasto di accensione/spegnimento.</li>
-  <li>Traccia pedali: niente più colori strani e a chiazze sulle linee.</li>
+  <li>Forza G: i numeri CORNER e BRAKE non si sovrappongono più.</li>
+  <li>Traccia pedali: niente falsi colori ABS/TC da fermi o a passo d'uomo, e niente sfarfallio durante lo scorrimento.</li>
 </ul>
 <p>Versioni precedenti: vedi CHANGELOG.md nella cartella dei sorgenti o su GitHub.</p>
 

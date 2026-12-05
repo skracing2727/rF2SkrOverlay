@@ -39,6 +39,7 @@
 #include "UpdateCheck.h"
 #include "GForce.h"
 #include "LastLap.h"
+#include "SessionMults.h"
 #include "WearSpread.h"
 #include "TrackAiw.h"
 #include "Layout.h"
@@ -1661,6 +1662,7 @@ namespace BoxStats
                 { DRAWN("Brake temps"); BrakeTemps::Draw(g_renderer, sw, sh); }
                 { DRAWN("FFB strength"); FfbLevel::Draw(g_renderer, sw, sh); }
                 { DRAWN("Track conditions"); Conditions::Draw(g_renderer, sw, sh); }
+                { DRAWN("Session multipliers"); SessionMults::Draw(g_renderer, sw, sh); }
                 { DRAWN("G-force"); GForce::Draw(g_renderer, sw, sh); }
                 { DRAWN("Last lap"); LastLap::Draw(g_renderer, sw, sh); }
                 { DRAWN("Tyre wear spread"); WearSpread::Draw(g_renderer, sw, sh); }

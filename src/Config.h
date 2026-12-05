@@ -1686,6 +1686,7 @@ struct TyreTempsConfig
     // logged with the raw values so it can be checked. Flip here if the
     // labels turn out to be mirrored.
     bool swapInsideOutside = false;
+    bool showMeans = true;   // mean peak temp beside each tyre's bars (Micha, 2026-12-05)
 
     // A corner starts once |lateral g| holds above CornerEnterG for
     // EnterHoldSeconds, and ends once it holds below CornerExitG for
@@ -1966,6 +1967,7 @@ struct GForceConfig
     float centerYFraction = 0.80f;
     float scale = 1.0f;
     float maxG = 3.0f;        // the outer ring, g
+    bool ringLabels = true;   // g value on each ring (Micha, 2026-12-05)
     bool showTrail = true;    // a blur of where the dot has been
     float trailSeconds = 5.0f; // how long the blur takes to fade, 0.5..10 s
     bool showVertical = false; // the up/down force bar on the right
@@ -1973,6 +1975,16 @@ struct GForceConfig
     float peakDecayGPerSecond = 0.5f; // then fall this fast
 };
 extern GForceConfig g_gForceConfig;
+
+// Session multipliers box (fuel use / tyre wear, from the game) -- see SessionMults.h.
+struct SessionMultsConfig
+{
+    bool enabled = true;
+    float centerXFraction = 0.85f;
+    float centerYFraction = 0.47f;
+    float scale = 1.0f;
+};
+extern SessionMultsConfig g_sessionMultsConfig;
 
 // "LAST LAP" notice (LastLap.h). INI [LastLap].
 struct LastLapConfig

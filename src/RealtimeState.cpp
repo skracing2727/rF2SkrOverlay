@@ -13,6 +13,7 @@
 
 std::atomic<bool> g_inRealtime{ false };
 std::atomic<int> g_fuelMult{ -1 };
+std::atomic<int> g_tireMult{ -1 };
 std::atomic<int> g_headlightsOn{ -1 };
 std::atomic<bool> g_playerAiControl{ false };
 std::atomic<int> g_autoShift{ -1 };

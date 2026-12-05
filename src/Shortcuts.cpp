@@ -126,7 +126,7 @@ namespace
     // The order both the mouse list and the centre rotary go through, in
     // groups. >= 0 and < ElementCount: a panel; >= 1000: an extra on/off row
     // (custom row id = code - 1000; 26 = reset timing tower, an action;
-    // 35 = G-force circle, 36 = tyre wear spread);
+    // 35 = G-force circle, 36 = tyre wear spread, 37 = session multipliers);
     // < 0: a group heading (-1 - index into kGroupName), shown in the mouse
     // list and skipped by the rotary.
     const char* const kGroupName[] = { "DRIVING", "TIMING", "FUEL, TYRES & BRAKES", "CAR & FFB", "TRACK & WEATHER", "SCREEN" };
@@ -142,7 +142,7 @@ namespace
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
             1028, 1027, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
-            1031, 1032, 1033, 1034, 1036,
+            1031, 1032, 1033, 1034, 1037, 1036,
         -4, 1021, 1022, Shortcuts::FfbGraph, 1035,
         -5, Shortcuts::TrackMap, 1023, 1024,
         -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029,
@@ -494,7 +494,7 @@ namespace
                     LkDelta, LkBestDelta, LkStrip, LkTiming, LkGapBox, LkCarNum, LkPitLaps, LkResetTower,
                     LkFuel, LkFuelSave, LkTyres, LkTyreWear, LkTyreTemps, LkBias, LkEngineTemps,
                     LkFfbLevel, LkFfbGraph, LkTrackMap, LkConditions, LkWeather, LkClock, LkCover,
-                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkGForce, LkWearSpread, LkOther };
+                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkMults, LkGForce, LkWearSpread, LkOther };
 
     int ListKindFor(int code)
     {
@@ -515,7 +515,7 @@ namespace
         case 1022: return LkFfbLevel;   case 1023: return LkConditions; case 1024: return LkWeather;
         case 1025: return LkPitLaps;    case 1026: return LkResetTower; case 1027: return LkCarNum;
         case 1028: return LkGapBox;     case 1030: return LkBenchmark;  case kUpdateCheckCode: return LkUpdate;
-        case 1035: return LkGForce;     case 1036: return LkWearSpread;
+        case 1035: return LkGForce;     case 1036: return LkWearSpread;  case 1037: return LkMults;
         default: return LkOther;
         }
     }
@@ -555,6 +555,7 @@ namespace
         case LkPerf: return "Perf stats";
         case LkBenchmark: return "Benchmark";
         case LkDllCost: return "DLL cost";
+        case LkMults: return "Session multipliers";
         case LkGForce: return "G-force";
         case LkWearSpread: return "Tyre wear spread";
         default: return nullptr;   // no box of its own (update check)
@@ -1734,6 +1735,7 @@ namespace
         case 34: return "  Brake temps: last lap max";
         case 35: return "G-force circle";
         case 36: return "Tyre wear spread (per lap)";
+        case 37: return "Session multipliers (fuel / tyres)";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -1759,6 +1761,7 @@ namespace
         case 34: return g_brakeTempsConfig.showMax;
         case 35: return g_gForceConfig.enabled;
         case 36: return g_wearSpreadConfig.enabled;
+        case 37: return g_sessionMultsConfig.enabled;
         default: return true;
         }
     }
@@ -1836,6 +1839,10 @@ namespace
             g_wearSpreadConfig.enabled = !g_wearSpreadConfig.enabled;
             Config::WriteBool("WearSpread", "Enabled", g_wearSpreadConfig.enabled);
             break;
+        case 37:
+            g_sessionMultsConfig.enabled = !g_sessionMultsConfig.enabled;
+            Config::WriteBool("SessionMults", "Enabled", g_sessionMultsConfig.enabled);
+            break;
         case 30:
             g_benchmarkConfig.enabled = !g_benchmarkConfig.enabled;
             Config::WriteBool("Benchmark", "Enabled", g_benchmarkConfig.enabled);
@@ -1870,7 +1877,7 @@ namespace
             { "Fuel save", nullptr, 1019 }, { "Tyre wear target", nullptr, 1020 }, { "Engine temps", nullptr, 1021 },
             { "FFB strength", nullptr, 1022 }, { "Track conditions", nullptr, 1023 }, { "Gap box", nullptr, 1028 },
             { "Benchmark", nullptr, 1030 }, { "Brake temps", nullptr, 1031 },
-            { "G-force", nullptr, 1035 }, { "Tyre wear spread", nullptr, 1036 },
+            { "G-force", nullptr, 1035 }, { "Tyre wear spread", nullptr, 1036 }, { "Session multipliers", nullptr, 1037 },
         };
         for (const auto& m : kMap)
         {
@@ -1902,7 +1909,7 @@ void Shortcuts::ShowAllPanels()
         if (!ListEntryOn(code))
             ToggleListEntry(code);
     // The boxes kept outside the element list (not the column options).
-    static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036 };
+    static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036, 1037 };
     for (int c : kExtra)
         if (!ListEntryOn(c))
             ToggleListEntry(c);
@@ -3553,7 +3560,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
-            case 30: case 31: case 32: case 33: case 34: case 35: case 36:
+            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:

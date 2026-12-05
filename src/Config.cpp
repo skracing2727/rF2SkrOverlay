@@ -40,6 +40,7 @@ BenchmarkConfig g_benchmarkConfig;
 FfbLevelConfig g_ffbLevelConfig;
 GForceConfig g_gForceConfig;
 LastLapConfig g_lastLapConfig;
+SessionMultsConfig g_sessionMultsConfig;
 WearSpreadConfig g_wearSpreadConfig;
 ConditionsConfig g_conditionsConfig;
 BrakeCueConfig g_brakeCueConfig;
@@ -1857,6 +1858,7 @@ void Config::Load()
     tt.rowGapPx = ReadFloat("TyreTemps", "RowGapPixels", tt.rowGapPx);
     tt.columnGapPx = ReadFloat("TyreTemps", "ColumnGapPixels", tt.columnGapPx);
     tt.swapInsideOutside = ReadBool("TyreTemps", "SwapInsideOutside", tt.swapInsideOutside);
+    tt.showMeans = ReadBool("TyreTemps", "ShowMeans", tt.showMeans);
     tt.cornerEnterG = ReadFloat("TyreTemps", "CornerEnterG", tt.cornerEnterG);
     tt.cornerExitG = ReadFloat("TyreTemps", "CornerExitG", tt.cornerExitG);
     tt.enterHoldSeconds = ReadFloat("TyreTemps", "EnterHoldSeconds", tt.enterHoldSeconds);
@@ -2144,6 +2146,12 @@ void Config::Load()
     ffl.centerXFraction = ReadFloat("FfbLevel", "CenterXFraction", ffl.centerXFraction);
     ffl.centerYFraction = ReadFloat("FfbLevel", "CenterYFraction", ffl.centerYFraction);
     ffl.scale = ReadFloat("FfbLevel", "Scale", ffl.scale);
+    SessionMultsConfig& smc = g_sessionMultsConfig;
+    smc.enabled = ReadBool("SessionMults", "Enabled", smc.enabled);
+    smc.centerXFraction = ReadFloat("SessionMults", "CenterXFraction", smc.centerXFraction);
+    smc.centerYFraction = ReadFloat("SessionMults", "CenterYFraction", smc.centerYFraction);
+    smc.scale = ReadFloat("SessionMults", "Scale", smc.scale);
+
     LastLapConfig& llc = g_lastLapConfig;
     llc.enabled = ReadBool("LastLap", "Enabled", llc.enabled);
     llc.showSeconds = ReadFloat("LastLap", "ShowSeconds", llc.showSeconds);
@@ -2159,6 +2167,7 @@ void Config::Load()
     gfc.scale = ReadFloat("GForce", "Scale", gfc.scale);
     gfc.maxG = ReadFloat("GForce", "MaxG", gfc.maxG);
     gfc.showTrail = ReadBool("GForce", "ShowTrail", gfc.showTrail);
+    gfc.ringLabels = ReadBool("GForce", "ShowRingLabels", gfc.ringLabels);
     gfc.trailSeconds = ReadFloat("GForce", "TrailSeconds", gfc.trailSeconds);
     gfc.showVertical = ReadBool("GForce", "ShowVertical", gfc.showVertical);
     gfc.peakHoldSeconds = ReadFloat("GForce", "PeakHoldSeconds", gfc.peakHoldSeconds);
