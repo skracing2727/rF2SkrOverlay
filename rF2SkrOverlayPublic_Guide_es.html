@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">HUD de conducción en cabina para rFactor 2 &middot; versión 26.12.05.1 &middot; por Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">HUD de conducción en cabina para rFactor 2 &middot; versión 26.12.05.2 &middot; por Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 <p class="langs" lang="mul"><a href="rF2SkrOverlayPublic_Guide.html" hreflang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>English</a> <a href="rF2SkrOverlayPublic_Guide_pt.html" hreflang="pt-PT"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#DA291C"/></svg>Português (Portugal)</a> <a href="rF2SkrOverlayPublic_Guide_pt-BR.html" hreflang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009C3B"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11 9.2Q15 8 19 10.6" stroke="#fff" stroke-width="0.8" fill="none"/></svg>Português (Brasil)</a> <a href="rF2SkrOverlayPublic_Guide_es.html" hreflang="es" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg>Español</a> <a href="rF2SkrOverlayPublic_Guide_fr.html" hreflang="fr"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg>Français</a> <a href="rF2SkrOverlayPublic_Guide_it.html" hreflang="it"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></svg>Italiano</a> <a href="rF2SkrOverlayPublic_Guide_zh.html" hreflang="zh"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon points="5,2.5 5.9,5.2 8.7,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.3,5.2 4.1,5.2" fill="#FFFF00"/><circle cx="10" cy="2" r="0.8" fill="#FFFF00"/><circle cx="12" cy="4" r="0.8" fill="#FFFF00"/><circle cx="12" cy="7" r="0.8" fill="#FFFF00"/><circle cx="10" cy="9" r="0.8" fill="#FFFF00"/></svg>中文</a> <a href="rF2SkrOverlayPublic_Guide_ja.html" hreflang="ja"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff" stroke="#ccc" stroke-width="0.5"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>日本語</a> <a href="rF2SkrOverlayPublic_Guide_ar.html" hreflang="ar"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="6" width="16" height="2.4" rx="1" fill="#fff"/><rect x="8" y="12" width="14" height="1.2" fill="#fff"/></svg>العربية</a></p>
 </header>
 
@@ -245,6 +245,7 @@ como un número, por ejemplo <em>1.25x</em>. Los tamaños de panel van de 0.5x a
 del borde superior de cada caja, a la izquierda de su cuadrado de la esquina superior derecha, cierra la caja (la desactiva; vuelve a activarla en la
 lista de atajos o en la lista on/off). La caja que estás arrastrando o redimensionando recibe un fondo oscuro, para que se vea
 bien sobre la imagen del juego. Cada caja ocupa su mayor tamaño posible (más filas, texto más largo) al colocarla, así nunca crece después ni invade a sus vecinas; en modo disposición se dibuja ese tamaño completo.</p>
+<p>El modo de diseño se apaga solo al salir del coche, así que sus contornos y cruces rojas no se quedan sobre los menús de rFactor 2. Puedes seguir activándolo en el menú con Ctrl+Shift+2.</p>
 
 <h3>La lista de atajos</h3>
 <table>
@@ -275,7 +276,7 @@ bien sobre la imagen del juego. Cada caja ocupa su mayor tamaño posible (más f
   <tr><td>SCREEN</td><td><em>Clock</em>, <em>Cover boxes</em> (con <em>Cover boxes: 2 (click for one more)</em>, <em>Cover box shade (0% white)</em> y <em>Cover box opacity (100%)</em> debajo), <em>Frametime stats</em>, <em>Benchmark (FPS per lap)</em>, <em>DLL cost (by module)</em>, <em>Update check (GitHub, at game start)</em>.</td></tr>
   <tr><td>Ayuda de rotativos</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, y después los botones del volante que hayas asignado (o el recordatorio "Bind keys in the INI").</td></tr>
   <tr><td>Opciones</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em> (o <em>(click, or wheel btn 5/6)</em> cuando <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> están configurados); el deslizador <em>Track map mini-sectors (80 per lap)</em>; para el circuito actual <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> y <em>&gt;&gt; Re-record this track map</em> (que pasa a decir <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> tras hacer clic); el deslizador <em>Brake beep: only stops losing 50+ km/h</em> (o <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>Parte inferior</td><td>La versión (<em>ver. 26.12.05.1</em>), el autor y las líneas de agradecimientos.</td></tr>
+  <tr><td>Parte inferior</td><td>La versión (<em>ver. 26.12.05.2</em>), el autor y las líneas de agradecimientos.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> borra las diferencias y el historial de la clasificación (por ejemplo, después de que un reinicio
 los desajustara); las diferencias vuelven tras una vuelta. En la lista rotativa on/off esta entrada muestra <em>press to reset</em>
@@ -303,7 +304,7 @@ pantalla, arrastra la barra de desplazamiento de su lateral.</p>
     <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.05.1</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.05.2</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">al pasar: dónde está</text>
@@ -2220,6 +2221,7 @@ leer, prueba Normal o Bold.</p>
 </ul>
 <h3>Corregido</h3>
 <ul>
+  <li>El modo de diseño se apaga solo al salir del coche, así que sus cruces rojas ya no se quedan sobre los menús de rFactor 2.</li>
   <li>Fuerza G: los números CORNER y BRAKE ya no se solapan.</li>
   <li>Traza de pedales: sin colores falsos de ABS/TC parado o a paso de tortuga, y sin parpadeo al desplazarse las líneas.</li>
 </ul>

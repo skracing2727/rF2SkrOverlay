@@ -690,6 +690,14 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
 
 void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool inCar)
 {
+    // Leaving the car switches layout mode off (Micha, 2026-12-05: its red
+    // close crosses showed over the rF2 menu). Turning it on in the menu
+    // still works -- only the in-car -> out-of-car step closes it.
+    static bool s_wasInCar = false;
+    const bool left = s_wasInCar && !inCar;
+    s_wasInCar = inCar;
+    if (g_active && left)
+        Toggle();
     if (!g_active)
         return;
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 26.12.05.2
+
+### Fixed
+- **Layout mode** switches itself off when you leave the car, so its outlines and red close crosses no longer stay over the rFactor 2 menus.
+
 ## 26.12.05.1
 
 ### Added
