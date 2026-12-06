@@ -2075,6 +2075,7 @@ aucun autre moment, donc l'enregistrement ne vous coûte jamais une image. Si le
 changements de disposition ou de réglages faits depuis que vous êtes monté en voiture sont perdus. Tout le reste (couleurs,
 seuils, stats affichées, raccourcis) se trouve dans <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code>. Modifiez-le jeu
 fermé ; les nouvelles valeurs s'appliquent au prochain lancement.</p>
+<p>Le fichier contient tous les réglages. Quand une nouvelle version apporte de nouveaux réglages, le démarrage suivant les ajoute au fichier : à la fin de leur section, sous un court commentaire, avec leur valeur par défaut. Les valeurs que vous avez réglées ne sont jamais modifiées : vous pouvez éditer le fichier et mettre à jour sans crainte.</p>
 <p>Quelques clés utiles : <code>[FuelSave] FuelBoxMode</code> choisit la boîte carburant simple ou avancée (aussi via le
 réglage de molette <strong>Fuel box</strong>). <code>[PedalTrace] SpinAxle</code> (0 = toutes les roues, 1 = arrière, 2 = avant),
 <code>SpinDeadzone</code> et <code>SpinFullScale</code> ajustent la bande de patinage et la teinte de la boîte de vitesse ; l'essieu moteur
@@ -2222,6 +2223,7 @@ lire, essayez Normal ou Bold.</p>
 </ul>
 <h3>Corrigé</h3>
 <ul>
+  <li>Fichier de réglages : tous les réglages figurent désormais dans <code>rF2SkrOverlayPublic.ini</code>. Au démarrage, les réglages que le fichier n'avait pas encore (environ 380, comme <code>[GForce] ShowRingLabels</code> et <code>TrailSeconds</code>) sont ajoutés à leur section avec leur valeur par défaut. Vos propres valeurs ne sont jamais modifiées.</li>
   <li>Le mode disposition se désactive tout seul quand vous quittez la voiture : ses croix rouges ne restent plus sur les menus de rFactor 2.</li>
   <li>Force G : les chiffres CORNER et BRAKE ne se chevauchent plus.</li>
   <li>Trace des pédales : plus de fausses couleurs ABS/TC à l'arrêt ou au pas, et plus de scintillement pendant le défilement.</li>

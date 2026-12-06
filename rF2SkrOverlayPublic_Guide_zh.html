@@ -2033,6 +2033,7 @@ Base Fidelity）：请在游戏中更改，而不是在这里。低于 1 GB 时�
 你上车后所做的布局或设置更改。其他所有内容（颜色、
 阈值、显示哪些统计、热键）都在 <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code> 中。请在游戏
 关闭时编辑它；新值在下次启动时生效。</p>
+<p>该文件列出所有设置。当新版本带来新的设置时，下一次启动会把它们添加到文件中：放在所属分节的末尾，附一行简短注释，使用默认值。您设定的数值永远不会被更改，因此可以放心编辑文件并升级。</p>
 <p>几个值得了解的键：<code>[FuelSave] FuelBoxMode</code> 选择简单或高级燃油框（也可用
 <strong>Fuel box</strong> 旋钮设置）。<code>[PedalTrace] SpinAxle</code>（0 = 所有车轮，1 = 后轴，2 = 前轴）、
 <code>SpinDeadzone</code> 和 <code>SpinFullScale</code> 调整打滑带和车速框染色；驱动轴
@@ -2181,6 +2182,7 @@ Courier New，因此选择它们会显示为 DejaVu Sans Mono。如果文字看�
 </ul>
 <h3>修复</h3>
 <ul>
+  <li>设置文件：现在所有设置都列在 <code>rF2SkrOverlayPublic.ini</code> 中。启动时，文件中尚未包含的设置（约 380 项，例如 <code>[GForce] ShowRingLabels</code> 和 <code>TrailSeconds</code>）会以默认值添加到各自的分节中。您自己的数值永远不会被更改。</li>
   <li>离开赛车时布局模式会自动关闭，红色 × 不再留在 rFactor 2 菜单上。</li>
   <li>G 力：CORNER 和 BRAKE 数字不再重叠。</li>
   <li>踏板曲线：停车或极低速时不再误显示 ABS/TC 颜色，滚动时线条也不再闪烁。</li>

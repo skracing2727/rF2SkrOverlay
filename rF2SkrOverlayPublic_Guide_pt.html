@@ -2079,6 +2079,7 @@ nenhum outro momento, por isso guardar nunca lhe custa uma frame. Se o jogo bloq
 alterações de disposição ou definições feitas desde que entrou no carro. Tudo o resto (cores,
 limiares, que estatísticas aparecem, teclas de atalho) está em <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code>. Edite-o com o jogo
 fechado; os novos valores aplicam-se no próximo arranque.</p>
+<p>O ficheiro lista todas as definições. Quando uma nova versão traz definições novas, o arranque seguinte acrescenta-as ao ficheiro: no fim da sua secção, sob um pequeno comentário, com os valores por omissão. Os valores que definiu nunca são alterados, por isso pode editar o ficheiro e atualizar sem receio.</p>
 <p>Algumas chaves que vale a pena conhecer: <code>[FuelSave] FuelBoxMode</code> escolhe a caixa de combustível simples ou avançada (também na
 definição de rotativo <strong>Fuel box</strong>). <code>[PedalTrace] SpinAxle</code> (0 = todas as rodas, 1 = traseiro, 2 = dianteiro),
 <code>SpinDeadzone</code> e <code>SpinFullScale</code> ajustam a faixa de patinagem e a cor da caixa da velocidade; o eixo motriz
@@ -2227,6 +2228,7 @@ ler, experimente Normal ou Bold.</p>
 </ul>
 <h3>Corrigido</h3>
 <ul>
+  <li>Ficheiro de definições: todas as definições estão agora em <code>rF2SkrOverlayPublic.ini</code>. Ao arrancar, as definições que o ficheiro ainda não tinha (cerca de 380, como <code>[GForce] ShowRingLabels</code> e <code>TrailSeconds</code>) são acrescentadas às suas secções com os valores por omissão. Os seus valores nunca são alterados.</li>
   <li>O modo de disposição desliga-se sozinho quando sai do carro, por isso as cruzes vermelhas já não ficam sobre os menus do rFactor 2.</li>
   <li>Força G: os números CORNER e BRAKE já não se sobrepõem.</li>
   <li>Traço dos pedais: sem cores falsas de ABS/TC parado ou muito devagar, e sem tremeluzir enquanto as linhas deslizam.</li>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 26.12.06.1
+
+### Fixed
+- **Settings file:** every setting is now listed in `rF2SkrOverlayPublic.ini`. Until now the file was written once, on first start, and later settings were never added to it, so about 380 of them (such as `[GForce] ShowRingLabels` and `TrailSeconds`) could not be found. At start, any setting the file does not have yet is now added to the end of its section, under a short comment, at its default value. Your own values are never changed.
+
 ## 26.12.05.2
 
 ### Fixed

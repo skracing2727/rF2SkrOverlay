@@ -2074,6 +2074,7 @@ nenhum outro momento, então salvar nunca custa um quadro. Se o jogo travar no m
 mudanças de layout ou de configuração feitas desde que você entrou se perdem. Todo o resto (cores,
 limites, quais estatísticas aparecem, teclas de atalho) fica em <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code>. Edite-o com o jogo
 fechado; os novos valores valem a partir do próximo início.</p>
+<p>O arquivo lista todas as configurações. Quando uma nova versão traz configurações novas, a próxima inicialização as adiciona ao arquivo: no fim da seção, sob um breve comentário, com os valores padrão. Os valores que você definiu nunca são alterados, então é seguro editar o arquivo e atualizar.</p>
 <p>Algumas chaves que vale a pena conhecer: <code>[FuelSave] FuelBoxMode</code> escolhe a caixa de combustível simples ou avançada (também no
 ajuste de rotativo <strong>Fuel box</strong>). <code>[PedalTrace] SpinAxle</code> (0 = todas as rodas, 1 = traseiro, 2 = dianteiro),
 <code>SpinDeadzone</code> e <code>SpinFullScale</code> ajustam a faixa de patinação e a cor da caixa de velocidade; o eixo de tração
@@ -2221,6 +2222,7 @@ ler, experimente Normal ou Bold.</p>
 </ul>
 <h3>Corrigido</h3>
 <ul>
+  <li>Arquivo de configurações: todas as configurações agora aparecem em <code>rF2SkrOverlayPublic.ini</code>. Ao iniciar, as configurações que o arquivo ainda não tinha (cerca de 380, como <code>[GForce] ShowRingLabels</code> e <code>TrailSeconds</code>) são adicionadas às suas seções com os valores padrão. Seus valores nunca são alterados.</li>
   <li>O modo de layout desliga sozinho quando você sai do carro, então os X vermelhos não ficam mais sobre os menus do rFactor 2.</li>
   <li>Força G: os números CORNER e BRAKE não se sobrepõem mais.</li>
   <li>Traço dos pedais: sem cores falsas de ABS/TC parado ou bem devagar, e sem tremulação enquanto as linhas rolam.</li>

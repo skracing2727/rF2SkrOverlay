@@ -9,6 +9,9 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <cctype>
+#include "Version.h"
 
 TextBackgroundConfig g_textBackgroundConfig;
 TextFontConfig g_textFontConfig;
@@ -1101,11 +1104,29 @@ namespace
 "\n"
 ;
 
+    // ---------------------------------------------------------------- missing keys
+    // Every setting Load() reads, with its built-in default, so keys the INI
+    // does not have yet can be added to it afterwards (AddMissingKeys). The
+    // default INI used to be written once and never again, and new settings
+    // only got the reading half -- about 250 settings could not be found in
+    // the file at all (Micha, 2026-12-05: [GForce] ShowRingLabels and
+    // TrailSeconds). Recorded only while Load() runs.
+    struct SeenKey { std::string section, key, value; };
+    std::vector<SeenKey>* s_seen = nullptr;
+    void NoteKey(const char* section, const char* key, const char* value)
+    {
+        if (!s_seen || !section || !key || !key[0]) return;
+        for (const SeenKey& k : *s_seen)
+            if (_stricmp(k.section.c_str(), section) == 0 && _stricmp(k.key.c_str(), key) == 0) return;
+        s_seen->push_back(SeenKey{ section, key, value ? value : "" });
+    }
+
     float ReadFloat(const char* section, const char* key, float def)
     {
         char buf[64];
         char defStr[64];
         sprintf_s(defStr, "%g", def);
+        NoteKey(section, key, defStr);
         GetPrivateProfileStringA(section, key, defStr, buf, sizeof(buf), s_iniPath);
         // Review F219/F326: a hand-typed "0,8" or a word used to read as 0.
         // Accept a decimal comma; anything unparsable or non-finite keeps the default.
@@ -1129,6 +1150,7 @@ namespace
     bool ReadBool(const char* section, const char* key, bool def)
     {
         // Review F219/F326: accept true/false/yes/no/on/off; anything else keeps the default.
+        NoteKey(section, key, def ? "1" : "0");
         char buf[32];
         GetPrivateProfileStringA(section, key, "", buf, sizeof(buf), s_iniPath);
         char* s = buf;
@@ -1146,6 +1168,9 @@ namespace
 
     int ReadInt(const char* section, const char* key, int def)
     {
+        char defStr[16];
+        sprintf_s(defStr, "%d", def);
+        NoteKey(section, key, defStr);
         return GetPrivateProfileIntA(section, key, def, s_iniPath);
     }
 
@@ -1155,6 +1180,7 @@ namespace
     void ReadString(const char* section, const char* key, char* buf, size_t bufSize)
     {
         char tmp[512];
+        NoteKey(section, key, bufSize ? buf : "");
         GetPrivateProfileStringA(section, key, "", tmp, sizeof(tmp), s_iniPath);
         if (tmp[0])
             strncpy_s(buf, bufSize, tmp, _TRUNCATE);
@@ -1175,6 +1201,7 @@ namespace
     {
         char defStr[16];
         Config::KeyName(def, defStr, sizeof(defStr));
+        NoteKey(section, key, defStr);
 
         char buf[32];
         GetPrivateProfileStringA(section, key, defStr, buf, sizeof(buf), s_iniPath);
@@ -1219,8 +1246,160 @@ namespace
     }
 }
 
+namespace
+{
+    // A line saying what a setting does, for the few added keys that have
+    // one written; the rest get the block's header (see AddMissingKeys).
+    const char* KeyNote(const std::string& section, const std::string& key)
+    {
+        struct Note { const char* section; const char* key; const char* text; };
+        static const Note kNotes[] = {
+            { "GForce", "ShowRingLabels", "1 = the g value on each ring of the G-force circle, 0 = plain rings." },
+            { "GForce", "TrailSeconds", "How long the G-force dot's trail takes to fade, seconds (0.5-10)." },
+            { "Radar", "UseCarModel", "1 = each car's real size from its own 3D model where the game files allow." },
+            { "Radar", "CarOutline", "1 = draw cars as their top-down outline, 0 = rounded boxes." },
+        };
+        for (const Note& n : kNotes)
+            if (_stricmp(section.c_str(), n.section) == 0 && _stricmp(key.c_str(), n.key) == 0) return n.text;
+        return nullptr;
+    }
+
+    std::string Lower(std::string s)
+    {
+        for (char& c : s) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+        return s;
+    }
+
+    // Adds every setting Load() read that the INI does not have, with its
+    // default, at the end of its own section (new sections at the end of
+    // the file). Values already there are never touched; a commented-out
+    // ";Key=" counts as missing. Runs once, at game start, inside Load --
+    // before any driving, so the disk rule (writes at the line or exit) is
+    // kept. Written to a temporary file and then swapped in.
+    void AddMissingKeys(const std::vector<SeenKey>& seen)
+    {
+        FILE* f = nullptr;
+        if (fopen_s(&f, s_iniPath, "rb") != 0 || !f) return;
+        std::string text;
+        char chunk[4096];
+        size_t got;
+        while ((got = fread(chunk, 1, sizeof(chunk), f)) > 0) text.append(chunk, got);
+        fclose(f);
+        const bool crlf = text.find("\r\n") != std::string::npos;
+
+        std::vector<std::string> lines;
+        {
+            size_t at = 0;
+            while (at <= text.size())
+            {
+                size_t end = text.find('\n', at);
+                if (end == std::string::npos) end = text.size();
+                std::string l = text.substr(at, end - at);
+                if (!l.empty() && l.back() == '\r') l.pop_back();
+                lines.push_back(l);
+                if (end == text.size()) break;
+                at = end + 1;
+            }
+            while (!lines.empty() && lines.back().empty()) lines.pop_back();
+        }
+
+        // Sections: name (lower) -> index of its last non-blank line; keys present.
+        std::vector<std::pair<std::string, int>> sections;
+        std::vector<std::string> present;     // "section|key", lower case
+        std::string cur;
+        for (int i = 0; i < static_cast<int>(lines.size()); ++i)
+        {
+            std::string l = lines[i];
+            size_t a = l.find_first_not_of(" \t");
+            if (a == std::string::npos) continue;
+            l = l.substr(a);
+            if (l[0] == '[')
+            {
+                const size_t b = l.find(']');
+                cur = Lower(l.substr(1, b == std::string::npos ? std::string::npos : b - 1));
+                sections.push_back(std::make_pair(cur, i));
+                continue;
+            }
+            if (!sections.empty()) sections.back().second = i;
+            if (l[0] == ';' || l[0] == '#') continue;
+            const size_t eq = l.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = l.substr(0, eq);
+            while (!k.empty() && (k.back() == ' ' || k.back() == '\t')) k.pop_back();
+            present.push_back(cur + "|" + Lower(k));
+        }
+
+        // The missing keys, grouped by section in the order Load() read them.
+        std::vector<std::pair<std::string, std::vector<const SeenKey*>>> missing;
+        int count = 0;
+        for (const SeenKey& k : seen)
+        {
+            const std::string id = Lower(k.section) + "|" + Lower(k.key);
+            if (std::find(present.begin(), present.end(), id) != present.end()) continue;
+            auto g = std::find_if(missing.begin(), missing.end(),
+                                  [&](const std::pair<std::string, std::vector<const SeenKey*>>& m) { return _stricmp(m.first.c_str(), k.section.c_str()) == 0; });
+            if (g == missing.end()) { missing.push_back(std::make_pair(k.section, std::vector<const SeenKey*>())); g = missing.end() - 1; }
+            g->second.push_back(&k);
+            ++count;
+        }
+        if (!count) return;
+
+        auto block = [&](const std::vector<const SeenKey*>& keys)
+        {
+            std::vector<std::string> out;
+            out.push_back("; -- Added by version " RF2RO_VERSION ": settings this file did not list yet, at their");
+            out.push_back(";    defaults (change them freely; the guide explains each one).");
+            for (const SeenKey* k : keys)
+            {
+                const char* note = KeyNote(k->section, k->key);
+                if (note) out.push_back(std::string("; ") + note);
+                out.push_back(k->key + "=" + k->value);
+            }
+            return out;
+        };
+        // Insert into existing sections from the bottom up, so earlier indices stay valid.
+        std::vector<std::pair<int, std::vector<std::string>>> inserts;
+        std::vector<std::string> tail;
+        for (const auto& m : missing)
+        {
+            int last = -1;
+            for (const auto& s : sections) if (s.first == Lower(m.first)) last = s.second;   // the last [Section] of that name
+            if (last >= 0) inserts.push_back(std::make_pair(last, block(m.second)));
+            else
+            {
+                tail.push_back("");
+                tail.push_back("[" + m.first + "]");
+                for (const std::string& l : block(m.second)) tail.push_back(l);
+            }
+        }
+        std::sort(inserts.begin(), inserts.end(),
+                  [](const std::pair<int, std::vector<std::string>>& a, const std::pair<int, std::vector<std::string>>& b) { return a.first > b.first; });
+        for (const auto& ins : inserts)
+            lines.insert(lines.begin() + ins.first + 1, ins.second.begin(), ins.second.end());
+        lines.insert(lines.end(), tail.begin(), tail.end());
+
+        std::string out;
+        for (const std::string& l : lines) { out += l; out += crlf ? "\r\n" : "\n"; }
+        char tmpPath[MAX_PATH];
+        sprintf_s(tmpPath, "%s.new", s_iniPath);
+        FILE* w = nullptr;
+        if (fopen_s(&w, tmpPath, "wb") != 0 || !w) { Log::Write("Config: could not write %s", tmpPath); return; }
+        const bool ok = fwrite(out.data(), 1, out.size(), w) == out.size();
+        fclose(w);
+        if (!ok || !MoveFileExA(tmpPath, s_iniPath, MOVEFILE_REPLACE_EXISTING))
+        {
+            Log::Write("Config: could not update %s (error %lu)", s_iniPath, GetLastError());
+            DeleteFileA(tmpPath);
+            return;
+        }
+        Log::Write("Config: added %d missing settings in %d sections to %s", count, static_cast<int>(missing.size()), s_iniPath);
+    }
+}
+
 void Config::Load()
 {
+    std::vector<SeenKey> seenKeys;          // see AddMissingKeys
+    s_seen = &seenKeys;
     // Resolve our own DLL's path (no DllMain needed -- this finds the module
     // containing this very function's code) so the INI sits next to the DLL
     // regardless of where rFactor 2 is installed.
@@ -2265,6 +2444,9 @@ void Config::Load()
     dc.gapMs = ReadInt("DrsCue", "GapMs", dc.gapMs);
 
     Log::Write("Config: loaded from %s", s_iniPath);
+
+    s_seen = nullptr;
+    AddMissingKeys(seenKeys);
 }
 
 namespace
