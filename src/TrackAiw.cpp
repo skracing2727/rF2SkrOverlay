@@ -549,3 +549,23 @@ std::shared_ptr<const TrackAiw::Road> TrackAiw::CurrentRoad()
     ReleaseSRWLockShared(&s_roadLock);
     return r;
 }
+
+bool TrackAiw::ReadMasTable(void* file, std::vector<MasEntry>& out)
+{
+    out.clear();
+    std::vector<MasFile> files;
+    if (!ReadTable(static_cast<HANDLE>(file), files)) return false;
+    out.reserve(files.size());
+    for (const MasFile& m : files) out.push_back(MasEntry{ m.name, m.offset, m.csize, m.usize });
+    return true;
+}
+
+bool TrackAiw::ReadMasEntry(void* file, const MasEntry& e, std::string& out)
+{
+    return ReadEntry(static_cast<HANDLE>(file), MasFile{ e.name, e.offset, e.csize, e.usize }, out);
+}
+
+bool TrackAiw::GameFolder(std::wstring& dir)
+{
+    return GameDir(dir);
+}

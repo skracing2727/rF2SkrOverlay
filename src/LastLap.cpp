@@ -3,6 +3,7 @@
 #include "Renderer.h"
 #include "Config.h"
 #include "Layout.h"
+#include "Log.h"
 #include <Windows.h>
 #include <atomic>
 #include <algorithm>
@@ -13,6 +14,7 @@ namespace
     int s_playerLaps = -1;
     int s_leaderLaps = -1;
     bool s_leaderCrossedAfterTime = false;
+    int s_leaderLapsAtTimeUp = -1;   // leader's laps done when the clock ran out
 
     // Shared with the render thread.
     std::atomic<bool> g_onLastLap{ false };
@@ -23,6 +25,7 @@ void LastLap::Clear()
 {
     s_playerLaps = s_leaderLaps = -1;
     s_leaderCrossedAfterTime = false;
+    s_leaderLapsAtTimeUp = -1;
     g_onLastLap = false;
 }
 
@@ -61,8 +64,28 @@ void LastLap::OnScoring(const ScoringInfoV01& info)
 
     const bool crossed = s_playerLaps >= 0 && player->mTotalLaps > s_playerLaps;
     s_playerLaps = player->mTotalLaps;
+    // Timed race: when the clock runs out, the lap the leader is on is the
+    // last one, so each car is on its last lap once it has done as many laps
+    // as the leader had then. Shown at once, not at the next crossing: in the
+    // 2026-12-10 race the leader began his last lap with 60 s still to go, and
+    // the old rule (wait for the leader to cross after time-up) only saw that
+    // crossing as the finish itself, so no notice came at all.
+    if (timeUp && s_leaderLapsAtTimeUp < 0)
+        s_leaderLapsAtTimeUp = leader->mTotalLaps;
+    if (timeUp && !g_onLastLap && s_leaderLapsAtTimeUp >= 0 && player->mTotalLaps >= s_leaderLapsAtTimeUp)
+    {
+        Log::Write("LastLap: time up, last lap (my laps %ld, leader had %d at time-up, ET %.1f endET %.1f)",
+                   player->mTotalLaps, s_leaderLapsAtTimeUp, info.mCurrentET, info.mEndET);
+        g_startTick = GetTickCount64();
+        g_onLastLap = true;
+    }
     if (!crossed) return;
 
+    // Why the notice did / did not come up (2026-12-10: none seen in a 9-lap
+    // online race). One line per crossing of the player, races only.
+    Log::Write("LastLap: crossed, my laps %ld leader laps %ld (leader finish %d) | maxLaps %ld endET %.1f ET %.1f timeUp %d leaderAfterTime %d",
+               player->mTotalLaps, leader->mTotalLaps, static_cast<int>(leader->mFinishStatus),
+               info.mMaxLaps, info.mEndET, info.mCurrentET, timeUp ? 1 : 0, s_leaderCrossedAfterTime ? 1 : 0);
     const bool isLeader = (player == leader);
     bool last = false;
     if (hasLapLimit)

@@ -54,6 +54,8 @@ public:
         long carId = -1;
         char driverName[32] = {};
         char carNumber[8] = {};      // from the entry name's "#19", empty if it has none
+        char vehClass[12] = {};      // the car's class, cut to fit its column
+        bool otherClass = false;     // not in the player's class
         double lastLapTime = -1.0;   // -1 = no completed lap yet
 
         // This car is flagged as in the pit lane while the player is out on
@@ -146,7 +148,7 @@ public:
         // Race: grid place (mQualification, 1-based; -1 = unknown or not a
         // race), so the table can show places gained since the start.
         int gridPlace = -1;
-        int pitStops = 0;        // mNumPitstops
+        int pitStops = 0;        // PitStint::Stops (rF2's own counter misses some)
         int penalties = 0;       // mNumPenalties: outstanding, not yet served
         // Pit box: in the pit lane now (pitLane/pitStand = this stop so far),
         // or just out (pitShowLast: the finished stop's times, for a lap).
@@ -181,11 +183,14 @@ public:
         // defaults are what a car neither store knows about shows.
         struct Lookups
         {
+            char penalty[8] = {};    // kind of the next penalty to serve: "DT", "SG 10"; "" = not known
             bool haveTyre = false;
             char tyre[8] = {};       // "S", or "S/M" for a split set
             float tyreR = 1.0f, tyreG = 1.0f, tyreB = 1.0f;
             float tyreRearR = 1.0f, tyreRearG = 1.0f, tyreRearB = 1.0f; // a split set's rear letter
             bool pitLapsKnown = false;
+            bool haveDamage = false;
+            unsigned char dents[8] = {};   // DamageStore, 0-2 each
             int pitLaps = 0;
         };
         Lookups lookups;
@@ -272,6 +277,22 @@ private:
         LARGE_INTEGER pendingPlaceTime = {};
         int placeChangeSign = 0;         // -1 = last confirmed change was a gain, +1 = a loss, 0 = none pending
         LARGE_INTEGER placeChangeTime = {};
+
+        // The same bookkeeping on the place WITHIN the car's class, for the
+        // gap box in a mixed-class session: another class going by must not
+        // flash a row or count as a place lost there.
+        struct ClassWatch
+        {
+            int lastConfirmedPlace = -1;
+            int pendingPlace = -1;
+            LARGE_INTEGER pendingPlaceTime = {};
+            int placeChangeSign = 0;
+            LARGE_INTEGER placeChangeTime = {};
+            long lapsSeen = -1;
+            int placeAtLine = -1;
+            bool haveLastLapGain = false;
+            int lastLapGain = 0;
+        } inClass;
 
         // Pit stop timing (see UpdatePits), session clock (mCurrentET).
         bool pitWasIn = false;

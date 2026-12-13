@@ -109,6 +109,15 @@ namespace Layout
                      float centerX, float centerY, float halfW, float halfH,
                      float* widthPx, const char* wKey, float* heightPx, const char* hKey);
 
+    // Call right after Register: adds a handle in the middle of each side that
+    // changes only the width (left/right) or only the height (top/bottom),
+    // next to the corner handles' uniform scale. The two values are fractions
+    // of the screen that the panel's box is proportional to. The opposite
+    // side stays put.
+    void AddStretch(float* xFraction, float* yFraction,
+                    float* widthFraction, const char* wKey,
+                    float* heightFraction, const char* hKey);
+
     bool Active();
     void Toggle();
     // While a panel is being moved or resized: a dark, nearly opaque backing

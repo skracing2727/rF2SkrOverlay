@@ -4,6 +4,7 @@
 #include <malloc.h>
 #include "Renderer.h"
 #include "CarState.h"
+#include "CarModel.h"
 #include "PedalTrace.h"
 #include "Shortcuts.h"
 #include "CarLayout.h"
@@ -305,6 +306,58 @@ namespace
         outHalfLengthM += cfg.footprintBufferMeters;
     }
 
+    // One car on the radar: its outline from its own 3D model
+    // when that was read (CarModel), else the generic outline of its class at
+    // the class size (halfWm/halfLm, buffer included); a rounded box when
+    // outlines are off (at the model's size if known). The outline is drawn
+    // as one quad per step along the car; the quads only share edges, so
+    // the shade stays even at any alpha. Car x is across (+x = the car's
+    // left), z along with the nose at -z, which is screen-up at rot 0 --
+    // the same rotation AddFilledRoundedRect uses.
+    void DrawRadarCar(const RadarConfig& cfg, float cx, float cy, float rot, float scale,
+                      int model, int footprint, float halfWm, float halfLm, float cornerRm,
+                      float r, float g, float b, float a)
+    {
+        const CarModel::Shape* s = cfg.useCarModel ? CarModel::Get(model) : nullptr;
+        if (!cfg.carOutline)
+        {
+            if (s)
+            {
+                halfWm = s->halfWidth + cfg.footprintBufferMeters;
+                halfLm = s->halfLength + cfg.footprintBufferMeters;
+            }
+            g_renderer.AddFilledRoundedRect(cx, cy, halfWm * scale, halfLm * scale, cornerRm * scale, rot, r, g, b, a);
+            return;
+        }
+        CarModel::Shape generic;
+        float buf = cfg.footprintBufferMeters;
+        if (!s)
+        {
+            CarModel::Generic(cfg.useRealCarSize ? GetCarFootprintKind(footprint) : 0, halfWm, halfLm, generic);
+            s = &generic;
+            buf = 0.0f;                      // already in halfWm/halfLm
+        }
+        const float c = cosf(rot), sn = sinf(rot);
+        auto P = [&](float x, float z, float& px, float& py)
+        {
+            const float lx = -x * scale, ly = z * scale;
+            px = cx + lx * c - ly * sn;
+            py = cy + lx * sn + ly * c;
+        };
+        const int n = CarModel::Shape::kStations;
+        for (int j = 0; j + 1 < n; ++j)
+        {
+            const float z0 = s->z[j] - (j == 0 ? buf : 0.0f);
+            const float z1 = s->z[j + 1] + (j + 2 == n ? buf : 0.0f);
+            float qx[4], qy[4];
+            P(s->xl[j] - buf, z0, qx[0], qy[0]);
+            P(s->xr[j] + buf, z0, qx[1], qy[1]);
+            P(s->xr[j + 1] + buf, z1, qx[2], qy[2]);
+            P(s->xl[j + 1] - buf, z1, qx[3], qy[3]);
+            g_renderer.AddFilledQuad(qx, qy, r, g, b, a);
+        }
+    }
+
     // The interpolated car positions, read once per frame and shared by the
     // radar and the side bars (they used to take a full read each, lock and
     // all). Read lazily, so a frame with neither drawn does not read at all.
@@ -375,7 +428,7 @@ namespace
 
         // First pass: work out which cars are actually in range, so the whole
         // radar can stay hidden when nothing is near.
-        struct Blip { float x, y, rot, alpha; bool danger; float halfWm, halfLm, cornerRm; };
+        struct Blip { float x, y, rot, alpha; bool danger; float halfWm, halfLm, cornerRm; int model, footprint; };
         Blip blips[128];
         int blipCount = 0;
         // Parked in the garage / pit box: no red blips or flash (review F129).
@@ -497,6 +550,8 @@ namespace
             blips[blipCount].danger = danger;
             LookupCarFootprint(cfg, cars[i].footprint,
                                blips[blipCount].halfWm, blips[blipCount].halfLm, blips[blipCount].cornerRm);
+            blips[blipCount].model = cars[i].model;
+            blips[blipCount].footprint = cars[i].footprint;
 
             if (logThisFrame)
             {
@@ -670,17 +725,17 @@ namespace
         for (int i = 0; i < blipCount; ++i)
         {
             if (blips[i].danger) continue;
-            g_renderer.AddFilledRoundedRect(blips[i].x, blips[i].y,
-                                            blips[i].halfWm * scale, blips[i].halfLm * scale, blips[i].cornerRm * scale,
-                                            blips[i].rot, cfg.otherR, cfg.otherG, cfg.otherB, blips[i].alpha);
+            DrawRadarCar(cfg, blips[i].x, blips[i].y, blips[i].rot, scale, blips[i].model, blips[i].footprint,
+                         blips[i].halfWm, blips[i].halfLm, blips[i].cornerRm,
+                         cfg.otherR, cfg.otherG, cfg.otherB, blips[i].alpha);
         }
         // Danger: inside the longitudinal window and laterally overlapping -- red.
         for (int i = 0; i < blipCount; ++i)
         {
             if (!blips[i].danger) continue;
-            g_renderer.AddFilledRoundedRect(blips[i].x, blips[i].y,
-                                            blips[i].halfWm * scale, blips[i].halfLm * scale, blips[i].cornerRm * scale,
-                                            blips[i].rot, cfg.dangerR, cfg.dangerG, cfg.dangerB, blips[i].alpha);
+            DrawRadarCar(cfg, blips[i].x, blips[i].y, blips[i].rot, scale, blips[i].model, blips[i].footprint,
+                         blips[i].halfWm, blips[i].halfLm, blips[i].cornerRm,
+                         cfg.dangerR, cfg.dangerG, cfg.dangerB, blips[i].alpha);
         }
 
         // Player: green, centred. Matches the nearest car's opacity so the
@@ -688,9 +743,9 @@ namespace
         float playerHalfWm, playerHalfLm, playerCornerRm;
         LookupCarFootprint(cfg, player->footprint,
                            playerHalfWm, playerHalfLm, playerCornerRm);
-        g_renderer.AddFilledRoundedRect(centerX, centerY,
-                                        playerHalfWm * scale, playerHalfLm * scale, playerCornerRm * scale, 0.0f,
-                                        cfg.playerR, cfg.playerG, cfg.playerB, strongestAlpha);
+        DrawRadarCar(cfg, centerX, centerY, 0.0f, scale, player->model, player->footprint,
+                     playerHalfWm, playerHalfLm, playerCornerRm,
+                     cfg.playerR, cfg.playerG, cfg.playerB, strongestAlpha);
     }
 
     // Rounds to 'sigFigs' significant figures and formats with just enough

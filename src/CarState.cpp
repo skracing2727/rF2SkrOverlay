@@ -1,4 +1,5 @@
 #include "CarState.h"
+#include "CarModel.h"
 #include "InternalsPlugin.hpp"
 #include <cmath>
 #include <cstring>
@@ -109,6 +110,18 @@ bool GetCarFootprint(int footprint, CarFootprint& out)
     return true;
 }
 
+int GetCarFootprintKind(int footprint)
+{
+    if (footprint < 0 || footprint >= kCarCategoryCount)
+        return 0;
+    const char* k = kCarCategories[footprint].keyword;
+    if (!strcmp(k, "DPI") || !strcmp(k, "LMP") || !strcmp(k, "PROTOTYPE"))
+        return 1;
+    if (!strcmp(k, "INDYCAR") || !strcmp(k, "IR18") || !strcmp(k, "FORMULA"))
+        return 2;
+    return 0;
+}
+
 void CarStateStore::Init()
 {
     if (m_ready)
@@ -178,9 +191,15 @@ void CarStateStore::Update(const ScoringInfoV01& info)
             const CarEntry* before = (e.prevIndex >= 0) ? &last[e.prevIndex] : nullptr;
             if (before && strcmp(before->vehicleClass, e.vehicleClass) == 0
                        && strcmp(before->vehicleName, e.vehicleName) == 0)
+            {
                 e.footprint = before->footprint;
+                e.model = before->model;
+            }
             else
+            {
                 e.footprint = MatchFootprint(e.vehicleClass, e.vehicleName);
+                e.model = CarModel::Lookup(e.vehicleName);
+            }
 
             // A car that jumped further than any car can drive in one tick
             // (ESC to garage, tow, reset to track) is shown at its new spot
@@ -431,6 +450,7 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
         out[i].id = cur.id;
         out[i].isPlayer = cur.isPlayer;
         out[i].footprint = cur.footprint;
+        out[i].model = cur.model;
         out[i].inPits = cur.inPits;
         out[i].inGarage = cur.inGarage;
         out[i].speedMps = cur.speedMps;

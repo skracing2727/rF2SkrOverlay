@@ -56,6 +56,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\Overlay.cpp ^
   ..\src\DriverAbbrev.cpp ^
   ..\src\TyreStore.cpp ^
+  ..\src\DamageStore.cpp ^
   ..\src\PedalTrace.cpp ^
   ..\src\GearDisplay.cpp ^
   ..\src\LapDelta.cpp ^
@@ -82,6 +83,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\LastLap.cpp ^
   ..\src\SessionMults.cpp ^
   ..\src\WearSpread.cpp ^
+  ..\src\CarModel.cpp ^
   ..\src\TrackAiw.cpp ^
   ..\src\PenaltyReplay.cpp ^
   ..\src\Weather.cpp ^

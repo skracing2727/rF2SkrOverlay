@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <string>
 #include <vector>
 
 // The circuit's own AI path, read straight from the track's .mas archive, as
@@ -56,4 +57,12 @@ namespace TrackAiw
 
     // For tests: inflates a zlib stream; false if it is not valid.
     bool Inflate(const unsigned char* src, size_t n, std::vector<unsigned char>& out, size_t expected);
+
+    // The MAS 2.90 reader, shared with CarModel (car 3D models). 'file' is a
+    // Win32 HANDLE opened for reading. ReadMasEntry inflates when needed.
+    struct MasEntry { std::string name; unsigned long long offset; unsigned csize, usize; };
+    bool ReadMasTable(void* file, std::vector<MasEntry>& out);
+    bool ReadMasEntry(void* file, const MasEntry& e, std::string& out);
+    // The game's install folder (<game>, from <game>\Bin64\Plugins\x.dll).
+    bool GameFolder(std::wstring& dir);
 }

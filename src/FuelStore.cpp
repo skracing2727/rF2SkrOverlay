@@ -869,8 +869,23 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     m_state.sessionSecondsLeft = secondsLeft;
     m_state.raceSecondsLeft = secondsLeft;
 
-    m_state.fuelNeededForSession = (m_hasLearnedValue && myLapsLeft >= 0.0)
-        ? myLapsLeft * m_learnedFuelPerLap
+    // Laps to plan fuel for -- see State::racePlanLaps.
+    {
+        const double pace = PaceLocked();
+        m_state.racePlanLaps = myLapsLeft;
+        m_state.racePlanExtraLaps = 0.0;
+        m_state.racePlusLap = isRaceSession && useTime && secondsLeft > 0.0 && pace > 5.0
+                           && myLapsLeft >= 0.0 && player->mFinishStatus == 0;
+        if (m_state.racePlusLap)
+        {
+            const double clockLaps = secondsLeft / pace;
+            m_state.racePlanLaps = (std::max)(myLapsLeft, clockLaps + 1.0);
+            m_state.racePlanExtraLaps = m_state.racePlanLaps - clockLaps;
+        }
+    }
+    const double planLaps = m_state.racePlanLaps;
+    m_state.fuelNeededForSession = (m_hasLearnedValue && planLaps >= 0.0)
+        ? planLaps * m_learnedFuelPerLap
         : -1.0;
     m_state.raceLapsRemainingEstimate = myLapsLeft;
 
@@ -895,7 +910,7 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     m_state.raceTotalLapsIsEstimate = isRaceSession && lapsForFullRaceIsEstimate;
 
     m_state.fuelRequiredForRace = (m_hasLearnedValue && lapsForFullRace >= 0.0)
-        ? lapsForFullRace * m_learnedFuelPerLap
+        ? (lapsForFullRace + planLaps - myLapsLeft) * m_learnedFuelPerLap
         : -1.0;
 
     // The WHOLE race can never need less fuel than what's left of it.

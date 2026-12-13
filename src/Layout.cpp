@@ -38,6 +38,11 @@ namespace
         float* boxH;
         const char* wKey;
         const char* hKey;
+        // Non-null on a panel with side handles (AddStretch).
+        float* stretchW;
+        float* stretchH;
+        const char* stretchWKey;
+        const char* stretchHKey;
         bool seenThisFrame;
         ULONGLONG lastSeenMs = 0;   // last frame it drew (GetTickCount64)
         // The screen the offsets were measured on. A resolution change
@@ -106,6 +111,29 @@ namespace
     float g_boxLeft = 0.0f;
     float g_boxTop = 0.0f;
     const float kMinBoxPx = 20.0f; // at 2160p
+
+    // Side-handle drag (AddStretch): one fraction, one axis. Everything is
+    // measured from the state at grab time, so nothing drifts.
+    float* g_stretch = nullptr;
+    const char* g_stretchSection = nullptr;
+    const char* g_stretchKey = nullptr;
+    bool g_stretchX = false;            // width, else height
+    float g_stretchStart = 0.0f;        // the fraction at grab time
+    float g_stretchStartHalf = 1.0f;    // half the box on that axis, pixels
+    float g_stretchGrab = 0.0f;         // cursor minus the dragged side, pixels
+
+    float ClampStretch(float v, bool width)
+    {
+        const float lo = width ? 0.05f : 0.02f, hi = width ? 1.0f : 0.6f;
+        return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    // Middle of side s: 0 right, 1 left, 2 bottom, 3 top.
+    void SideHandle(const Panel& p, float pcx, float pcy, int s, float& hx, float& hy)
+    {
+        hx = pcx + (s == 0 ? p.halfW : s == 1 ? -p.halfW : 0.0f);
+        hy = pcy + (s == 2 ? p.halfH : s == 3 ? -p.halfH : 0.0f);
+    }
 
     // Corner resize, both kinds: the corner OPPOSITE the grabbed handle stays
     // where it was at grab time (screen pixels), and the panel's position is
@@ -298,6 +326,10 @@ void Layout::Register(const char* name,
     p->boxH = nullptr;
     p->wKey = nullptr;
     p->hKey = nullptr;
+    p->stretchW = nullptr;
+    p->stretchH = nullptr;
+    p->stretchWKey = nullptr;
+    p->stretchHKey = nullptr;
     p->seenThisFrame = true;
     p->lastSeenMs = GetTickCount64();
     p->screenW = g_lastScreenW;
@@ -332,6 +364,22 @@ void Layout::RegisterBox(const char* name,
     }
 }
 
+void Layout::AddStretch(float* xFraction, float* yFraction,
+                        float* widthFraction, const char* wKey,
+                        float* heightFraction, const char* hKey)
+{
+    for (int i = 0; i < g_panelCount; ++i)
+    {
+        Panel& p = g_panels[i];
+        if (p.xFraction != xFraction || p.yFraction != yFraction) continue;
+        p.stretchW = widthFraction;
+        p.stretchH = heightFraction;
+        p.stretchWKey = wKey;
+        p.stretchHKey = hKey;
+        break;
+    }
+}
+
 bool Layout::Active()
 {
     return g_active;
@@ -351,6 +399,8 @@ void Layout::Toggle()
         }
         if (g_resizeScale)
             Config::WriteFloat(g_resizeSection, g_resizeKey, *g_resizeScale);
+        if (g_stretch)
+            Config::WriteFloat(g_stretchSection, g_stretchKey, *g_stretch);
         SaveResizedPosition();
         if (g_boxW && g_boxH)
         {
@@ -362,6 +412,7 @@ void Layout::Toggle()
         g_resizeScale = nullptr;
         g_boxW = nullptr;
         g_boxH = nullptr;
+        g_stretch = nullptr;
         g_prevButtonDown = false;
 
         // Every Config::Write* call above (and every one made by a panel's
@@ -427,6 +478,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         g_resizeScale = nullptr;
         g_boxW = nullptr;
         g_boxH = nullptr;
+        g_stretch = nullptr;
         return;
     }
 
@@ -436,7 +488,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     // seen (cursor hidden first) still ends here instead of hijacking the
     // next click (review F159).
     const bool buttonDown = haveCursor && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-    const bool gestureActive = g_dragX || g_resizeScale || g_boxW;
+    const bool gestureActive = g_dragX || g_resizeScale || g_boxW || g_stretch;
     // A claim lasts for the press it was made in (review F124).
     const bool claimed = g_pressClaimed;
     if (!buttonDown)
@@ -542,7 +594,40 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
             g_resizeCenterY = pcy;
             break;
         }
-        if (g_resizeScale || g_boxW)
+        // Side handles, after the corners (which win where the two overlap on
+        // a small box) and before the bodies.
+        for (int i = 0; i < g_panelCount && !g_resizeScale && !g_boxW && !g_stretch; ++i)
+        {
+            Panel& p = g_panels[i];
+            if (!p.stretchW || !p.stretchH || p.screenW != bbW || p.screenH != bbH || !PanelOn(p)) continue;
+            float pcx, pcy;
+            PanelBox(p, bbW, bbH, pcx, pcy);
+            for (int s = 0; s < 4; ++s)
+            {
+                float hx, hy;
+                SideHandle(p, pcx, pcy, s, hx, hy);
+                if (fabsf(cx - hx) > handlePx || fabsf(cy - hy) > handlePx) continue;
+                g_stretchX = s < 2;
+                g_stretch = g_stretchX ? p.stretchW : p.stretchH;
+                g_stretchKey = g_stretchX ? p.stretchWKey : p.stretchHKey;
+                g_stretchSection = p.section;
+                g_stretchStart = *g_stretch;
+                g_stretchStartHalf = (std::max)(1.0f, g_stretchX ? p.halfW : p.halfH);
+                g_stretchGrab = g_stretchX ? cx - hx : cy - hy;
+                // The anchor is the opposite side.
+                g_anchorSideX = s == 0 ? -1.0f : 1.0f;
+                g_anchorSideY = s == 2 ? -1.0f : 1.0f;
+                g_anchorX = pcx + g_anchorSideX * p.halfW;
+                g_anchorY = pcy + g_anchorSideY * p.halfH;
+                g_rsXF = p.xFraction;
+                g_rsYF = p.yFraction;
+                g_rsSection = p.section;
+                g_rsXKey = p.xKey;
+                g_rsYKey = p.yKey;
+                break;
+            }
+        }
+        if (g_resizeScale || g_boxW || g_stretch)
         {
             g_prevButtonDown = buttonDown;
             return;
@@ -621,6 +706,26 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         *g_resizeScale = newScale;
         g_rsLastScale = newScale;
     }
+    else if (buttonDown && g_stretch)
+    {
+        const float side = g_stretchX ? g_anchorSideX : g_anchorSideY;
+        const float anchor = g_stretchX ? g_anchorX : g_anchorY;
+        const float dist = (std::max)(0.0f, ((g_stretchX ? cx : cy) - g_stretchGrab - anchor) * -side);
+        const float v = ClampStretch(g_stretchStart * (dist * 0.5f / g_stretchStartHalf), g_stretchX);
+        const float half = g_stretchStart > 0.0f ? g_stretchStartHalf * v / g_stretchStart : g_stretchStartHalf;
+        for (int i = 0; i < g_panelCount; ++i)
+        {
+            Panel& p = g_panels[i];
+            if (p.xFraction != g_rsXF || p.yFraction != g_rsYF) continue;
+            float pcx, pcy;
+            PanelBox(p, bbW, bbH, pcx, pcy);
+            const float want = anchor - side * half;
+            if (g_stretchX) *p.xFraction = Clamp01(*p.xFraction + (want - pcx) / bbW);
+            else            *p.yFraction = Clamp01(*p.yFraction + (want - pcy) / bbH);
+            break;
+        }
+        *g_stretch = v;
+    }
     else if (buttonDown && g_boxW && g_boxH)
     {
         // Size from the fixed opposite corner to the cursor; the box's centre
@@ -657,6 +762,15 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         else
             Log::Write("Layout: saved [%s] %s=%.3f", g_resizeSection, g_resizeKey, *g_resizeScale);
         g_resizeScale = nullptr;
+        SaveResizedPosition();
+    }
+    else if (!buttonDown && g_stretch)
+    {
+        if (!Config::WriteFloat(g_stretchSection, g_stretchKey, *g_stretch))
+            Log::Write("Layout: failed to write [%s] %s to the INI", g_stretchSection, g_stretchKey);
+        else
+            Log::Write("Layout: saved [%s] %s=%.4f", g_stretchSection, g_stretchKey, *g_stretch);
+        g_stretch = nullptr;
         SaveResizedPosition();
     }
     else if (!buttonDown && g_boxW && g_boxH)
@@ -796,6 +910,27 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
             renderer.AddFilledRect(bx, by, arm, thick, -0.785398f, 1.0f, 1.0f, 1.0f, 1.0f);
         }
 
+        // Side handles: width only / height only.
+        if (p.stretchW && p.stretchH)
+        {
+            for (int s = 0; s < 4; ++s)
+            {
+                const bool isX = s < 2;
+                const bool held = g_stretch && g_stretch == (isX ? p.stretchW : p.stretchH);
+                float hx, hy;
+                SideHandle(p, cx, cy, s, hx, hy);
+                renderer.AddFilledRect(hx, hy, (isX ? 5.0f : 18.0f) * uiScale, (isX ? 18.0f : 5.0f) * uiScale, 0.0f,
+                                       held ? 1.0f : r, held ? 0.85f : g, held ? 0.20f : b, 0.95f);
+            }
+            if (g_stretch && (g_stretch == p.stretchW || g_stretch == p.stretchH))
+            {
+                char sz[32];
+                sprintf_s(sz, "%.0f x %.0f", p.halfW * 2.0f, p.halfH * 2.0f);
+                renderer.AddText(cx + p.halfW, cy + p.halfH + 22.0f * uiScale, sz, labelPx,
+                                 1.0f, 0.85f, 0.20f, 1.0f, Renderer::HAlign::Center);
+            }
+        }
+
         // Resize handle, bottom-right. Solid rather than an outline so it
         // reads as a grabbable thing rather than more panel edge.
         if (p.scale || p.boxW)
@@ -909,13 +1044,14 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
 
 void Layout::DrawBacking(Renderer& renderer)
 {
-    if (!g_active || !(g_dragX || g_resizeScale || g_boxW)) return;
+    if (!g_active || !(g_dragX || g_resizeScale || g_boxW || g_stretch)) return;
     for (int i = 0; i < g_panelCount; ++i)
     {
         const Panel& p = g_panels[i];
         const bool held = (g_dragX && p.xFraction == g_dragX)
                        || (g_resizeScale && p.scale == g_resizeScale)
-                       || (g_boxW && p.boxW == g_boxW);
+                       || (g_boxW && p.boxW == g_boxW)
+                       || (g_stretch && (p.stretchW == g_stretch || p.stretchH == g_stretch));
         if (!held || p.screenW != g_lastScreenW || p.screenH != g_lastScreenH) continue;
         float cx, cy;
         PanelBox(p, g_lastScreenW, g_lastScreenH, cx, cy);
@@ -982,7 +1118,7 @@ void Layout::RequestTile()
 
 void Layout::TilePoll(int bbW, int bbH)
 {
-    if (!g_tileAtMs || GetTickCount64() < g_tileAtMs || g_dragX || g_resizeScale || g_boxW) return;
+    if (!g_tileAtMs || GetTickCount64() < g_tileAtMs || g_dragX || g_resizeScale || g_boxW || g_stretch) return;
     g_tileAtMs = 0;
     TileNow(bbW, bbH);
 }

@@ -117,7 +117,16 @@ public:
         // enough data yet.
         double raceLapsRemainingEstimate = -1.0;
 
-        // Fuel needed to finish: raceLapsRemainingEstimate x fuelPerLap -- compare
+        // The laps to PLAN FUEL for (user, 2026-12-12): in a timed race with
+        // the clock still running, the time left plus one whole lap, for
+        // crossing the line just before 0:00 -- or the estimate above if that
+        // is more. racePlusLap is true then, and racePlanExtraLaps is the part
+        // beyond the clock. Otherwise the same as the estimate.
+        double racePlanLaps = -1.0;
+        double racePlanExtraLaps = 0.0;
+        bool racePlusLap = false;
+
+        // Fuel needed to finish: racePlanLaps x fuelPerLap -- compare
         // directly against fuelLoad to see whether a stop is actually
         // needed, rather than just how long what's already in the tank
         // lasts. -1 = not enough data yet (no learned rate, or session type

@@ -1,5 +1,33 @@
 # Changelog
 
+## 26.12.13.4
+
+### Added
+- **Pedal trace** (by Micha): each line is now one smooth, continuous line, and the ABS/TC colour fades in and out. Your throttle and brake percentages show beside the graph. INI `[PedalTrace] LineThickness` (4), `LineSmoothing` (0-8, default 2), `ValueTextSize` (30, 0 = hidden).
+- **Pedal trace**: in layout mode its width and height can be set separately, with the handles in the middle of the sides.
+- **Standings**: a small damage picture for every car (`[RelativeTiming] ShowDamage`), and the kind of the next penalty to serve: `DT`, `SG 10`, `DT+1` (`ShowPenaltyKind`).
+- **Standings, several classes**: a class column (`ShowClass`), and cars outside your class in off-white (`DimOtherClasses`). Both are also rows in the shortcut list.
+- **Other cars' penalties**: a white line for 8 s with the driver, the kind and the reason. INI `[TrackAlerts] ShowOthersPenalties`, `OthersPenaltySeconds`.
+- **Radar**: each car at its own real length and width, measured from its 3D model where the game files allow (most mod cars). The official cars keep their class size. INI `[Radar] UseCarModel`; `CarOutline=1` draws the cars as their shape seen from above (off by default).
+- **Escape from the wheel**: hold two wheel buttons together to press Esc in rF2. Off until you set `[Shortcuts] EscapeButton1` and `EscapeButton2`.
+
+### Changed
+- **Pedal trace**: the lockup and wheelspin marks use the ABS and TC colours. `LockupR/G/B` and `SpinR/G/B` no longer do anything.
+- **Standings**: in practice and qualifying the lap column shows each car's best lap of the session.
+- **Gap box**: cars of your own class only, with the place in class.
+- **Fuel, timed races**: planned for the time left plus one lap.
+- **Fuel-saving bar**: when the race ends before the stint you set, the target is worked out to the race end.
+
+### Fixed
+- Standings: on some online servers the order was upside down below the leader.
+- LAST LAP notice: it did not come up in some timed races.
+- Pit stops: rF2 misses some stops of other cars online, so the overlay now counts them too.
+- Penalty kinds were missing in online races with a long car list.
+- `[GearDisplay] ShowPenaltyKind=0` now also turns the kind off in the pit limit line.
+
+### Guide
+- All 9 languages: everything above, a new picture of mixed-class standings, and the quick-chat wheel buttons, which were never described.
+
 ## 26.12.06.1
 
 ### Fixed

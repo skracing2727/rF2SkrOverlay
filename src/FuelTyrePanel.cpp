@@ -292,7 +292,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             {
                 fuelInsufficient = fuel.fuelNeededForSession > fuel.fuelLoad;
                 Row& need = fuelRows[fuelRowCount++];
-                strcpy_s(need.label, "Fuel Required to Finish");
+                strcpy_s(need.label, fuel.racePlusLap ? "Fuel to Finish + 1 Lap" : "Fuel Required to Finish");
                 sprintf_s(need.value, "%.1f L", fuel.fuelNeededForSession);
                 // Red once the session would need more fuel than is loaded
                 // -- a stop is actually required, not just informational.
@@ -321,7 +321,10 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             // belongs to the laps row below, not a "0 minutes needed" one.
             if (fuel.isTimedRace && minsFromFuel >= 0.0 && fuel.raceMinutesLeft > 0.0)
             {
-                time.status = fuelVerdict(minsFromFuel, fuel.raceMinutesLeft, cfg.fuelMarginMinutes);
+                // With the extra lap counted in (FuelStore::racePlanLaps) no
+                // further margin: green covers it, red does not.
+                const double needMins = fuel.raceMinutesLeft + fuel.racePlanExtraLaps * fuel.paceLapSeconds / 60.0;
+                time.status = fuelVerdict(minsFromFuel, needMins, fuel.racePlusLap ? 0.0f : cfg.fuelMarginMinutes);
                 if (time.status == RowStatus::Marginal)
                     strcat_s(time.value, "  marginal");
             }
@@ -342,9 +345,9 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 // Review F10: whole laps left (counting the lap you are on as
                 // a full one) against fuel that falls through the lap made it
                 // flip to SHORT every lap; use the fractional estimate.
-                const double needLaps = (fuel.raceLapsRemainingEstimate >= 0.0)
-                                      ? fuel.raceLapsRemainingEstimate : fuel.lapsLeft;
-                lapsLeft.status = fuelVerdict(lapsFromFuel, needLaps, cfg.fuelMarginLaps);
+                const double needLaps = (fuel.racePlanLaps >= 0.0)
+                                      ? fuel.racePlanLaps : fuel.lapsLeft;
+                lapsLeft.status = fuelVerdict(lapsFromFuel, needLaps, fuel.racePlusLap ? 0.0f : cfg.fuelMarginLaps);
                 if (lapsLeft.status == RowStatus::Marginal)
                     strcat_s(lapsLeft.value, "  marginal");
                 lapsLeftStatus = lapsLeft.status;

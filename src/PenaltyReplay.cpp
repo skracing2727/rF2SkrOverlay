@@ -15,18 +15,34 @@ namespace
     const size_t kBufBytes = 1 << 20;    // far more than one tick (6 KB seen with 27 events)
     const int kMaxReadsPerPoll = 16;     // catching up mid-session: 16 MB a call
     const ULONGLONG kReadEveryMs = 2000; // opening the file costs ~5 ms (measured, any size)
-    const size_t kMaxStart = 400;        // the tick stream starts within the first bytes
+    // The tick stream starts after the file's header, which in an online race
+    // holds the mod's whole car list (7-13 KB seen; 45 bytes offline).
+    const size_t kMaxStart = 256 * 1024;
     const int kStartTicks = 20;          // this many clean ticks in a row = the start
 
-    SRWLOCK s_lock = SRWLOCK_INIT;       // the penalty list below
+    SRWLOCK s_lock = SRWLOCK_INIT;       // the lists below
+    char s_entry[256][64] = {};          // which car (entry name) is in the slot, "" = none
     std::atomic<bool> s_active{ false }; // a session is running and the feature is on
     std::atomic<double> s_et{ 0.0 };     // session clock at the last scoring tick
     std::atomic<int> s_playerId{ -1 };   // your car's slot (= mID)
 
-    // Your penalties to serve (under s_lock), oldest first.
-    const int kMaxPenalties = 8;
-    PenaltyReplay::Penalty s_pen[kMaxPenalties];
-    int s_penCount = 0;
+    // Every car's penalties to serve (under s_lock), oldest first, by slot.
+    const int kMaxPenalties = 6;
+    struct CarPenalties
+    {
+        PenaltyReplay::Penalty pen[kMaxPenalties];
+        int count = 0;
+        float lastGiven = -1.0e6f;       // session time of the newest one
+        int rf2Count = 0;                // mNumPenalties at the last scoring tick
+        char driver[32] = {};
+    };
+    CarPenalties s_pen[256];
+    // Other cars' newest penalties, for the message line (under s_lock).
+    const int kNews = 4;
+    PenaltyReplay::Given s_news[kNews];
+    int s_newsNext = 0;
+    const double kNewsMaxAge = 20.0;     // older than this = catching up, not news
+    const double kCountGrace = 10.0;     // another car's record may come before rF2's count
 
     // Held while the file is open, so Clear() returns only once it is closed.
     SRWLOCK s_ioLock = SRWLOCK_INIT;
@@ -42,6 +58,7 @@ namespace
     // Scoring thread only.
     long s_session = -1;
     double s_lastET = -1.0;
+    bool s_present[256] = {};
 
     float ReadF32(const unsigned char* p) { float v; memcpy(&v, p, 4); return v; }
 
@@ -71,28 +88,90 @@ namespace
         return static_cast<long long>(o);
     }
 
+    // A tick's penalties into the cars' lists.
+    template <class PenEvent>
+    void TakePenalties(const PenEvent* pens, int penCount, double limit)
+    {
+        const double et = s_et.load(std::memory_order_relaxed);
+        const int player = s_playerId.load(std::memory_order_relaxed);
+        for (int i = 0; i < penCount; ++i)
+        {
+            const PenEvent& e = pens[i];
+            if (e.t >= limit) continue;
+            const bool news = e.t > et - kNewsMaxAge;
+            char driver[32];
+            int rf2Count = 0;
+            AcquireSRWLockExclusive(&s_lock);
+            CarPenalties& c = s_pen[e.id];
+            const bool inUse = s_entry[e.id][0] != '\0';
+            strcpy_s(driver, c.driver);
+            rf2Count = c.rf2Count;
+            if (inUse && e.type == 7)
+            {
+                // The oldest of the served kind goes (rF2 serves the first).
+                int k = 0;
+                while (k < c.count && c.pen[k].driveThrough != e.pen.driveThrough) ++k;
+                if (k == c.count) k = 0;
+                if (c.count > 0)
+                {
+                    for (int j = k + 1; j < c.count; ++j) c.pen[j - 1] = c.pen[j];
+                    --c.count;
+                }
+            }
+            else if (inUse)
+            {
+                if (c.count < kMaxPenalties) c.pen[c.count++] = e.pen;
+                c.lastGiven = e.t;
+                if (news && e.id != player && driver[0])
+                {
+                    PenaltyReplay::Given& n = s_news[s_newsNext];
+                    s_newsNext = (s_newsNext + 1) % kNews;
+                    strcpy_s(n.driver, driver);
+                    n.pen = e.pen;
+                    n.shownAt = GetTickCount64();
+                }
+            }
+            ReleaseSRWLockExclusive(&s_lock);
+            if (inUse && news)
+                Log::Write("PenaltyReplay: car %d (%s) %s %s %d s \"%s\" at %.1f, rF2 counts %d", e.id, driver,
+                           e.type == 7 ? "SERVED" : "PENALTY", e.pen.driveThrough ? "drive-through" : "stop/go",
+                           e.pen.seconds, e.pen.reason, e.t, rf2Count);
+        }
+    }
+
+    // Anything on that shows what this reads?
+    bool Wanted()
+    {
+        const RelativeTimingConfig& rt = g_relativeTimingConfig;
+        const bool tower = rt.enabled || rt.showGapBox;
+        return (tower && rt.showPenalties && rt.showPenaltyKind)
+            || (g_trackAlertConfig.enabled && (g_gearDisplayConfig.showPenaltyKind || g_trackAlertConfig.showOthersPenalties));
+    }
+
     // Takes whole ticks from the buffer; returns the bytes used, -1 = lost.
     long long TakeTicks(const unsigned char* d, size_t n)
     {
         const double limit = s_et.load(std::memory_order_relaxed) + kMaxAheadSeconds;
         size_t o = 0;
-        const int player = s_playerId.load(std::memory_order_relaxed);
         for (;;)
         {
             // Only a whole tick counts: what a cut-off one has is dropped here
             // and read again with the rest of it.
-            struct PenEvent { int type; float t; PenaltyReplay::Penalty pen; } pens[8];
+            struct PenEvent { int type; int id; float t; PenaltyReplay::Penalty pen; } pens[8];
             int penCount = 0;
             const long long size = Tick(d + o, n - o,
                 [&](float t, unsigned char id, unsigned char b2, unsigned char b3, const unsigned char* p, size_t len)
                 {
-                    // Your penalties: class 2, type 5/6 given, 7 served.
+                    // Penalties: class 2, type 5/6 given, 7 served. Exact
+                    // lengths and a time after 0: the records before the start
+                    // hold others that look alike.
                     const int type = b2 >> 1;
-                    if (id == player && (b3 >> 5) == 2 && penCount < 8
-                        && (((type == 5 || type == 6) && len >= 3) || (type == 7 && len >= 1)))
+                    if (id != 255 && t > 0.0f && (b3 >> 5) == 2 && penCount < 8
+                        && ((type == 5 && len >= 3) || (type == 6 && len == 3) || (type == 7 && len == 1 && p[0] <= 1)))
                     {
                         PenEvent& e = pens[penCount++];
                         e.type = type;
+                        e.id = id;
                         e.t = t;
                         e.pen.driveThrough = type == 7 ? p[0] == 1 : (p[0] & 0x40) != 0;
                         e.pen.seconds = type == 7 || e.pen.driveThrough ? 0 : (p[0] & 0x3F);
@@ -108,28 +187,7 @@ namespace
             if (size < 0) return -1;
             if (size == 0) return static_cast<long long>(o);
             if (penCount)
-            {
-                AcquireSRWLockExclusive(&s_lock);
-                for (int i = 0; i < penCount; ++i)
-                {
-                    if (pens[i].t >= limit) continue;
-                    if (pens[i].type == 7)
-                    {
-                        // The oldest of the served kind goes (rF2 serves the first).
-                        int k = 0;
-                        while (k < s_penCount && s_pen[k].driveThrough != pens[i].pen.driveThrough) ++k;
-                        if (k == s_penCount) k = 0;
-                        if (s_penCount > 0)
-                        {
-                            for (int j = k + 1; j < s_penCount; ++j) s_pen[j - 1] = s_pen[j];
-                            --s_penCount;
-                        }
-                    }
-                    else if (s_penCount < kMaxPenalties)
-                        s_pen[s_penCount++] = pens[i].pen;
-                }
-                ReleaseSRWLockExclusive(&s_lock);
-            }
+                TakePenalties(pens, penCount, limit);
             o += static_cast<size_t>(size);
         }
     }
@@ -160,7 +218,8 @@ namespace
     void ForgetValues()
     {
         AcquireSRWLockExclusive(&s_lock);
-        s_penCount = 0;
+        for (CarPenalties& c : s_pen) c.count = 0;
+        for (auto& n : s_news) n.shownAt = 0;
         ReleaseSRWLockExclusive(&s_lock);
     }
 
@@ -234,7 +293,7 @@ namespace
 
 void PenaltyReplay::Poll()
 {
-    if (!g_gearDisplayConfig.showPenaltyKind)
+    if (!Wanted())
     {
         // Off: next time on, the file is read again from its start.
         AcquireSRWLockExclusive(&s_ioLock);
@@ -267,7 +326,7 @@ void PenaltyReplay::Poll()
 
 void PenaltyReplay::OnScoring(const ScoringInfoV01& info)
 {
-    if (!g_gearDisplayConfig.showPenaltyKind || !info.mVehicle)
+    if (!Wanted() || !info.mVehicle)
     {
         s_active.store(false);
         return;
@@ -278,29 +337,45 @@ void PenaltyReplay::OnScoring(const ScoringInfoV01& info)
     s_et.store(info.mCurrentET, std::memory_order_relaxed);
 
     long playerId = -1;
+    bool now[256] = {};
     AcquireSRWLockExclusive(&s_lock);
     if (newRun)
-        s_penCount = 0;
+    {
+        for (CarPenalties& c : s_pen) c = CarPenalties{};
+        for (auto& n : s_news) n.shownAt = 0;
+    }
     for (long i = 0; i < info.mNumVehicles; ++i)
     {
         const VehicleScoringInfoV01& v = info.mVehicle[i];
-        if (!v.mIsPlayer || v.mID < 0 || v.mID >= 255) continue;   // 255 is the session's own id
-        playerId = v.mID;
-        // rF2's own count is the truth: none left, none listed; fewer than
-        // listed (served before its record came), the oldest go.
-        const int left = v.mNumPenalties > 0 ? v.mNumPenalties : 0;
-        if (left < s_penCount)
+        if (v.mID < 0 || v.mID >= 255) continue;   // 255 is the session's own id
+        now[v.mID] = true;
+        // Another car has taken the slot: the old one's penalties are not its own.
+        const char* const entry = v.mVehicleName[0] ? v.mVehicleName : "?";
+        if (!s_present[v.mID] || strncmp(s_entry[v.mID], entry, sizeof(s_entry[0]) - 1) != 0)
         {
-            const int drop = s_penCount - left;
-            for (int j = drop; j < s_penCount; ++j) s_pen[j - drop] = s_pen[j];
-            s_penCount = left;
+            s_pen[v.mID] = CarPenalties{};
+            strncpy_s(s_entry[v.mID], entry, _TRUNCATE);
         }
-        break;
+        if (v.mIsPlayer) playerId = v.mID;
+        // rF2's own count is the truth: none left, none listed; fewer than
+        // listed (served before its record came), the oldest go. Another
+        // car's record gets a moment for the count to follow.
+        CarPenalties& pen = s_pen[v.mID];
+        strncpy_s(pen.driver, v.mDriverName, _TRUNCATE);
+        const int left = v.mNumPenalties > 0 ? v.mNumPenalties : 0;
+        pen.rf2Count = left;
+        if (left < pen.count && (v.mIsPlayer || info.mCurrentET - pen.lastGiven > kCountGrace))
+        {
+            const int drop = pen.count - left;
+            for (int j = drop; j < pen.count; ++j) pen.pen[j - drop] = pen.pen[j];
+            pen.count = left;
+        }
     }
-    if (playerId != s_playerId.load(std::memory_order_relaxed))
-        s_penCount = 0;              // another car is yours now
+    for (int k = 0; k < 256; ++k)
+        if (!now[k]) s_entry[k][0] = '\0';
     ReleaseSRWLockExclusive(&s_lock);
     s_playerId.store(static_cast<int>(playerId), std::memory_order_relaxed);
+    memcpy(s_present, now, sizeof(now));
 
     // Not once the session is over (8): rF2 is about to save the replay.
     s_active.store(info.mGamePhase != 8);
@@ -319,9 +394,31 @@ void PenaltyReplay::Clear()
 
 int PenaltyReplay::Penalties(Penalty* out, int max)
 {
+    return Penalties(s_playerId.load(std::memory_order_relaxed), out, max);
+}
+
+int PenaltyReplay::Penalties(long carId, Penalty* out, int max)
+{
+    if (carId < 0 || carId >= 256) return 0;
     AcquireSRWLockShared(&s_lock);
-    const int n = s_penCount < max ? s_penCount : max;
-    for (int i = 0; i < n; ++i) out[i] = s_pen[i];
+    const CarPenalties& c = s_pen[carId];
+    const int n = c.count < max ? c.count : max;
+    for (int i = 0; i < n; ++i) out[i] = c.pen[i];
+    ReleaseSRWLockShared(&s_lock);
+    return n;
+}
+
+int PenaltyReplay::News(Given* out, int max, double seconds)
+{
+    const ULONGLONG now = GetTickCount64();
+    const ULONGLONG keep = static_cast<ULONGLONG>(seconds > 0.0 ? seconds * 1000.0 : 0.0);
+    int n = 0;
+    AcquireSRWLockShared(&s_lock);
+    for (int i = 1; i <= kNews && n < max; ++i)   // newest first
+    {
+        const Given& g = s_news[(s_newsNext - i + kNews) % kNews];
+        if (g.shownAt && now - g.shownAt < keep) out[n++] = g;
+    }
     ReleaseSRWLockShared(&s_lock);
     return n;
 }

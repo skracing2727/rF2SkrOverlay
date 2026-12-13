@@ -2008,7 +2008,7 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
     // (PenaltyReplay.h); none known yet (or no replay being recorded): just
     // the count.
     PenaltyReplay::Penalty pens[4];
-    const int knownPens = al.penalties > 0 ? PenaltyReplay::Penalties(pens, 4) : 0;
+    const int knownPens = al.penalties > 0 && cfg.showPenaltyKind ? PenaltyReplay::Penalties(pens, 4) : 0;
     auto penaltyText = [&](const PenaltyReplay::Penalty& p, char* out, size_t n)
     {
         if (p.driveThrough) strcpy_s(out, n, "DRIVE-THROUGH");
@@ -2143,6 +2143,24 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
                                               bgCornerRadiusPx * 0.5f, 0.0f, 0.75f, 0.08f, 0.05f, 0.9f);
                 renderer.AddText(tcx, tcy - tagPx * 0.5f, tag, tagPx, 1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
             }
+        }
+    }
+
+    // Another car's penalty just given (user, 2026-12-12): in white, so it is
+    // not taken for your own red line.
+    if (ta.showOthersPenalties)
+    {
+        PenaltyReplay::Given given[3];
+        const int n = PenaltyReplay::News(given, 3, ta.othersPenaltySeconds);
+        for (int i = 0; i < n; ++i)
+        {
+            char kind[32], line[128];
+            penaltyText(given[i].pen, kind, sizeof(kind));
+            if (given[i].pen.reason[0])
+                sprintf_s(line, "%s: %s  (%s)", given[i].driver, kind, given[i].pen.reason);
+            else
+                sprintf_s(line, "%s: %s", given[i].driver, kind);
+            drawLine(midX, line, true, 0.95f, 0.95f, 0.95f);
         }
     }
     return true;

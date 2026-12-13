@@ -12,7 +12,7 @@ struct ScoringInfoV01;
 // (class 2 type 5, or type 6 from an admin) carries one byte: bit 0x40 =
 // drive-through, else stop/go, low 6 bits = the stop's seconds; then 2 bytes,
 // then the reason text. Type 7 = one served (0 = a stop/go, 1 = a
-// drive-through). Only your own car's penalty events are kept.
+// drive-through). Kept for every car.
 //
 // Needs "Record Replays" on and "Record To Memory" off in rF2; without, the
 // PENALTY line shows just the count. INI [GearDisplay] ShowPenaltyKind.
@@ -34,4 +34,16 @@ namespace PenaltyReplay
     // Your penalties still to serve, oldest first. Returns how many were
     // written to 'out'.
     int Penalties(Penalty* out, int max);
+    // The same for any car (2026-12-12). rF2's count decides what is still
+    // listed, as for your own.
+    int Penalties(long carId, Penalty* out, int max);
+
+    // Other cars' penalties given in the last 'seconds', newest first.
+    struct Given
+    {
+        char driver[32] = {};
+        Penalty pen;
+        unsigned long long shownAt = 0;  // GetTickCount64 when read
+    };
+    int News(Given* out, int max, double seconds);
 }

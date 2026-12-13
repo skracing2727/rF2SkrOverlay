@@ -271,6 +271,12 @@ struct ShortcutConfig
     int chatUpButton = 0;
     int chatDownButton = 0;
     int chatSendButton = 0;
+    // Two wheel buttons held together press Escape (2026-12-12). 0 = off. While
+    // set, each one's own overlay job counts on release, and not at all when
+    // the pair was used.
+    int escapeButton1 = 0;
+    int escapeButton2 = 0;
+    int escapeHoldMs = 500;
     // Chat list placement (centre, screen fractions) and size; draggable and
     // resizeable in layout mode.
     float chatCenterXFraction = 0.12f;
@@ -330,6 +336,15 @@ struct RadarConfig
     // that matches nothing, and is used for everyone when this is off. See
     // Radar.cpp's LookupCarFootprint for the table.
     bool useRealCarSize = true;
+
+    // Each car's real size and top-down outline from its own 3D model
+    // (CarModel.h), where the game's files let it be read; the class table
+    // above stays the fallback.
+    bool useCarModel = true;
+    // Cars drawn as their top-down outline instead of a rounded box (off by
+    // default). Cars
+    // without a readable model get a generic outline of their class.
+    bool carOutline = false;
 
     // Added to every car's half-width AND half-length after the lookup
     // above (or the flat box, if that's off) -- a flat safety margin on top
@@ -509,6 +524,7 @@ struct PedalConfig
     float brakeActR = 0.60f, brakeActG = 0.40f, brakeActB = 0.00f;           // darker amber
     // Matched to their associated pedal: lockup happens under braking, spin
     // happens under throttle, so each defaults to that pedal's raw colour.
+    // Not used since 2026-12-13: the slip bars take the ABS / TC colours.
     float lockupR = 1.00f, lockupG = 0.70f, lockupB = 0.00f;  // amber, like brake
     float spinR = 0.15f, spinG = 0.85f, spinB = 0.95f;        // cyan, like throttle
 
@@ -572,6 +588,14 @@ struct PedalConfig
     // of plot width (the 10 s history is more samples than the plot has
     // pixels). Lower = finer and more vertices to upload each frame.
     float pointSpacingPx = 2.0f;
+
+    // Pedal lines: width in pixels on a 1440-line screen
+    // (scales with the screen and the panel), and smoothing
+    // in samples each side (0 = off .. 8).
+    float lineThickness = 4.0f;
+    int lineSmoothing = 2;
+    // Height of the % values left of the graph, same pixels (0 = hidden).
+    float valueTextSize = 30.0f;
 };
 
 // Shared cadence for the perf overlay's own text refresh. Deliberately does
@@ -1025,6 +1049,10 @@ struct TrackAlertConfig
     bool showSectorYellow = true;
     // "PIT LIMIT 60 km/h" above the speed box once a pit stop is requested.
     bool showPitLimitReminder = true;
+    // "Name: DRIVE-THROUGH (Speeding In Pitlane)" when another car is given
+    // a penalty, and for how long (PenaltyReplay.h).
+    bool showOthersPenalties = true;
+    float othersPenaltySeconds = 8.0f;
     // Text height (at 2160p, scaled with the dashboard) and the gap above
     // the dashboard / between the two lines.
     float textHeightPx = 56.0f;
@@ -1441,6 +1469,15 @@ struct RelativeTimingConfig
     // WantsTelemetryUpdates in Plugin.cpp) -- there is no cheaper way to
     // know what the rest of the field is running.
     bool showTyre = true;
+    // Body damage icon per row (user, 2026-12-12): TinyPedal-style 3x3
+    // grid of the 8 dent spots, grey/yellow/red. Also widens telemetry.
+    bool showDamage = true;
+    // Mixed-class sessions, standings only (user, 2026-12-12): each car's
+    // class in its own column, and cars outside your class in off-white
+    // (name, gap and lap time) instead of white/blue/red/green.
+    bool showClass = true;
+    bool dimOtherClasses = true;
+    float otherClassR = 0.74f, otherClassG = 0.72f, otherClassB = 0.66f;
     // Laps since each car's last pit stop ("L12"), see PitStint.h.
     bool showPitLaps = false;
     // LMU-style extras: places gained/lost since the start (race), pit stops
@@ -1452,6 +1489,9 @@ struct RelativeTimingConfig
     // 0 = pit-lane time (entry to exit), 1 = standing time (stationary).
     int pitTimeMode = 0;
     bool showPenalties = true;
+    // "DT" / "SG 10" on the red square instead of just the count, from the
+    // replay rF2 is recording (PenaltyReplay.h).
+    bool showPenaltyKind = true;
     bool showTyreIcon = true;
     bool showClassLine = true;
     // Car number ("#19", read from the entry name) between place and name.

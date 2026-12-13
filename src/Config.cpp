@@ -96,6 +96,12 @@ namespace
 "; above -- that box remains the fallback for any car matching no known\n"
 "; category, and is used for everyone when this is 0.\n"
 "UseRealCarSize=1\n"
+"; 1 = measure each car from its own 3D model in the game files (real length,\n"
+"; width and shape; most mod cars -- the official cars' models cannot be read,\n"
+"; they keep the class size above).\n"
+"UseCarModel=1\n"
+"; 1 = draw cars as their top-down outline, 0 = as rounded boxes.\n"
+"CarOutline=0\n"
 "; Added to every car's half-width AND half-length after the lookup above --\n"
 "; a flat safety margin on top of whatever size a car is drawn at. 0 = off.\n"
 "FootprintBufferMeters=0.0\n"
@@ -203,6 +209,8 @@ namespace
 "; 1 = show the pedal trace, 0 = hide it completely (nothing drawn, no cost).\n"
 "Enabled=1\n"
 "\n"
+"; Width and height, each as a part of the screen. Set separately by\n"
+"; dragging the handles in the middle of the sides in layout mode.\n"
 "WidthFraction=0.3\n"
 "HeightFraction=0.08\n"
 "; Where the panel's centre sits, same convention as Radar above.\n"
@@ -243,7 +251,8 @@ namespace
 "BrakeActualB=0.00\n"
 "\n"
 "; Matched to their associated pedal: lockup happens under braking, spin\n"
-"; happens under throttle.\n"
+"; happens under throttle. NOT USED any more: the lockup and spin bars take\n"
+"; the ABS and TC colours (AbsR/G/B, TcR/G/B).\n"
 "LockupR=1.00\n"
 "LockupG=0.70\n"
 "LockupB=0.00\n"
@@ -274,6 +283,13 @@ namespace
 "; for this many seconds (requiring both avoids fading during a normal\n"
 "; lift-and-coast mid-corner), and fades back in over the same duration.\n"
 "IdleFadeSeconds=2.0\n"
+"\n"
+"; Width of the pedal lines in pixels at 1440p (1-20), and their smoothing (0 = off,\n"
+"; 8 = very smooth).\n"
+"LineThickness=4.0\n"
+"LineSmoothing=2\n"
+"; Height of the pedal % values left of the graph, in pixels at 1440p. 0 = hidden.\n"
+"ValueTextSize=30.0\n"
 "\n"
 "[BrakeCue]\n"
 "; 1 = beep at your best lap's braking points, 0 = disabled entirely.\n"
@@ -1003,6 +1019,10 @@ namespace
 "; none) can do the same; *Up/*Down change the picked setting.\n"
 "ShowKnobBox=1\n"
 "ElementToggleButton=0\n"
+"; Hold these two wheel buttons together for EscapeHoldMs to press Escape in rF2. 0 = off.\n"
+"EscapeButton1=0\n"
+"EscapeButton2=0\n"
+"EscapeHoldMs=500\n"
 "CentreKnobPrevButton=0\n"
 "CentreKnobNextButton=0\n"
 "LeftKnobPrevButton=0\n"
@@ -1098,6 +1118,14 @@ namespace
 "; driving. The work per callback is deliberately tiny: an ID compare,\n"
 "; with the compound itself read only once a lap.\n"
 "ShowTyre=0\n"
+"; Each car's body damage as a small icon: 8 spots around the car, grey\n"
+"; none, yellow some, red heavy. Also widens telemetry to the whole field.\n"
+"ShowDamage=1\n"
+"; Mixed-class sessions, standings: ShowClass = each car's class in its own\n"
+"; column; DimOtherClasses = cars outside your class in off-white text\n"
+"; (OtherClassColorR/G/B) instead of the usual colours.\n"
+"ShowClass=1\n"
+"DimOtherClasses=1\n"
 "; How many cars the table shows at once -- also adjustable live from a\n"
 "; slider in the shortcuts list (Ctrl+Shift+<List>). 3-12.\n"
 "VisibleCars=6\n"
@@ -1258,6 +1286,9 @@ namespace
             { "GForce", "TrailSeconds", "How long the G-force dot's trail takes to fade, seconds (0.5-10)." },
             { "Radar", "UseCarModel", "1 = each car's real size from its own 3D model where the game files allow." },
             { "Radar", "CarOutline", "1 = draw cars as their top-down outline, 0 = rounded boxes." },
+            { "PedalTrace", "LineThickness", "Width of the pedal lines in pixels at 1440p (1-20)." },
+            { "PedalTrace", "LineSmoothing", "Smoothing of the pedal lines: 0 = off, 8 = very smooth." },
+            { "PedalTrace", "ValueTextSize", "Height of the pedal % values in pixels at 1440p, 0 = hidden." },
         };
         for (const Note& n : kNotes)
             if (_stricmp(section.c_str(), n.section) == 0 && _stricmp(key.c_str(), n.key) == 0) return n.text;
@@ -1565,6 +1596,9 @@ void Config::Load()
     sc.chatUpButton = ReadInt("Shortcuts", "ChatUpButton", sc.chatUpButton);
     sc.chatDownButton = ReadInt("Shortcuts", "ChatDownButton", sc.chatDownButton);
     sc.chatSendButton = ReadInt("Shortcuts", "ChatSendButton", sc.chatSendButton);
+    sc.escapeButton1 = ReadInt("Shortcuts", "EscapeButton1", sc.escapeButton1);
+    sc.escapeButton2 = ReadInt("Shortcuts", "EscapeButton2", sc.escapeButton2);
+    sc.escapeHoldMs = ReadInt("Shortcuts", "EscapeHoldMs", sc.escapeHoldMs);
     sc.chatCenterXFraction = ReadFloat("Shortcuts", "ChatCenterXFraction", sc.chatCenterXFraction);
     sc.chatCenterYFraction = ReadFloat("Shortcuts", "ChatCenterYFraction", sc.chatCenterYFraction);
     sc.chatScale = ReadFloat("Shortcuts", "ChatScale", sc.chatScale);
@@ -1635,6 +1669,8 @@ void Config::Load()
     r.carHalfLengthM = ReadFloat("Radar", "CarHalfLengthMeters", r.carHalfLengthM);
     r.carCornerRadiusM = ReadFloat("Radar", "CarCornerRadiusMeters", r.carCornerRadiusM);
     r.useRealCarSize = ReadBool("Radar", "UseRealCarSize", r.useRealCarSize);
+    r.useCarModel = ReadBool("Radar", "UseCarModel", r.useCarModel);
+    r.carOutline = ReadBool("Radar", "CarOutline", r.carOutline);
     r.footprintBufferMeters = ReadFloat("Radar", "FootprintBufferMeters", r.footprintBufferMeters);
     r.playerR = ReadFloat("Radar", "PlayerColorR", r.playerR);
     r.playerG = ReadFloat("Radar", "PlayerColorG", r.playerG);
@@ -1748,6 +1784,11 @@ void Config::Load()
     p.tcR = ReadFloat("PedalTrace", "TcR", p.tcR);
     p.tcG = ReadFloat("PedalTrace", "TcG", p.tcG);
     p.tcB = ReadFloat("PedalTrace", "TcB", p.tcB);
+    p.lineThickness = ReadFloatClamped("PedalTrace", "LineThickness", p.lineThickness, 1.0f, 20.0f);
+    p.lineSmoothing = ReadInt("PedalTrace", "LineSmoothing", p.lineSmoothing);
+    if (p.lineSmoothing < 0) p.lineSmoothing = 0;
+    if (p.lineSmoothing > 8) p.lineSmoothing = 8;
+    p.valueTextSize = ReadFloatClamped("PedalTrace", "ValueTextSize", p.valueTextSize, 0.0f, 100.0f);
 
     BrakeCueConfig& b = g_brakeCueConfig;
     b.enabled = ReadBool("BrakeCue", "Enabled", b.enabled);
@@ -2021,6 +2062,8 @@ void Config::Load()
     ta.flashWithinMeters = ReadFloat("TrackAlerts", "FlashWithinMeters", ta.flashWithinMeters);
     ta.showSectorYellow = ReadBool("TrackAlerts", "ShowSectorYellow", ta.showSectorYellow);
     ta.showPitLimitReminder = ReadBool("TrackAlerts", "ShowPitLimitReminder", ta.showPitLimitReminder);
+    ta.showOthersPenalties = ReadBool("TrackAlerts", "ShowOthersPenalties", ta.showOthersPenalties);
+    ta.othersPenaltySeconds = ReadFloat("TrackAlerts", "OthersPenaltySeconds", ta.othersPenaltySeconds);
     ta.textHeightPx = ReadFloat("TrackAlerts", "TextHeightPixels", ta.textHeightPx);
     ta.gapPx = ReadFloat("TrackAlerts", "GapPixels", ta.gapPx);
     ta.r = ReadFloat("TrackAlerts", "TextColorR", ta.r);
@@ -2204,11 +2247,18 @@ void Config::Load()
     rt.posYFraction = ReadFloat("RelativeTiming", "PosYFraction", rt.posYFraction);
     rt.scale = ReadFloat("RelativeTiming", "Scale", rt.scale);
     rt.showTyre = ReadBool("RelativeTiming", "ShowTyre", rt.showTyre);
+    rt.showDamage = ReadBool("RelativeTiming", "ShowDamage", rt.showDamage);
+    rt.showClass = ReadBool("RelativeTiming", "ShowClass", rt.showClass);
+    rt.dimOtherClasses = ReadBool("RelativeTiming", "DimOtherClasses", rt.dimOtherClasses);
+    rt.otherClassR = ReadFloat("RelativeTiming", "OtherClassColorR", rt.otherClassR);
+    rt.otherClassG = ReadFloat("RelativeTiming", "OtherClassColorG", rt.otherClassG);
+    rt.otherClassB = ReadFloat("RelativeTiming", "OtherClassColorB", rt.otherClassB);
     rt.showPitLaps = ReadBool("RelativeTiming", "ShowPitLaps", rt.showPitLaps);
     rt.showGridGain = ReadBool("RelativeTiming", "ShowGridGain", rt.showGridGain);
     rt.showPitStops = ReadBool("RelativeTiming", "ShowPitStops", rt.showPitStops);
     rt.pitTimeMode = ReadInt("RelativeTiming", "PitTimeMode", rt.pitTimeMode);
     rt.showPenalties = ReadBool("RelativeTiming", "ShowPenalties", rt.showPenalties);
+    rt.showPenaltyKind = ReadBool("RelativeTiming", "ShowPenaltyKind", rt.showPenaltyKind);
     rt.showTyreIcon = ReadBool("RelativeTiming", "ShowTyreIcon", rt.showTyreIcon);
     rt.showClassLine = ReadBool("RelativeTiming", "ShowClassLine", rt.showClassLine);
     rt.showCarNumber = ReadBool("RelativeTiming", "ShowCarNumber", rt.showCarNumber);

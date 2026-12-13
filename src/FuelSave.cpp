@@ -374,7 +374,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (!fuel.valid && !placeholder)
         return false;
 
-    const double stintTargetSec = (cfg.stintMinutes > 0.0f) ? cfg.stintMinutes * 60.0 : 0.0;
+    // The stint you set; rows and targets use the race end instead when that
+    // comes first (user, 2026-12-12) -- see raceLaps and toRaceEnd.
+    const double setStintSec = (cfg.stintMinutes > 0.0f) ? cfg.stintMinutes * 60.0 : 0.0;
     const double reserve = cfg.reserveLitres;
     double lapFrac = fuel.currentLapFractional - floor(fuel.currentLapFractional);
     if (lapFrac < 0.0) lapFrac = 0.0;
@@ -383,11 +385,16 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Stint time across pit passes without fuel (review F12).
     // In the garage the next run is a new stint: shown as not started (user, 2026-11-28).
     auto stintSec = [&]() { return fuel.inGarage ? 0.0 : (fuel.stintTimeSeconds >= 0.0) ? s_stintCarry + fuel.stintTimeSeconds : -1.0; };
+    // Laps you still have to drive to the flag; -1 = not a race / not known.
+    // Timed race: the time left plus a whole lap (FuelStore's racePlanLaps).
+    const double raceLaps = (fuel.valid && fuel.isRaceSession) ? fuel.racePlanLaps : -1.0;
+    const bool plusLap = raceLaps >= 0.0 && fuel.racePlusLap;
     auto targetFrom = [&](double fuelNow) -> double
     {
         const double lt = paceLap();
-        if (stintTargetSec <= 0.0 || lt <= 5.0 || stintSec() < 0.0) return -1.0;
-        const double lapsLeft = (stintTargetSec - stintSec()) / lt;
+        if (setStintSec <= 0.0 || lt <= 5.0 || stintSec() < 0.0) return -1.0;
+        double lapsLeft = (setStintSec - stintSec()) / lt;
+        if (raceLaps >= 0.0 && raceLaps < lapsLeft) lapsLeft = raceLaps;
         return (lapsLeft > 0.5) ? (fuelNow - reserve) / lapsLeft : -1.0;
     };
 
@@ -531,6 +538,29 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             s_lapUsed[bin] = static_cast<float>(fuel.fuelAtLapStart - fuel.fuelLoad);
     }
 
+    // Race over before the stint you set would be: the stint target becomes
+    // the race end. Worked out here, after the stint clock above is settled.
+    static bool s_toRaceEnd = false;
+    double stintTargetSec = setStintSec;
+    {
+        const double lt = paceLap();
+        bool toRaceEnd = false;
+        if (setStintSec > 0.0 && raceLaps >= 0.0 && lt > 5.0 && stintSec() >= 0.0)
+        {
+            const double raceEndSec = stintSec() + raceLaps * lt;
+            // A minute of slack on the way back, so the label cannot flicker.
+            toRaceEnd = raceEndSec < setStintSec + (s_toRaceEnd ? 60.0 : 0.0);
+            if (raceEndSec < stintTargetSec) stintTargetSec = raceEndSec;
+        }
+        if (toRaceEnd != s_toRaceEnd)
+        {
+            s_toRaceEnd = toRaceEnd;
+            s_stintTarget = s_target;   // the row's L/lap belonged to the other length
+            Log::Write("FuelSave: target length now %s (%.0f s, set %.0f s)",
+                       toRaceEnd ? "the race end" : "the set stint", stintTargetSec, setStintSec);
+        }
+    }
+
     // Geometry: same 2160p-reference convention as the other panels.
     const float s = static_cast<float>(screenHeight) / 2160.0f * (cfg.scale > 0.05f ? cfg.scale : 0.05f);
     const float barHalfW = 360.0f * s;
@@ -658,9 +688,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // possible label + value from '8'-digit templates, not live text.
     float resLabelW = 0.0f, resValueW = 0.0f;
     for (const char* t : { "Stint remain", "Fuel lasts", "Fuel to target", "Pit stops remain",
-                           "Fuel per stop", "Fuel for last stop", "Fuel start / now", "Stint target" })
+                           "Fuel per stop", "Fuel for last stop", "Fuel start / now", "Stint target", "To race end", "Race left + 1 lap" })
         resLabelW = (std::max)(resLabelW, renderer.MeasureText(t, infoPx));
-    for (const char* t : { "888.8 L / 888.8 L", "888:88 (888.8 laps), 88.88 L/lap", "888:88 (888.8 laps)",
+    for (const char* t : { "888.8 L / 888.8 L", "888:88 (888.8 laps), 88.88 L/lap", "888:88 (888.8 laps)", "888:88 + 8:88 (888.8 laps)",
                            "888.8 L, 888.8 spare", "888.8 L, 888.8 short", "8 (required)", "888.8 L each",
                            "0 L, just stop", "none, 888.8 L spare", "add 888.8 L in all", "-- (race only)" })
         resValueW = (std::max)(resValueW, renderer.MeasureText(t, infoPx));
@@ -742,7 +772,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     // The table under the bar: one question per row, label left, value right.
     //   Fuel start / now  81.0 L / 62.3 L  at stint start, and in the tank
-    //   Stint target   32:00 (11.0 laps), 6.10 L/lap   the stint you set
+    //   Stint target   32:00 (11.0 laps), 6.10 L/lap   the stint you set, or
+    //                  "To race end" when the flag comes before that
     //                  (L/lap as set at its start; the live one is on the bar)
     //   Stint left     23:38 (9.2 laps)    still to drive in it
     //   Fuel lasts     56:22 (17.5 laps)   at last lap's use; green if it
@@ -775,7 +806,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     else if (placeholder && !fuel.valid)
         sprintf_s(line, "FUEL +0.00 L");
     else if (lapsLeft >= 0.0 && lapsLeft <= 0.5)
-        sprintf_s(line, "FUEL: stint time up");
+        strcpy_s(line, s_toRaceEnd ? "FUEL: race end" : "FUEL: stint time up");
     else if (fuel.inPits)
         sprintf_s(line, "FUEL: target set after pit exit");
     else
@@ -809,7 +840,15 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         else strcpy_s(lpl, ", -- L/lap");
         strcat_s(v1, lpl);
     }
-    timeLaps(v2, sizeof(v2), leftSec, lapsLeft);
+    const bool raceRow = s_toRaceEnd && leftSec >= 0.0;
+    if (raceRow && plusLap)
+    {
+        // "12:30 + 1:32 (9.2 laps)": the race clock, then the extra lap.
+        const int a = static_cast<int>(fuel.raceMinutesLeft * 60.0 + 0.5);
+        const int b = static_cast<int>(fuel.racePlanExtraLaps * lapTime + 0.5);
+        sprintf_s(v2, "%d:%02d + %d:%02d (%.1f laps)", a / 60, a % 60, b / 60, b % 60, raceLaps);
+    }
+    else timeLaps(v2, sizeof(v2), leftSec, lapsLeft);
     if (lastsSec >= 0.0) timeLaps(v3, sizeof(v3), lastsSec, lastsLaps);
     else if (lastsLaps >= 0.0) sprintf_s(v3, "%.1f laps", lastsLaps);
     else strcpy_s(v3, "--");
@@ -841,6 +880,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (fuel.valid && fuel.isRaceSession && fuel.fuelNeededForSession >= 0.0)
     {
         haveFinish = true;
+        // fuelNeededForSession has the same extra lap as the rows above.
         const double shortL = fuel.fuelNeededForSession + reserve - fuel.fuelLoad;
         const double cap = TankCapacity(fuel);
         finishOk = shortL <= 0.0;
@@ -882,7 +922,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // The table's numbers refresh 5x a second (user, 2026-11-24): readable
     // instead of twitching at the box's 25 Hz rebuild, which stays for the
     // bar above. Layout mode always shows the live values.
-    static struct { char v[kRows][64]; const float* col[kRows]; bool perStop; bool valid; ULONGLONG ms; } s_txt = {};
+    static struct { char v[kRows][64]; const float* col[kRows]; bool perStop; bool toRaceEnd; bool plusLap; bool valid; ULONGLONG ms; } s_txt = {};
     {
         const ULONGLONG nowMs = GetTickCount64();
         if (!s_txt.valid || nowMs - s_txt.ms >= 200 || Layout::Active())
@@ -890,7 +930,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             // Changing rows first; the two that hold still all stint
             // (start/now fuel, stint target) at the bottom (user, 2026-11-28).
             const char* vNow[kRows] = { v2, v3, v7, v5, v6, v0, v1 };
-            const float* cNow[kRows] = { white, lastsKnown ? (lastsOk ? green : red) : white,
+            const float* cNow[kRows] = { raceRow && lastsKnown ? (lastsOk ? green : red) : white, lastsKnown ? (lastsOk ? green : red) : white,
                                          needKnown ? (spareL >= 0.0 ? green : red) : white,
                                          white, haveFinish ? (finishOk ? green : red) : white, white, white };
             for (int row = 0; row < kRows; ++row)
@@ -900,12 +940,15 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 s_txt.col[row] = cNow[row] == green ? nullptr : (cNow[row] == red ? red : white);
             }
             s_txt.perStop = perStop;
+            s_txt.toRaceEnd = s_toRaceEnd;
+            s_txt.plusLap = raceRow && plusLap;
             s_txt.valid = true;
             s_txt.ms = nowMs;
         }
     }
-    const char* labels[kRows] = { "Stint remain", "Fuel lasts", "Fuel to target", "Pit stops remain",
-                                  s_txt.perStop ? "Fuel per stop" : "Fuel for last stop", "Fuel start / now", "Stint target" };
+    const char* labels[kRows] = { s_txt.plusLap ? "Race left + 1 lap" : (s_txt.toRaceEnd ? "Race left" : "Stint remain"), "Fuel lasts", "Fuel to target", "Pit stops remain",
+                                  s_txt.perStop ? "Fuel per stop" : "Fuel for last stop", "Fuel start / now",
+                                  s_txt.toRaceEnd ? "To race end" : "Stint target" };
     const char* values[kRows] = { s_txt.v[0], s_txt.v[1], s_txt.v[2], s_txt.v[3], s_txt.v[4], s_txt.v[5], s_txt.v[6] };
     const float* cols[kRows];
     for (int row = 0; row < kRows; ++row)

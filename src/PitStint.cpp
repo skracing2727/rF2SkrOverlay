@@ -1,5 +1,6 @@
 #include "PitStint.h"
 #include "InternalsPlugin.hpp"
+#include "Log.h"
 #include <Windows.h>
 #include <algorithm>
 #include <climits>
@@ -24,20 +25,28 @@ namespace
         double stillSeconds = 0.0;
         short stopsAtEntry = 0;
         bool stopped = false;
+        // Own stop count (see PitStint::Stops).
+        int stops = 0;
+        int lastLaps = 0;
+        bool visitCounts = false;    // a stop in this visit is a race stop
+        bool visitCounted = false;   // ... and has been counted
+        double exitET = -1.0;        // when the car last left the lane
     };
+    struct Result { long id; int laps; int stops; };
+    bool ById(const Result& a, const Result& b) { return a.id < b.id; }
     std::vector<Car> s_cars;                 // every car seen this session, by name
     char s_sessionKey[160] = {};             // track|session|length
     double s_lastET = -1.0;
     // This tick's answers are built here, then swapped in under the lock;
     // the old list comes back as next tick's scratch, so no tick allocates
     // once the field has been seen.
-    std::vector<std::pair<long, int>> s_build;
+    std::vector<Result> s_build;
 
     // Shared with the render thread (PitStint::Get, once per drawn row): only
     // the finished list, sorted by slot ID (-1 laps = unknown). The lock is
     // held just for the swap, never while the list is being built.
     SRWLOCK s_lock = SRWLOCK_INIT;
-    std::vector<std::pair<long, int>> s_lapsById;
+    std::vector<Result> s_lapsById;
 
     // Keyed by slot ID + name (review F6): the name alone let two cars with
     // the same default livery share a record; the ID alone can be re-used
@@ -71,6 +80,9 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
     const double dt = (s_lastET >= 0.0) ? (std::min)((std::max)(info.mCurrentET - s_lastET, 0.0), 1.0) : 0.0;
     s_lastET = info.mCurrentET;
 
+    // A race under way: 10-13 = race sessions, phase 5+ = green flag shown.
+    const bool racing = info.mSession >= 10 && info.mSession <= 13 && info.mGamePhase >= 5;
+
     s_build.clear();
     for (long i = 0; info.mVehicle && i < info.mNumVehicles; ++i)
     {
@@ -83,10 +95,22 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
         {
             c.seen = true;
             c.inPits = false;   // so a car first seen in the pits opens a visit below
-            if (c.exitLaps < 0 && v.mNumPitstops == 0) c.exitLaps = 0;   // no stop yet: count from the start
+            // Seen from its first lap: count from the start. First seen later,
+            // rF2's counter being 0 does not prove there was no stop.
+            if (c.exitLaps < 0 && v.mNumPitstops == 0 && v.mTotalLaps <= 0) c.exitLaps = 0;
+            c.stops = v.mNumPitstops;
         }
+        if (v.mTotalLaps <= 0 && c.lastLaps > 1) c.stops = v.mNumPitstops;   // started over
+        c.lastLaps = v.mTotalLaps;
+        // Back "in" within 3 s of leaving: mInPits flicker, still the same visit.
+        if (inPits && !c.inPits && c.visitCounted && info.mCurrentET - c.exitET < 3.0)
+            c.inPits = true;
         if (inPits && !c.inPits)
         {
+            // Waiting in the pits for the start, or before a late joiner's
+            // first lap, is not a stop.
+            c.visitCounts = racing && v.mTotalLaps > 0;
+            c.visitCounted = false;
             c.visitStartET = info.mCurrentET;
             c.stillSeconds = 0.0;
             c.stopsAtEntry = v.mNumPitstops;
@@ -98,13 +122,22 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
             // pit state, or the stop counter going up (as TinyPedal judges).
             const double speed = sqrt(v.mLocalVel.x * v.mLocalVel.x + v.mLocalVel.y * v.mLocalVel.y
                                       + v.mLocalVel.z * v.mLocalVel.z);
-            if (speed < 0.5)
+            if (speed < 0.28)   // 1 km/h, the same rule as SKR Studio
                 c.stillSeconds += dt;
             if (c.stillSeconds > 1.0 || v.mPitState == 3 || v.mNumPitstops > c.stopsAtEntry)
                 c.stopped = true;
+            if (racing && c.visitCounts && !c.visitCounted && c.stillSeconds >= 1.0
+                && info.mCurrentET - c.visitStartET > 2.0 && v.mFinishStatus == 0)
+            {
+                c.visitCounted = true;
+                ++c.stops;
+                Log::Write("PitStint: %.32s stop %d on lap %d (rF2 counts %d)", v.mDriverName,
+                           c.stops, static_cast<int>(v.mTotalLaps) + 1, static_cast<int>(v.mNumPitstops));
+            }
         }
         else if (c.inPits)
         {
+            c.exitET = info.mCurrentET;
             // Left the lane: a pass under 2 s is mInPits flicker, and a
             // drive-through has no stop -- neither resets the count.
             const bool longEnough = info.mCurrentET - c.visitStartET > 2.0;
@@ -118,9 +151,10 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
             laps = v.mTotalLaps - c.exitLaps;
             if (laps < 0) { laps = -1; c.exitLaps = -1; }   // record does not fit this car: forget it
         }
-        s_build.emplace_back(v.mID, laps);
+        if (v.mNumPitstops > c.stops && !inPits) c.stops = v.mNumPitstops;
+        s_build.push_back(Result{ v.mID, laps, c.stops });
     }
-    std::sort(s_build.begin(), s_build.end());
+    std::sort(s_build.begin(), s_build.end(), ById);
 
     AcquireSRWLockExclusive(&s_lock);
     s_lapsById.swap(s_build);
@@ -131,12 +165,22 @@ bool PitStint::Get(long carId, int& laps)
 {
     bool known = false;
     AcquireSRWLockShared(&s_lock);
-    const auto it = std::lower_bound(s_lapsById.begin(), s_lapsById.end(), std::make_pair(carId, INT_MIN));
-    if (it != s_lapsById.end() && it->first == carId && it->second >= 0)
+    const auto it = std::lower_bound(s_lapsById.begin(), s_lapsById.end(), Result{ carId, 0, 0 }, ById);
+    if (it != s_lapsById.end() && it->id == carId && it->laps >= 0)
     {
-        laps = it->second;
+        laps = it->laps;
         known = true;
     }
     ReleaseSRWLockShared(&s_lock);
     return known;
+}
+
+int PitStint::Stops(long carId, int rf2Count)
+{
+    int stops = rf2Count;
+    AcquireSRWLockShared(&s_lock);
+    const auto it = std::lower_bound(s_lapsById.begin(), s_lapsById.end(), Result{ carId, 0, 0 }, ById);
+    if (it != s_lapsById.end() && it->id == carId && it->stops > stops) stops = it->stops;
+    ReleaseSRWLockShared(&s_lock);
+    return stops;
 }

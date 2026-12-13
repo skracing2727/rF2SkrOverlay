@@ -28,6 +28,8 @@ namespace
         { "PedalTrace", "CenterXFraction", &g_pedalConfig.centerXFraction },
         { "PedalTrace", "CenterYFraction", &g_pedalConfig.centerYFraction },
         { "PedalTrace", "Scale", &g_pedalConfig.scale },
+        { "PedalTrace", "WidthFraction", &g_pedalConfig.widthFraction },
+        { "PedalTrace", "HeightFraction", &g_pedalConfig.heightFraction },
         { "GearDisplay", "CenterXFraction", &g_gearDisplayConfig.centerXFraction },
         { "GearDisplay", "CenterYFraction", &g_gearDisplayConfig.centerYFraction },
         { "GearDisplay", "Scale", &g_gearDisplayConfig.scale },
@@ -400,6 +402,8 @@ namespace
                 const char* k = kFloats[i].key;
                 const size_t kl = strlen(k);
                 if (kl >= 5 && strcmp(k + kl - 5, "Scale") == 0 && value <= 0.0f) continue;
+                if (strcmp(kFloats[i].section, "PedalTrace") == 0 && (strcmp(k, "WidthFraction") == 0 || strcmp(k, "HeightFraction") == 0)
+                    && (value < 0.02f || value > 1.0f)) continue;
                 if (strcmp(kFloats[i].section, "CoverBox") == 0
                     && (strcmp(k, "Grey") == 0 || strcmp(k, "Alpha") == 0) && (value < 0.0f || value > 1.0f)) continue;
                 if (*kFloats[i].value != value)

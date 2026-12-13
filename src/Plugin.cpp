@@ -34,6 +34,7 @@
 #include "ProximityHue.h"
 #include "DriverAbbrev.h"
 #include "TyreStore.h"
+#include "DamageStore.h"
 #include "TyreTemps.h"
 #include "AmdGpuPower.h"
 #include "Shortcuts.h"
@@ -42,6 +43,7 @@
 #include "LastLap.h"
 #include "TrackAiw.h"
 #include "PenaltyReplay.h"
+#include "CarModel.h"
 #include "GpuEngineUsage.h"
 #include "FfbGraph.h"
 #include "Profiler.h"
@@ -276,6 +278,7 @@ public:
         Shortcuts::Shutdown();
         VehicleKey::Shutdown();   // REST car-lookup worker
         PerfStats::StopPoller();
+        CarModel::Shutdown();     // car 3D-model reader
         UpdateCheck::Shutdown();
         AmdGpuPower::Shutdown();
         GpuEngineUsage::Shutdown();
@@ -337,6 +340,7 @@ public:
         TrackMap::Clear();
         DriverAbbrev::Clear();
         TyreStore::Clear();
+        DamageStore::Clear();
         PenaltyReplay::Clear();
     }
 
@@ -496,7 +500,7 @@ public:
         const RelativeTimingConfig& rt = g_relativeTimingConfig;
         if (g_radarConfig.enabled)
             return 2;   // radar/side bars: every car's position at telemetry rate
-        return ((rt.enabled || rt.showGapBox) && rt.showTyre) ? 2 : 1;
+        return ((rt.enabled || rt.showGapBox) && (rt.showTyre || rt.showDamage)) ? 2 : 1;
     }
 
     void UpdateTelemetry(const TelemInfoV01& info) override
@@ -510,7 +514,7 @@ public:
         // Every car's telemetry, when the scope is wide. Fed first and
         // deliberately ABOVE the player filter below -- the whole point of
         // this store is the rest of the field's compounds.
-        { PROF("Relative"); TyreStore::OnTelemetry(info); }
+        { PROF("Relative"); TyreStore::OnTelemetry(info); DamageStore::OnTelemetry(info); }
         { PROF("Radar"); g_carState.OnTelemetry(info); }   // every car, by mID
 
         // CRITICAL: with the scope widened to all vehicles, EVERY car's

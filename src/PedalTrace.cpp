@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdio>
 
 PedalTraceStore g_pedalTrace;
 
@@ -395,56 +396,44 @@ namespace
         }
     }
 
-    // The points a pedal channel's line is drawn through, into 'keep';
-    // returns how many. Flat runs (a pedal resting at 0% or held at 100%)
-    // become one segment: a point equal to the points either side of it adds
-    // nothing.
-    // 'state' (may be null): per point, ABS/TC working; a point where it
-    // changes is always kept, so the colour changes at the right place.
-    int ThinTrace(const PedalTraceStore::Sample* samples, int count, int channel, int* keep,
-                  const unsigned char* state = nullptr)
+    // ---- Continuous line ----------------------------------------------------
+    // Draws the kept points as one ribbon (Renderer::AddPolylineSmooth: shared
+    // mitred corners, feathered edges), so there are no bumps at the joints.
+    // state: per point, ABS/TC working -- drawn in (sr,sg,sb). onlyState: draw
+    // only the stretches where it is (the after-ABS/TC line).
+    void DrawCurve(Renderer& renderer, const float* xs, const float* ys, const unsigned char* state,
+                   int count, float thickness, float r, float g, float b, float a,
+                   float sr, float sg, float sb, bool onlyState)
     {
+        static float xy[PedalTraceStore::kHistory * 2];
+        static float rgb[PedalTraceStore::kHistory * 3];
         int n = 0;
-        keep[n++] = 0;
-        int prev = 0;
-        for (int i = 1; i < count; ++i)
+        for (int i = 0; i < count; ++i)
         {
-            const float v = ChannelValue(samples[i], channel);
-            if (i < count - 1 && v == ChannelValue(samples[prev], channel)
-                && ChannelValue(samples[i + 1], channel) == v
-                && (!state || (state[i] == state[prev] && state[i + 1] == state[i])))
-                continue;
-            keep[n++] = i;
-            prev = i;
-        }
-        return n;
-    }
-
-    // Draws one pedal channel through its kept points. With 'state', a
-    // segment whose end point has the ABS/TC working is drawn in the
-    // (sr,sg,sb) colour instead (Micha, SKR Discord 2026-12-02: see ABS/TC
-    // at a glance). 'onlyWhere' (the after-ABS/TC line): only the segments
-    // where that line differs from the pedal are drawn at all.
-    void DrawTrace(Renderer& renderer, const PedalTraceStore::Sample* samples, const float* xs,
-                   const int* keep, int keepCount, float yBottom, float plotH, float thickness,
-                   float r, float g, float b, float a, int channel,
-                   const unsigned char* state = nullptr, float sr = 0, float sg = 0, float sb = 0,
-                   const unsigned char* onlyWhere = nullptr)
-    {
-        for (int k = 1; k < keepCount; ++k)
-        {
-            const int prev = keep[k - 1];
-            const int i = keep[k];
-            if (onlyWhere && !onlyWhere[prev] && !onlyWhere[i])
-                continue;
-            const float v1 = ChannelValue(samples[prev], channel);
-            const float v2 = ChannelValue(samples[i], channel);
-            const float y1 = yBottom - v1 * plotH;
-            const float y2 = yBottom - v2 * plotH;
+            if (onlyState)
+            {
+                const bool wanted = state[i] || (i > 0 && state[i - 1]) || (i + 1 < count && state[i + 1]);
+                if (!wanted)
+                {
+                    renderer.AddPolylineSmooth(xy, n, false, thickness, r, g, b, a);
+                    n = 0;
+                    continue;
+                }
+            }
             const bool on = state && state[i];
-            renderer.AddLineSmooth(xs[prev], y1, xs[i], y2, thickness,
-                                   on ? sr : r, on ? sg : g, on ? sb : b, a);
+            // A point in the middle of a flat run adds nothing but vertices.
+            if (n > 0 && i + 1 < count && ys[i] == xy[n * 2 - 1] && ys[i + 1] == ys[i]
+                && (!state || (state[i - 1] == state[i] && state[i + 1] == state[i])))
+                continue;
+            xy[n * 2] = xs[i];
+            xy[n * 2 + 1] = ys[i];
+            rgb[n * 3] = on ? sr : r;
+            rgb[n * 3 + 1] = on ? sg : g;
+            rgb[n * 3 + 2] = on ? sb : b;
+            ++n;
         }
+        renderer.AddPolylineSmooth(xy, n, false, thickness, r, g, b, a,
+                                   (state && !onlyState) ? rgb : nullptr);
     }
 }
 
@@ -478,21 +467,12 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (rawCount > want) rawCount = want;
     }
 
-    // Thinned to about one point per PointSpacingPixels of plot width (10 s
-    // at 144 Hz is 1440 samples, more than the plot has pixels). Buckets are
-    // fixed to ABSOLUTE sample numbers and each point keeps its own sample's
-    // x, so a point keeps its shape as it scrolls left. Buckets counted back
-    // from the newest sample (as before 26.11.22.8) moved every boundary with
-    // each new sample and picked a different sample for every point, so the
-    // whole line's shape wobbled while it scrolled. Each point is the last
-    // sample of its bucket (plus the newest sample); lockup/spin take the
-    // bucket's peak so a brief slip still shows.
+    // Slip bars only: thinned to about one bar per PointSpacingPixels of plot
+    // width. Buckets are fixed to ABSOLUTE sample numbers so a bar keeps its
+    // shape as it scrolls left; each takes the bucket's peak so a brief slip
+    // still shows. (The pedal lines below use every sample.)
     static PedalTraceStore::Sample samples[PedalTraceStore::kHistory];
     static int rawIdx[PedalTraceStore::kHistory];
-    // Per point: ABS (brake) / TC (throttle) cutting the pedal anywhere in
-    // its bucket -- the gap between pedal and after-electronics value.
-    static unsigned char absOn[PedalTraceStore::kHistory], tcOn[PedalTraceStore::kHistory];
-    const float gapMin = cfg.electronicsMinGap > 0.005f ? cfg.electronicsMinGap : 0.005f;
     int count = 0;
     int stride = 1;
     {
@@ -508,7 +488,6 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         int ri = static_cast<int>(first % PedalTraceStore::kHistory);
         int phase = static_cast<int>((first + 1) % stride);
         PedalTraceStore::Sample acc = ring[ri];
-        bool accAbs = false, accTc = false;
         for (int i = 0; i < rawCount; ++i)
         {
             const PedalTraceStore::Sample& s = ring[ri];
@@ -518,18 +497,13 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             ri = next;
             if (s.lockup > acc.lockup) acc.lockup = s.lockup;
             if (s.spin > acc.spin) acc.spin = s.spin;
-            if (s.brakeRaw - s.brakeActual > gapMin) accAbs = true;
-            if (s.throttleRaw - s.throttleActual > gapMin) accTc = true;
             if (!bucketEnd) continue;
             PedalTraceStore::Sample out = s;
             out.lockup = acc.lockup;
             out.spin = acc.spin;
             samples[count] = out;
             rawIdx[count] = i;
-            absOn[count] = accAbs ? 1 : 0;
-            tcOn[count] = accTc ? 1 : 0;
             ++count;
-            accAbs = accTc = false;
             if (i + 1 < rawCount) acc = ring[next];
         }
         if (count < 2)
@@ -586,11 +560,12 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float bgCornerRadiusPx = cfg.bgCornerRadiusPx * uiScale;
     const float borderThicknessPx = cfg.borderThicknessPx * uiScale;
 
-    const float w = screenWidth * cfg.widthFraction * cfg.scale;
+    // Whole pixels, so the line's pixel columns sit on the screen's grid.
+    const float w = floorf(screenWidth * cfg.widthFraction * cfg.scale + 0.5f);
     const float h = screenHeight * cfg.heightFraction * cfg.scale;
     const float centerX = screenWidth * cfg.centerXFraction;
     const float centerY = screenHeight * cfg.centerYFraction;
-    const float x0 = centerX - w * 0.5f;
+    const float x0 = floorf(centerX - w * 0.5f + 0.5f);
     const float y0 = centerY - h * 0.5f;
     const float y1 = centerY + h * 0.5f;
 
@@ -607,12 +582,24 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float bgCenterY = (plotTop + yBottom) * 0.5f;
     const float bgHalfW = w * 0.5f;
     const float bgHalfH = (yBottom - plotTop) * 0.5f;
-    // Registered with the FULL panel box (strips included), not the plot-only
-    // background above -- the strips are part of what you are dragging.
+    // LineThickness and ValueTextSize are pixels on a 1440-line screen, scaled
+    // with the screen like the rest of the panel.
+    const float pxScale = static_cast<float>(screenHeight) / 1440.0f * cfg.scale;
+    // Room for the pedal % beside the graph: left of it, or right where the
+    // screen's left edge leaves none.
+    const float valueH = cfg.valueTextSize > 0.0f ? floorf(cfg.valueTextSize * pxScale + 0.5f) : 0.0f;
+    const float valueW = valueH > 0.0f ? renderer.MeasureText("100%", valueH) + valueH * 0.3f : 0.0f;
+    const bool valueLeft = floorf(x0 - valueW) >= 0.0f;
+    // Registered with the FULL panel box (strips and % included), not the
+    // plot-only background above -- they are part of what you are dragging,
+    // and nothing else should be placed over them.
     Layout::Register("Pedal trace", "PedalTrace", "CenterXFraction", "CenterYFraction",
                      &g_pedalConfig.centerXFraction, &g_pedalConfig.centerYFraction,
-                     centerX, centerY, w * 0.5f, h * 0.5f,
+                     centerX + (valueLeft ? -0.5f : 0.5f) * valueW, centerY, (w + valueW) * 0.5f, h * 0.5f,
                      &g_pedalConfig.scale, "Scale");
+    Layout::AddStretch(&g_pedalConfig.centerXFraction, &g_pedalConfig.centerYFraction,
+                       &g_pedalConfig.widthFraction, "WidthFraction",
+                       &g_pedalConfig.heightFraction, "HeightFraction");
 
     renderer.AddFilledRoundedRect(bgCenterX, bgCenterY, bgHalfW, bgHalfH, bgCornerRadiusPx, 0.0f,
                                   cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA * s_displayAlpha);
@@ -636,7 +623,6 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const long long firstAbs = total - rawCount;
     for (int i = 0; i < count; ++i)
         xs[i] = static_cast<float>(x0 + w - shift + static_cast<double>(firstAbs + rawIdx[i]) * dxRaw);
-    const float thickness = h * 0.035f > 2.0f ? h * 0.035f : 2.0f;
 
     // Lockup strip (top) and spin strip (just below it). Each bar grows
     // upward from the floor of its strip as magnitude increases -- like a VU
@@ -652,45 +638,109 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             const float halfH = maxBarHalfH * samples[i].lockup;
             renderer.AddFilledRect(x, lockupFloorY - halfH, dx * 0.6f, halfH, 0.0f,
-                                   cfg.lockupR, cfg.lockupG, cfg.lockupB, samples[i].lockup * s_displayAlpha);
+                                   cfg.absR, cfg.absG, cfg.absB, samples[i].lockup * s_displayAlpha);
         }
         if (samples[i].spin > 0.0f)
         {
             const float halfH = maxBarHalfH * samples[i].spin;
             renderer.AddFilledRect(x, spinFloorY - halfH, dx * 0.6f, halfH, 0.0f,
-                                   cfg.spinR, cfg.spinG, cfg.spinB, samples[i].spin * s_displayAlpha);
+                                   cfg.tcR, cfg.tcG, cfg.tcB, samples[i].spin * s_displayAlpha);
         }
     }
 
-    // Pedal lines, coloured where ABS (brake) or TC (throttle) is cutting
-    // in; the after-electronics line underneath only where it differs.
-    // 26.11.12-26.12.03 drew that line everywhere and, where it matched the
-    // pedal, only its soft edge (a vertex saving), which made the colours
-    // patchy wherever the brake-pressure estimate wobbled round the pedal
-    // (Micha: "odd/noisy colours"). Now plain lines, drawn whole or not at all.
-    static int s_keep[4][PedalTraceStore::kHistory];
-    int keepCount[4];
-    keepCount[0] = ThinTrace(samples, count, 0, s_keep[0], cfg.showElectronicsColour ? tcOn : nullptr);
-    keepCount[1] = ThinTrace(samples, count, 1, s_keep[1], tcOn);
-    keepCount[2] = ThinTrace(samples, count, 2, s_keep[2], cfg.showElectronicsColour ? absOn : nullptr);
-    keepCount[3] = ThinTrace(samples, count, 3, s_keep[3], absOn);
+    // Pedal lines, continuous, coloured where ABS (brake) or TC (throttle) is
+    // cutting in; the after-electronics line underneath only where it differs.
+    const float thickness = (std::max)(1.0f, cfg.lineThickness * pxScale);
+
+    const float gapMin = cfg.electronicsMinGap > 0.005f ? cfg.electronicsMinGap : 0.005f;
+    // Line points about 2 px apart (more for thick lines): closer ones make
+    // the ribbon's corners fold over each other. Chosen by ABSOLUTE sample
+    // number, so the same samples are used while the line scrolls.
+    const float pointGap = (std::max)(2.0f, thickness * 0.4f);
+    const int lineStep = (std::max)(1, static_cast<int>(ceilf(pointGap / dxRaw)));
+
+    static float lineX[PedalTraceStore::kHistory];
+    static float lineY[4][PedalTraceStore::kHistory];
+    static unsigned char absOn[PedalTraceStore::kHistory], tcOn[PedalTraceStore::kHistory];
+    const int firstSlot = static_cast<int>(firstAbs % PedalTraceStore::kHistory);
+    int points = 0;
+    bool abs = false, tc = false;
+    for (int i = 0; i < rawCount; ++i)
+    {
+        const PedalTraceStore::Sample& s = ring[(firstSlot + i) % PedalTraceStore::kHistory];
+        if (s.brakeRaw - s.brakeActual > gapMin) abs = true;
+        if (s.throttleRaw - s.throttleActual > gapMin) tc = true;
+        const bool newest = (i == rawCount - 1);
+        if (i != 0 && !newest && (firstAbs + i) % lineStep != 0)
+            continue;
+
+        // Light smoothing: weighted average of the neighbouring samples
+        // (nearest weigh most), which rounds off the telemetry's small steps.
+        float sum[4] = {};
+        float weights = 0.0f;
+        for (int k = -cfg.lineSmoothing; k <= cfg.lineSmoothing; ++k)
+        {
+            int n = i + k;
+            if (n < 0) n = 0;
+            if (n >= rawCount) n = rawCount - 1;
+            const PedalTraceStore::Sample& q = ring[(firstSlot + n) % PedalTraceStore::kHistory];
+            const float weight = static_cast<float>(cfg.lineSmoothing + 1 - (k < 0 ? -k : k));
+            for (int ch = 0; ch < 4; ++ch) sum[ch] += ChannelValue(q, ch) * weight;
+            weights += weight;
+        }
+
+        const float x = static_cast<float>(x0 + w - shift + static_cast<double>(firstAbs + i) * dxRaw);
+        // The newest sample can land right on the previous point: replace it.
+        if (newest && points > 1 && x - lineX[points - 1] < 1.0f)
+        {
+            --points;
+            abs = abs || absOn[points];
+            tc = tc || tcOn[points];
+        }
+        lineX[points] = x;
+        for (int ch = 0; ch < 4; ++ch) lineY[ch][points] = yBottom - sum[ch] / weights * plotH;
+        absOn[points] = abs ? 1 : 0;
+        tcOn[points] = tc ? 1 : 0;
+        abs = tc = false;
+        ++points;
+    }
+
     const float kResultAlpha = 0.4f;
     if (cfg.showElectronicsLine)
     {
-        DrawTrace(renderer, samples, xs, s_keep[1], keepCount[1], yBottom, plotH, thickness,
-                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha, 1,
-                  nullptr, 0, 0, 0, tcOn);
-        DrawTrace(renderer, samples, xs, s_keep[3], keepCount[3], yBottom, plotH, thickness,
-                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha, 3,
-                  nullptr, 0, 0, 0, absOn);
+        DrawCurve(renderer, lineX, lineY[1], tcOn, points, thickness,
+                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha,
+                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, true);
+        DrawCurve(renderer, lineX, lineY[3], absOn, points, thickness,
+                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha,
+                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, true);
     }
     const bool col = cfg.showElectronicsColour;
-    DrawTrace(renderer, samples, xs, s_keep[0], keepCount[0], yBottom, plotH, thickness,
-              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha, 0,
-              col ? tcOn : nullptr, cfg.tcR, cfg.tcG, cfg.tcB);
-    DrawTrace(renderer, samples, xs, s_keep[2], keepCount[2], yBottom, plotH, thickness,
-              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha, 2,
-              col ? absOn : nullptr, cfg.absR, cfg.absG, cfg.absB);
+    DrawCurve(renderer, lineX, lineY[0], col ? tcOn : nullptr, points, thickness,
+              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha,
+              cfg.tcR, cfg.tcG, cfg.tcB, false);
+    DrawCurve(renderer, lineX, lineY[2], col ? absOn : nullptr, points, thickness,
+              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha,
+              cfg.absR, cfg.absG, cfg.absB, false);
+
+    // Current pedal positions, left of the graph: throttle at the top, brake at
+    // the bottom, each in its line's colour. Newest sample, not smoothed. To
+    // the right of it instead where the screen's left edge leaves no room.
+    if (valueH > 0.0f)
+    {
+        const PedalTraceStore::Sample& latest = ring[(total - 1) % PedalTraceStore::kHistory];
+        const float textH = valueH;
+        const float right = floorf(valueLeft ? x0 - textH * 0.3f : x0 + w + valueW);
+        char text[8];
+        snprintf(text, sizeof(text), "%d%%", static_cast<int>(latest.throttleRaw * 100.0f + 0.5f));
+        renderer.AddText(right, floorf(plotTop), text, textH,
+                         cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha,
+                         Renderer::HAlign::Right);
+        snprintf(text, sizeof(text), "%d%%", static_cast<int>(latest.brakeRaw * 100.0f + 0.5f));
+        renderer.AddText(right, floorf(yBottom - textH), text, textH,
+                         cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha,
+                         Renderer::HAlign::Right);
+    }
 
     // The FFB line was removed (user, 2026-11-27): pedals only.
 

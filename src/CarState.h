@@ -32,6 +32,8 @@ struct CarPos
     // class or name actually changes -- it used to be up to 28 case-
     // insensitive substring scans per car per frame in the radar's draw.
     int footprint;
+    // Slot of this car's 3D-model shape (CarModel::Get), -1 = none.
+    int model;
     // Pit lane / garage stall flags and ground speed (m/s) from scoring, so the
     // radar and side bars can mute cars behind the pit wall (review F129).
     bool inPits;
@@ -51,6 +53,9 @@ struct CarPos
 // mixed grid. Returns false for -1 (no category matched).
 struct CarFootprint { float halfWidthM, halfLengthM, cornerRadiusM; };
 bool GetCarFootprint(int footprint, CarFootprint& out);
+// The outline kind for a footprint entry (CarModel::Generic): 0 closed car,
+// 1 prototype, 2 open-wheel; 0 for -1.
+int GetCarFootprintKind(int footprint);
 
 // One frame's interpolated read of every car (see CarStateStore::Read). The
 // radar and the side bars draw from the same one, so they cannot disagree by
@@ -98,6 +103,7 @@ private:
         // every Read.
         int prevIndex = -1;
         int footprint = -1;
+        int model = -1;
         bool inPits = false;
         bool inGarage = false;
         float speedMps = 0.0f;

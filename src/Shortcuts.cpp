@@ -140,7 +140,7 @@ namespace
         -1, Shortcuts::Radar, Shortcuts::SideBar, Shortcuts::Gear, Shortcuts::ShiftStats, Shortcuts::TyreLockup,
             Shortcuts::Drs, Shortcuts::BrakeCue, Shortcuts::PedalTrace,
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
-            1028, 1027, 1025, 1026,
+            1028, 1027, 1041, 1042, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
             1031, 1032, 1033, 1034, 1037, 1036,
         -4, 1021, 1022, Shortcuts::FfbGraph, 1035,
@@ -516,6 +516,7 @@ namespace
         case 1025: return LkPitLaps;    case 1026: return LkResetTower; case 1027: return LkCarNum;
         case 1028: return LkGapBox;     case 1030: return LkBenchmark;  case kUpdateCheckCode: return LkUpdate;
         case 1035: return LkGForce;     case 1036: return LkWearSpread;  case 1037: return LkMults;
+        case 1041: case 1042: return LkCarNum;
         default: return LkOther;
         }
     }
@@ -703,6 +704,9 @@ namespace
     // turning layout mode on; -1 = nothing to send. Not part of the timed
     // queue -- it never was -- so it goes out at once.
     std::atomic<int> g_tapScan{ -1 };
+    // The two-button Escape (EscapePair). Not in the queue, which is emptied
+    // outside the car: Escape is wanted in the garage and replay too.
+    std::atomic<bool> g_escapeTap{ false };
 
     // rF2's own keyboard binding for each key-pressing knob setting, read from
     // UserData\player\Controller.JSON on the input thread when the file
@@ -855,8 +859,17 @@ namespace
                 AcquireSRWLockExclusive(&g_keyQueueLock);
                 g_keyQueue.clear();
                 ReleaseSRWLockExclusive(&g_keyQueueLock);
+                g_escapeTap.store(false);
                 return;
             }
+        }
+        if (g_escapeTap.exchange(false))
+        {
+            g_heldScan = 0x01;   // DIK_ESCAPE
+            g_lastSendMs.store(nowMs);
+            SendScan(g_heldScan, false);
+            s_pressedAt = nowMs;
+            return;
         }
         KeyPress kp = {};
         AcquireSRWLockExclusive(&g_keyQueueLock);
@@ -1296,7 +1309,8 @@ namespace
                           sc.leftSettingUpButton, sc.leftSettingDownButton,
                           sc.rightSettingUpButton, sc.rightSettingDownButton,
                           tm.deltaPrevButton, tm.deltaNextButton,
-                          sc.chatUpButton, sc.chatDownButton, sc.chatSendButton };
+                          sc.chatUpButton, sc.chatDownButton, sc.chatSendButton,
+                          sc.escapeButton1, sc.escapeButton2 };
         int most = 0;
         for (int v : b)
             if (v >= 1 && v <= 128 && v > most)
@@ -1465,6 +1479,48 @@ namespace
         return btn >= 1 && btn <= 128 && buttons[btn - 1] != 0;
     }
 
+    // Two wheel buttons held together = one Escape (ShortcutConfig::
+    // escapeButton1/2, escapeHoldMs); both must be let go before the next.
+    // The pair is hidden from the code that reads `buttons` after this: a
+    // button pressed alone shows up there as a one-pass press when it is let
+    // go, and not at all if the other one was down with it.
+    struct EscapePair
+    {
+        bool was[2] = {};
+        bool paired = false;        // both were down; cleared once both are up
+        bool sent = false;
+        ULONGLONG since = 0;
+
+        void Update(unsigned char* buttons, bool live)
+        {
+            const int btn[2] = { g_shortcutConfig.escapeButton1, g_shortcutConfig.escapeButton2 };
+            if (btn[0] < 1 || btn[0] > 128 || btn[1] < 1 || btn[1] > 128 || btn[0] == btn[1])
+            {
+                *this = EscapePair();
+                return;
+            }
+            const bool now[2] = { ButtonDown(buttons, btn[0]), ButtonDown(buttons, btn[1]) };
+            const ULONGLONG nowMs = GetTickCount64();
+            if (now[0] && now[1])
+            {
+                paired = true;
+                if (!was[0] || !was[1] || !live) since = nowMs;
+                const int hold = g_shortcutConfig.escapeHoldMs > 0 ? g_shortcutConfig.escapeHoldMs : 0;
+                if (live && !sent && nowMs - since >= static_cast<ULONGLONG>(hold))
+                {
+                    sent = true;
+                    g_escapeTap.store(true);
+                }
+            }
+            for (int i = 0; i < 2; ++i)
+            {
+                buttons[btn[i] - 1] = (was[i] && !now[i] && !paired) ? 1 : 0;
+                was[i] = now[i];
+            }
+            if (!now[0] && !now[1]) paired = sent = false;
+        }
+    };
+
     // The input thread: the keyboard hotkeys, the queued key presses, rF2's
     // Toggle Cursor binding and the wheel buttons, at ~100 Hz. The render
     // thread only takes the results (atomics, or a copy under a small lock),
@@ -1484,6 +1540,7 @@ namespace
         DiState st;
         KeyboardState keys;
         CursorKeyWatch cursorWatch;
+        EscapePair escapePair;
         // Previous state per watched button, for press edges.
         const int kWatched = 13;
         bool was[kWatched] = {};
@@ -1502,6 +1559,7 @@ namespace
             // "was" states still follow the buttons.
             const bool live = GetTickCount64() - g_lastPollMs.load(std::memory_order_relaxed) <= 250;
             ReadWheelButtons(st, MaxWheelButton(), buttons);
+            escapePair.Update(buttons, live);
 
             // Each watched button and where its press goes.
             const ShortcutConfig& sc = g_shortcutConfig;
@@ -1736,6 +1794,8 @@ namespace
         case 35: return "G-force circle";
         case 36: return "Tyre wear spread (per lap)";
         case 37: return "Session multipliers (fuel / tyres)";
+        case 41: return "Class column (mixed class)";
+        case 42: return "Other classes in off-white";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -1762,6 +1822,8 @@ namespace
         case 35: return g_gForceConfig.enabled;
         case 36: return g_wearSpreadConfig.enabled;
         case 37: return g_sessionMultsConfig.enabled;
+        case 41: return g_relativeTimingConfig.showClass;
+        case 42: return g_relativeTimingConfig.dimOtherClasses;
         default: return true;
         }
     }
@@ -1838,6 +1900,14 @@ namespace
         case 36:
             g_wearSpreadConfig.enabled = !g_wearSpreadConfig.enabled;
             Config::WriteBool("WearSpread", "Enabled", g_wearSpreadConfig.enabled);
+            break;
+        case 41:
+            g_relativeTimingConfig.showClass = !g_relativeTimingConfig.showClass;
+            Config::WriteBool("RelativeTiming", "ShowClass", g_relativeTimingConfig.showClass);
+            break;
+        case 42:
+            g_relativeTimingConfig.dimOtherClasses = !g_relativeTimingConfig.dimOtherClasses;
+            Config::WriteBool("RelativeTiming", "DimOtherClasses", g_relativeTimingConfig.dimOtherClasses);
             break;
         case 37:
             g_sessionMultsConfig.enabled = !g_sessionMultsConfig.enabled;
@@ -3560,7 +3630,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
-            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37:
+            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 41: case 42:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:
