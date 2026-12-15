@@ -67,6 +67,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\TrackMap.cpp ^
   ..\src\CarLayout.cpp ^
   ..\src\CoverBox.cpp ^
+  ..\src\SettingsBox.cpp ^
   ..\src\Profiler.cpp ^
   ..\src\RelativeTiming.cpp ^
   ..\src\CarState.cpp ^
@@ -81,6 +82,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\Conditions.cpp ^
   ..\src\GForce.cpp ^
   ..\src\LastLap.cpp ^
+  ..\src\LastFlyer.cpp ^
   ..\src\SessionMults.cpp ^
   ..\src\WearSpread.cpp ^
   ..\src\CarModel.cpp ^

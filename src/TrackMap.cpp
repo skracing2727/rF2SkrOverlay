@@ -1713,11 +1713,12 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float shortHalf = margin + (halfSize - margin) * aspect;
         if (sx >= sz) halfH = shortHalf; else halfW = shortHalf;
     }
-    g_boxHalfH = halfH;
+    g_boxHalfH = halfSize;
 
     // Registered at its biggest size (user, 2026-12-01): always the full
     // square, so the box does not change size when the map loads; the map
-    // and its plate are still fitted to the track's aspect inside it.
+    // is fitted to the track's aspect inside it; the plate is the whole square
+    // (2026-12-14).
     const float regPad = cfg.bgEnabled ? cfg.bgPaddingPx * uiScale : 0.0f;   // plate padding is inside the box too
     Layout::Register("Track map", "TrackMap", "PosXFraction", "PosYFraction",
                      &g_trackMapConfig.posXFraction, &g_trackMapConfig.posYFraction,
@@ -1734,7 +1735,7 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (cfg.bgEnabled)
     {
         const float pad = cfg.bgPaddingPx * uiScale;
-        renderer.AddFilledRoundedRect(centerX, centerY, halfW + pad, halfH + pad,
+        renderer.AddFilledRoundedRect(centerX, centerY, halfSize + pad, halfSize + pad,
                                       cfg.bgCornerRadiusPx * uiScale, 0.0f,
                                       cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
     }

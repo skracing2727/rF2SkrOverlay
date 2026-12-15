@@ -21,6 +21,7 @@ struct ScoringInfoV01;
 namespace PitStint
 {
     void OnScoring(const ScoringInfoV01& info);   // scoring thread
+    void MissedSome();   // scoring thread: the HUD was off, stops may have been missed
     // Laps since this car's last stop; false = not known.
     bool Get(long carId, int& laps);
     // Pit stops this race. rF2's mNumPitstops misses stops of other cars online,

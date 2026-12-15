@@ -1,6 +1,7 @@
 #pragma once
 #include <d3d11.h>
 #include <vector>
+#include <functional>
 
 // Minimal immediate-mode 2D shape renderer, drawn directly into the game's own
 // back buffer. No text, no images -- just colored triangles. Positions are
@@ -52,6 +53,14 @@ public:
     void AddPolylineSmooth(const float* xy, int count, bool closed, float thickness, float r, float g, float b, float a,
                            const float* rgbPerPoint = nullptr);
 
+    // The area between a curve (xy pairs, screen pixels, left to right) and a
+    // horizontal baseline at y = baseY, filled with a vertical gradient: alpha
+    // aTop along the curve, aBottom at the baseline, interpolated per pixel by
+    // the GPU. 'rgbPerPoint' (3 floats per point), when given, overrides r/g/b
+    // point by point. Used for the pedal trace's shaded area.
+    void AddAreaGradient(const float* xy, int count, float baseY, float r, float g, float b,
+                         float aTop, float aBottom, const float* rgbPerPoint = nullptr);
+
     enum class HAlign { Left, Center, Right };
 
     // Text is a separate textured batch (see EndFrame) -- shapes and text can
@@ -101,6 +110,8 @@ public:
     // hold NDC positions) or a rebuilt glyph atlas (text holds old UVs).
     // Throttle caches from an older generation are not replayed (F374/F375).
     unsigned Generation() const { return m_generation; }
+    // A setting changed: every throttled box redraws instead of replaying.
+    void InvalidateCaches() { ++m_generation; }
     void SetTextBackgroundStyle(float r, float g, float b, float a, float paddingPx, float cornerRadiusPx);
 
 private:
@@ -242,6 +253,9 @@ private:
     // BeginTopLayer's split points (shape, text vertex indices), in order.
     struct LayerSplit { size_t shape; size_t text; };
     std::vector<LayerSplit> m_layers;
+    // From here on, what is drawn belongs to panel 'id' (Layout::Register).
+    struct PanelMark { const void* id; size_t shape; size_t text; };
+    std::vector<PanelMark> m_marks;
 
 public:
     // Lets a widget throttled below full frame rate (see the tier notes on
@@ -254,12 +268,13 @@ public:
         std::vector<Vertex> shapeVerts;
         std::vector<TextVertex> textVerts;
         std::vector<StaticInsert> inserts;   // static batches drawn in the captured range
+        std::vector<PanelMark> marks;        // which panel drew what (MarkPanel)
         bool valid = false;
         unsigned generation = 0;             // Renderer::Generation() when captured
     };
     // insertCount: only inserts added after the mark belong to the capture,
     // not one another widget added exactly at it (review F156).
-    struct CaptureMark { size_t shapeCount; size_t textCount; size_t insertCount; };
+    struct CaptureMark { size_t shapeCount; size_t textCount; size_t insertCount; size_t markCount; };
 
     // Call right before running normal draw logic...
     CaptureMark BeginCapture() const;
@@ -268,5 +283,11 @@ public:
     // On a throttled-out frame, call this INSTEAD of the normal draw logic
     // to re-append the last captured geometry unchanged.
     void Replay(const Cache& cache);
+    // Layout mode's drag view: what is queued from now on belongs to panel
+    // 'id'; drop everything queued so far this frame; keep only the parts of a
+    // capture for which keep(panel id, middle x, middle y in pixels) is true.
+    void MarkPanel(const void* id) { m_marks.push_back({ id, m_vertices.size(), m_textVertices.size() }); }
+    void DropQueued();
+    void FilterCache(Cache& cache, const std::function<bool(const void*, float, float)>& keep) const;
     bool CacheCurrent(const Cache& cache) const { return cache.valid && cache.generation == m_generation; }
 };

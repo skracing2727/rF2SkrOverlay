@@ -283,6 +283,8 @@ namespace
 "; for this many seconds (requiring both avoids fading during a normal\n"
 "; lift-and-coast mid-corner), and fades back in over the same duration.\n"
 "IdleFadeSeconds=2.0\n"
+"; 1 = fade out when idle as above, 0 = always shown.\n"
+"IdleFade=1\n"
 "\n"
 "; Width of the pedal lines in pixels at 1440p (1-20), and their smoothing (0 = off,\n"
 "; 8 = very smooth).\n"
@@ -290,6 +292,10 @@ namespace
 "LineSmoothing=2\n"
 "; Height of the pedal % values left of the graph, in pixels at 1440p. 0 = hidden.\n"
 "ValueTextSize=30.0\n"
+"; Width of the thin line drawn where ABS / TC cuts in, in pixels at 1440p (1-20).\n"
+"ResultLineThickness=2.0\n"
+"; Shaded area under each pedal line: opacity at the line, 0 = off, 1 = solid.\n"
+"FillAlpha=0.5\n"
 "\n"
 "[BrakeCue]\n"
 "; 1 = beep at your best lap's braking points, 0 = disabled entirely.\n"
@@ -584,6 +590,9 @@ namespace
 "; gear panel; not separately positionable.\n"
 "AbsTcBoxEnabled=1\n"
 "AbsTcBoxGapPixels=14.0\n"
+"; AbsDetection=0: do not guess ABS from the wheel brake pressure (it can\n"
+"; light ABS when it is not working); then only the ABS driving aid lights it.\n"
+"AbsDetection=1\n"
 "; Four-corner tyre lockup box: 2x2 grid (FL/FR front, RL/RR rear) next to\n"
 "; the speed panel, each quadrant lit BY INTENSITY the moment that wheel is\n"
 "; locking under braking -- reuses LockSlipThreshold above as the cutoff,\n"
@@ -1018,6 +1027,15 @@ namespace
 "; Up/Page Down pick the left / right setting. Wheel buttons (1-128, 0 =\n"
 "; none) can do the same; *Up/*Down change the picked setting.\n"
 "ShowKnobBox=1\n"
+"; Moza KS wheel only: 1 = use that wheel's button numbers instead of the ones\n"
+"; below, with a function of its own (or None) on each button pair and rotary.\n"
+"; Left stick right / left: next / previous list. Other wheels: leave at 0.\n"
+"MozaKsWheel=0\n"
+"KsLeftButtonsFunction=ABS\n"
+"KsRightButtonsFunction=TC power cut\n"
+"KsLeftRotaryFunction=Front anti-roll bar\n"
+"KsCentreRotaryFunction=Engine mixture\n"
+"KsRightRotaryFunction=Rear anti-roll bar\n"
 "ElementToggleButton=0\n"
 "; Hold these two wheel buttons together for EscapeHoldMs to press Escape in rF2. 0 = off.\n"
 "EscapeButton1=0\n"
@@ -1121,6 +1139,9 @@ namespace
 "; Each car's body damage as a small icon: 8 spots around the car, grey\n"
 "; none, yellow some, red heavy. Also widens telemetry to the whole field.\n"
 "ShowDamage=1\n"
+"; Last 5 minutes of qualifying: the header counts down to the last moment\n"
+"; you can still start a flying lap (green), red when it is too late.\n"
+"ShowLastFlyingLap=1\n"
 "; Mixed-class sessions, standings: ShowClass = each car's class in its own\n"
 "; column; DimOtherClasses = cars outside your class in off-white text\n"
 "; (OtherClassColorR/G/B) instead of the usual colours.\n"
@@ -1149,7 +1170,37 @@ namespace
         s_seen->push_back(SeenKey{ section, key, value ? value : "" });
     }
 
-    float ReadFloat(const char* section, const char* key, float def)
+    // The settings window's list (Config::Settings). Every Load() line reads
+    // "x = ReadFloat(section, key, x)", so the default, taken by reference, IS
+    // the live variable. Only addresses inside this DLL's own data count: a
+    // temporary or a local could never be changed later.
+    std::vector<Config::Setting> s_settings;
+    void NoteSetting(Config::Setting::Type type, const char* section, const char* key, const void* live, float def,
+                     bool hasRange = false, float lo = 0.0f, float hi = 0.0f)
+    {
+        if (!s_seen) return;
+        static const char* s_begin = nullptr;
+        static const char* s_end = nullptr;
+        if (!s_begin)
+        {
+            HMODULE self = nullptr;
+            GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               reinterpret_cast<LPCSTR>(&NoteSetting), &self);
+            const char* base = reinterpret_cast<const char*>(self);
+            const IMAGE_NT_HEADERS* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+            s_begin = base;
+            s_end = base + nt->OptionalHeader.SizeOfImage;
+        }
+        const char* at = static_cast<const char*>(live);
+        if (at < s_begin || at >= s_end) return;
+        for (const Config::Setting& s : s_settings) if (s.section == section && s.key == key) return;   // read again: the first default stays
+        Config::Setting s;
+        s.type = type; s.section = section; s.key = key; s.value = const_cast<void*>(live); s.def = def;
+        s.hasRange = hasRange; s.lo = lo; s.hi = hi;
+        s_settings.push_back(s);
+    }
+
+    float ReadFloatRaw(const char* section, const char* key, float def)
     {
         char buf[64];
         char defStr[64];
@@ -1168,15 +1219,23 @@ namespace
         return static_cast<float>(v);
     }
 
-    // Review F326/F415: Scale and divisor values clamped at load, not only while dragging.
-    float ReadFloatClamped(const char* section, const char* key, float def, float lo, float hi)
+    float ReadFloat(const char* section, const char* key, const float& def)
     {
-        const float v = ReadFloat(section, key, def);
+        NoteSetting(Config::Setting::Float, section, key, &def, def);
+        return ReadFloatRaw(section, key, def);
+    }
+
+    // Review F326/F415: Scale and divisor values clamped at load, not only while dragging.
+    float ReadFloatClamped(const char* section, const char* key, const float& def, float lo, float hi)
+    {
+        NoteSetting(Config::Setting::Float, section, key, &def, def, true, lo, hi);
+        const float v = ReadFloatRaw(section, key, def);
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    bool ReadBool(const char* section, const char* key, bool def)
+    bool ReadBool(const char* section, const char* key, const bool& def)
     {
+        NoteSetting(Config::Setting::Bool, section, key, &def, def ? 1.0f : 0.0f);
         // Review F219/F326: accept true/false/yes/no/on/off; anything else keeps the default.
         NoteKey(section, key, def ? "1" : "0");
         char buf[32];
@@ -1194,8 +1253,9 @@ namespace
         return n != 0;
     }
 
-    int ReadInt(const char* section, const char* key, int def)
+    int ReadInt(const char* section, const char* key, const int& def)
     {
+        NoteSetting(Config::Setting::Int, section, key, &def, static_cast<float>(def));
         char defStr[16];
         sprintf_s(defStr, "%d", def);
         NoteKey(section, key, defStr);
@@ -1286,6 +1346,22 @@ namespace
             { "GForce", "TrailSeconds", "How long the G-force dot's trail takes to fade, seconds (0.5-10)." },
             { "Radar", "UseCarModel", "1 = each car's real size from its own 3D model where the game files allow." },
             { "Radar", "CarOutline", "1 = draw cars as their top-down outline, 0 = rounded boxes." },
+            { "GForce", "SmoothMs", "Smoothing of the dot in milliseconds (20-400). Higher = steadier, slower to react." },
+            { "GForce", "TrailLine", "1 = trail as one fading line, 0 = a soft blur." },
+            { "GForce", "TrailWidth", "Thickness of the trail line, 1 = normal (0.5-4)." },
+            { "GForce", "GridWidth", "Thickness of the rings and cross hairs, 1 = normal (0.5-5)." },
+            { "GForce", "ShowPeakText", "1 = CORNER / BRAKE peaks under the circle, 0 = hidden (smaller box)." },
+            { "GForce", "ShowAxisLabels", "1 = small HORIZONTAL G / VERTICAL G captions when the up/down bar is shown." },
+            { "GForce", "VerticalRangeG", "Up/down bar: g at its top and bottom (0.2-5)." },
+            { "GForce", "VerticalOffsetG", "Up/down bar: g the game reads standing still, taken off first (-2 to 2)." },
+            { "TyreTemps", "ShowMeans", "Beside each tyre: 0 = nothing, 1 = mean of its three zones, 2 = their max and min." },
+            { "TyreTemps", "ShowCarcass", "1 = carcass temperature under each tyre." },
+            { "TyreTemps", "LiveValues", "1 = temperatures right now, 0 = from the last completed corner." },
+            { "RelativeTiming", "OwnClassOnly", "1 = the standings list only your own class, with class positions." },
+            { "RelativeTiming", "TimeDecimals", "Decimals of lap times and gaps in the standings (1-3)." },
+            { "PedalTrace", "IdleFade", "1 = fade out when idle (IdleFadeSeconds), 0 = always shown." },
+            { "PedalTrace", "ResultLineThickness", "Width of the thin line where ABS / TC cuts in, in pixels at 1440p (1-20)." },
+            { "PedalTrace", "FillAlpha", "Shaded area under the pedal lines: opacity at the line, 0 = off, 1 = solid." },
             { "PedalTrace", "LineThickness", "Width of the pedal lines in pixels at 1440p (1-20)." },
             { "PedalTrace", "LineSmoothing", "Smoothing of the pedal lines: 0 = off, 8 = very smooth." },
             { "PedalTrace", "ValueTextSize", "Height of the pedal % values in pixels at 1440p, 0 = hidden." },
@@ -1426,6 +1502,9 @@ namespace
         Log::Write("Config: added %d missing settings in %d sections to %s", count, static_cast<int>(missing.size()), s_iniPath);
     }
 }
+
+const std::vector<Config::Setting>& Config::Settings() { return s_settings; }
+const char* Config::SettingNote(const char* section, const char* key) { return KeyNote(section, key); }
 
 void Config::Load()
 {
@@ -1593,6 +1672,9 @@ void Config::Load()
     if (sc.listTextSize < 0 || sc.listTextSize > 2) sc.listTextSize = 0;
     sc.messageScale = ReadFloat("Shortcuts", "MessageScale", sc.messageScale);
     sc.startupHintSeconds = ReadFloat("Shortcuts", "StartupHintSeconds", sc.startupHintSeconds);
+    sc.mozaKsWheel = ReadBool("Shortcuts", "MozaKsWheel", sc.mozaKsWheel);
+    for (int i = 0; i < 5; ++i)
+        ReadString("Shortcuts", ShortcutConfig::kControlKey[i], sc.controlFunction[i], sizeof(sc.controlFunction[i]));
     sc.chatUpButton = ReadInt("Shortcuts", "ChatUpButton", sc.chatUpButton);
     sc.chatDownButton = ReadInt("Shortcuts", "ChatDownButton", sc.chatDownButton);
     sc.chatSendButton = ReadInt("Shortcuts", "ChatSendButton", sc.chatSendButton);
@@ -1789,6 +1871,9 @@ void Config::Load()
     if (p.lineSmoothing < 0) p.lineSmoothing = 0;
     if (p.lineSmoothing > 8) p.lineSmoothing = 8;
     p.valueTextSize = ReadFloatClamped("PedalTrace", "ValueTextSize", p.valueTextSize, 0.0f, 100.0f);
+    p.resultLineThickness = ReadFloatClamped("PedalTrace", "ResultLineThickness", p.resultLineThickness, 1.0f, 20.0f);
+    p.fillAlpha = ReadFloatClamped("PedalTrace", "FillAlpha", p.fillAlpha, 0.0f, 1.0f);
+    p.idleFadeEnabled = ReadBool("PedalTrace", "IdleFade", p.idleFadeEnabled);
 
     BrakeCueConfig& b = g_brakeCueConfig;
     b.enabled = ReadBool("BrakeCue", "Enabled", b.enabled);
@@ -1937,6 +2022,7 @@ void Config::Load()
     gd.spinSlipB = ReadFloat("GearDisplay", "SpinSlipColorB", gd.spinSlipB);
     gd.absTcBoxEnabled = ReadBool("GearDisplay", "AbsTcBoxEnabled", gd.absTcBoxEnabled);
     gd.showAbs = ReadBool("GearDisplay", "ShowAbs", gd.showAbs);
+    gd.absFromPressure = ReadBool("GearDisplay", "AbsDetection", gd.absFromPressure);
     gd.showTc = ReadBool("GearDisplay", "ShowTc", gd.showTc);
     gd.absTcBoxGapPx = ReadFloat("GearDisplay", "AbsTcBoxGapPixels", gd.absTcBoxGapPx);
     gd.tyreLockupBoxEnabled = ReadBool("GearDisplay", "TyreLockupBoxEnabled", gd.tyreLockupBoxEnabled);
@@ -2080,7 +2166,14 @@ void Config::Load()
     tt.rowGapPx = ReadFloat("TyreTemps", "RowGapPixels", tt.rowGapPx);
     tt.columnGapPx = ReadFloat("TyreTemps", "ColumnGapPixels", tt.columnGapPx);
     tt.swapInsideOutside = ReadBool("TyreTemps", "SwapInsideOutside", tt.swapInsideOutside);
-    tt.showMeans = ReadBool("TyreTemps", "ShowMeans", tt.showMeans);
+    tt.showMeans = ReadInt("TyreTemps", "ShowMeans", tt.showMeans);
+    if (tt.showMeans < 0 || tt.showMeans > 2) tt.showMeans = 1;
+    tt.showCarcass = ReadBool("TyreTemps", "ShowCarcass", tt.showCarcass);
+    tt.liveValues = ReadBool("TyreTemps", "LiveValues", tt.liveValues);
+    tt.bgR = ReadFloatClamped("TyreTemps", "BackgroundR", tt.bgR, 0.0f, 1.0f);
+    tt.bgG = ReadFloatClamped("TyreTemps", "BackgroundG", tt.bgG, 0.0f, 1.0f);
+    tt.bgB = ReadFloatClamped("TyreTemps", "BackgroundB", tt.bgB, 0.0f, 1.0f);
+    tt.bgA = ReadFloatClamped("TyreTemps", "BackgroundA", tt.bgA, 0.0f, 1.0f);
     tt.cornerEnterG = ReadFloat("TyreTemps", "CornerEnterG", tt.cornerEnterG);
     tt.cornerExitG = ReadFloat("TyreTemps", "CornerExitG", tt.cornerExitG);
     tt.enterHoldSeconds = ReadFloat("TyreTemps", "EnterHoldSeconds", tt.enterHoldSeconds);
@@ -2114,10 +2207,13 @@ void Config::Load()
     if (fg.bandsPerDecade < 0) fg.bandsPerDecade = 0;
     if (fg.bandsPerDecade > 30) fg.bandsPerDecade = 30;
     fg.bgA = ReadFloat("FfbGraph", "BackgroundAlpha", fg.bgA);
+    fg.bgR = ReadFloatClamped("FfbGraph", "BackgroundR", fg.bgR, 0.0f, 1.0f);
+    fg.bgG = ReadFloatClamped("FfbGraph", "BackgroundG", fg.bgG, 0.0f, 1.0f);
+    fg.bgB = ReadFloatClamped("FfbGraph", "BackgroundB", fg.bgB, 0.0f, 1.0f);
 
     CoverBoxConfig& cb = g_coverBoxConfig;
     cb.count = ReadInt("CoverBox", "Count", cb.count);
-    if (cb.count < 1) cb.count = 1;
+    if (cb.count < 0) cb.count = 0;
     if (cb.count > CoverBoxConfig::kMaxBoxes) cb.count = CoverBoxConfig::kMaxBoxes;
     for (int i = 0; i < CoverBoxConfig::kMaxBoxes; ++i)
     {
@@ -2160,6 +2256,9 @@ void Config::Load()
     tm.lateralEnabled = ReadBool("TrackMap", "LateralEnabled", tm.lateralEnabled);
     tm.lateralFlip = ReadBool("TrackMap", "LateralFlip", tm.lateralFlip);
     tm.bgA = ReadFloat("TrackMap", "BackgroundAlpha", tm.bgA);
+    tm.bgR = ReadFloatClamped("TrackMap", "BackgroundR", tm.bgR, 0.0f, 1.0f);
+    tm.bgG = ReadFloatClamped("TrackMap", "BackgroundG", tm.bgG, 0.0f, 1.0f);
+    tm.bgB = ReadFloatClamped("TrackMap", "BackgroundB", tm.bgB, 0.0f, 1.0f);
     tm.useTrackAiw = ReadBool("TrackMap", "UseTrackAiw", tm.useTrackAiw);
     tm.showPitLane = ReadBool("TrackMap", "ShowPitLane", tm.showPitLane);
     tm.pitLaneWidthPx = ReadFloat("TrackMap", "PitLaneWidthPixels", tm.pitLaneWidthPx);
@@ -2261,6 +2360,11 @@ void Config::Load()
     rt.showPenaltyKind = ReadBool("RelativeTiming", "ShowPenaltyKind", rt.showPenaltyKind);
     rt.showTyreIcon = ReadBool("RelativeTiming", "ShowTyreIcon", rt.showTyreIcon);
     rt.showClassLine = ReadBool("RelativeTiming", "ShowClassLine", rt.showClassLine);
+    rt.showLastFlyer = ReadBool("RelativeTiming", "ShowLastFlyingLap", rt.showLastFlyer);
+    rt.ownClassOnly = ReadBool("RelativeTiming", "OwnClassOnly", rt.ownClassOnly);
+    rt.timeDecimals = ReadInt("RelativeTiming", "TimeDecimals", rt.timeDecimals);
+    if (rt.timeDecimals < 1) rt.timeDecimals = 1;
+    if (rt.timeDecimals > 3) rt.timeDecimals = 3;
     rt.showCarNumber = ReadBool("RelativeTiming", "ShowCarNumber", rt.showCarNumber);
     rt.showGapBox = ReadBool("RelativeTiming", "ShowGapBox", rt.showGapBox);
     rt.gapPosXFraction = ReadFloat("RelativeTiming", "GapBoxPosXFraction", rt.gapPosXFraction);
@@ -2324,6 +2428,7 @@ void Config::Load()
     FuelSaveConfig& fs = g_fuelSaveConfig;
     fs.enabled = ReadBool("FuelSave", "Enabled", fs.enabled);
     fs.stintMinutes = ReadFloat("FuelSave", "StintMinutes", fs.stintMinutes);
+    if (fs.stintMinutes < 0.0f) fs.stintMinutes = -1.0f;   // auto
     fs.boxMode = ReadInt("FuelSave", "FuelBoxMode", fs.boxMode);
     if (fs.boxMode < 0 || fs.boxMode > 1) fs.boxMode = 1;
     fs.requiredStops = ReadInt("FuelSave", "RequiredStops", fs.requiredStops);
@@ -2372,6 +2477,7 @@ void Config::Load()
 
     FfbLevelConfig& ffl = g_ffbLevelConfig;
     ffl.enabled = ReadBool("FfbLevel", "Enabled", ffl.enabled);
+    ffl.vertical = ReadBool("FfbLevel", "Vertical", ffl.vertical);
     ffl.centerXFraction = ReadFloat("FfbLevel", "CenterXFraction", ffl.centerXFraction);
     ffl.centerYFraction = ReadFloat("FfbLevel", "CenterYFraction", ffl.centerYFraction);
     ffl.scale = ReadFloat("FfbLevel", "Scale", ffl.scale);
@@ -2399,6 +2505,14 @@ void Config::Load()
     gfc.ringLabels = ReadBool("GForce", "ShowRingLabels", gfc.ringLabels);
     gfc.trailSeconds = ReadFloat("GForce", "TrailSeconds", gfc.trailSeconds);
     gfc.showVertical = ReadBool("GForce", "ShowVertical", gfc.showVertical);
+    gfc.smoothMs = ReadFloatClamped("GForce", "SmoothMs", gfc.smoothMs, 20.0f, 400.0f);
+    gfc.trailLine = ReadBool("GForce", "TrailLine", gfc.trailLine);
+    gfc.trailWidth = ReadFloatClamped("GForce", "TrailWidth", gfc.trailWidth, 0.5f, 4.0f);
+    gfc.gridWidth = ReadFloatClamped("GForce", "GridWidth", gfc.gridWidth, 0.5f, 5.0f);
+    gfc.peakText = ReadBool("GForce", "ShowPeakText", gfc.peakText);
+    gfc.axisLabels = ReadBool("GForce", "ShowAxisLabels", gfc.axisLabels);
+    gfc.vertRangeG = ReadFloatClamped("GForce", "VerticalRangeG", gfc.vertRangeG, 0.2f, 5.0f);
+    gfc.vertOffsetG = ReadFloatClamped("GForce", "VerticalOffsetG", gfc.vertOffsetG, -2.0f, 2.0f);
     gfc.peakHoldSeconds = ReadFloat("GForce", "PeakHoldSeconds", gfc.peakHoldSeconds);
     gfc.peakDecayGPerSecond = ReadFloat("GForce", "PeakDecayGPerSecond", gfc.peakDecayGPerSecond);
     WearSpreadConfig& wsc = g_wearSpreadConfig;

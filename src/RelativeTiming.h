@@ -48,6 +48,7 @@ public:
         bool valid = false;
         bool isPlayer = false;
         unsigned char place = 0;
+        unsigned char classPlace = 0;   // shown instead of place with OwnClassOnly; 0 = show place
         // Slot ID, carried so this car can be looked up in stores keyed by
         // ID -- the tyre compound, which lives in telemetry rather than in
         // anything this row already holds (see Lookups below).

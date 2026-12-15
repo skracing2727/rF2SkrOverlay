@@ -125,13 +125,28 @@ namespace Layout
     // are holding against the game behind (user, 2026-12-03). Called after
     // BeginFrame and BEFORE the panels draw.
     void DrawBacking(Renderer& renderer);
+    // While a panel is being moved or resized (user, 2026-12-14): only that
+    // one keeps its contents, every other box is a plain shape, and no box has
+    // a border, name or handle. ContentScope goes around each widget's draw
+    // (tag = its owner tag); ApplyDragView runs after everything has drawn.
+    bool Moving();
+    struct ContentScope
+    {
+        ContentScope(Renderer& renderer, int tag, bool deltaStrip = false);
+        ~ContentScope();
+        Renderer& r; int slot; size_t mark[4];
+    };
+    void ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight);
     // Every panel at its smallest size, laid out in rows so none overlap --
     // the starting layout for a new car (user, 2026-12-03), easy to pick
     // apart in layout mode. Runs ~2 s after the call, from Poll, so the
     // panels just switched on have drawn and their sizes are known. Cover
     // boxes keep their size but are placed too. Saved like a drag.
     void RequestTile();
-    void TilePoll(int backbufferWidth, int backbufferHeight);   // every frame, render thread
+    void KeepOnScreen(int backbufferWidth, int backbufferHeight);   // every frame, after the panels drew
+    void StopTiling();      // a car with a saved layout: leave it alone
+    // Every frame, render thread. 'boxesShown': the panels draw (in the car).
+    void TilePoll(int backbufferWidth, int backbufferHeight, bool boxesShown);
 
     // Mouse polling and the drag itself. Called once per Present AFTER every
     // panel has drawn (and therefore registered), so the hit-test uses this
@@ -163,7 +178,7 @@ namespace Layout
     // reacting to a click the driver could not see themselves make.
     // Returns false, and leaves the coordinates alone, when it is hidden.
     bool CursorPosition(HWND hwnd, int backbufferWidth, int backbufferHeight,
-                        float& outX, float& outY);
+                        float& outX, float& outY, bool forSettingsBox = false);
 
     // Same OS-level check as CursorPosition, without needing a window or a
     // position -- just "is it up at all". Used to decide whether entering

@@ -553,10 +553,8 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         Row& brake = setupRows[setupRowCount++];
         const double front = 100.0 - setup.rearBrakeBiasPercent;
         strcpy_s(brake.label, "BB");
-        if (fabs(front * 2.0 - floor(front * 2.0 + 0.5)) < 0.01 && fabs(front - floor(front + 0.5)) < 0.01)
-            sprintf_s(brake.value, "%.0fF/%.0fR", front, 100.0 - front);
-        else
-            sprintf_s(brake.value, "%.1fF/%.1fR", front, 100.0 - front);
+        // Always one decimal (user, 2026-12-15): 56.0F/44.0R, not 56F/44R.
+        sprintf_s(brake.value, "%.1fF/%.1fR", front, 100.0 - front);
         brake.alert = false;
 
         static double s_lastFront = -1.0;
@@ -658,8 +656,8 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Registered at its biggest size (user, 2026-12-01): each box reserves
     // its worst-case row count and template widths (longest label, '8'-digit
     // value templates), so rows appearing or longer numbers never grow it
-    // past where it was placed. The live (smaller) size is still what gets a
-    // background, anchored to the box's top-left corner.
+    // past where it was placed. The background fills
+    // the whole box (user, 2026-12-14).
     auto maxTextW = [&](std::initializer_list<const char*> list, float px)
     {
         float w = 0.0f;
@@ -717,10 +715,9 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                         float* posXFraction, float* posYFraction, float* scale,
                         float groupW, float groupH, float resW, float resH) -> std::tuple<float, float, float, float>
     {
-        // Never past the reserved size; in layout mode show the whole of it.
-        if (Layout::Active()) { groupW = resW; groupH = resH; }
-        groupW = (std::min)(groupW, resW);
-        groupH = (std::min)(groupH, resH);
+        // The shaded part is always the whole box (user, 2026-12-14).
+        groupW = resW;
+        groupH = resH;
         const float boxUiScale = static_cast<float>(screenHeight) / 2160.0f * (*scale);
         const float boxBgPaddingPx = cfg.bgPaddingPx * boxUiScale;
         const float boxBgCornerRadiusPx = cfg.bgCornerRadiusPx * boxUiScale;
@@ -739,7 +736,6 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float halfH = resH * 0.5f + boxBgPaddingPx;
         const float centerX = boxLeftX + halfW;
         const float centerY = boxTopY + halfH;
-        // Drawn at the live size, anchored to the same top-left corner.
         const float drawHalfW = groupW * 0.5f + boxBgPaddingPx;
         const float drawHalfH = groupH * 0.5f + boxBgPaddingPx;
         const float drawCX = boxLeftX + drawHalfW;

@@ -6,6 +6,7 @@
 #include "ReplayInfo.h"
 #include "Config.h"
 #include <atomic>
+#include "Shortcuts.h"
 #include "Log.h"
 #include <windows.h>
 #include <psapi.h>
@@ -627,6 +628,13 @@ namespace
         bool gpuWanted = false;
         for (;;)
         {
+            if (!Shortcuts::OverlayEnabled())   // HUD off: only wait
+            {
+                gpuWanted = false;
+                if (WaitForSingleObject(g_pollStopEvent, 500) != WAIT_TIMEOUT)
+                    break;
+                continue;
+            }
             // The PDH/ADL queries only run while their stat is on: a perf
             // line showing just FPS should not pay for them (review F181).
             const FrameLatencyConfig& cfg = g_frameLatencyConfig;

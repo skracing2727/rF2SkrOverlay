@@ -503,7 +503,7 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
     // pressure catching up with a fast pedal stab, not ABS.) Confirmed from
     // a logged test, 2026-10-21: dips to 10-30% of expected under ABS.
     bool absFromPressure = false;
-    if (info.mUnfilteredBrake > 0.05)
+    if (g_gearDisplayConfig.absFromPressure && info.mUnfilteredBrake > 0.05)
     {
         const double bias = info.mRearBrakeBias;
         double ratio[4];
@@ -1540,7 +1540,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                                           bgCornerRadiusPx, 0.0f, speedBgR, speedBgG, speedBgB, cfg.bgA * fade);
         }
     }
-    if (cfg.borderEnabled)
+    if (cfg.borderEnabled && !Layout::Moving())
     {
         renderer.AddRectOutline(gearPanelCenterX, panelCenterY, gearPanelW * 0.5f, panelH * 0.5f,
                                 borderThicknessPx, cfg.borderR, cfg.borderG, cfg.borderB, fade);

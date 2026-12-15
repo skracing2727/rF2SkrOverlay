@@ -2,6 +2,7 @@
 #include "PenaltyReplay.h"
 #include "RenderThrottle.h"
 #include "RelativeTiming.h"
+#include "LastFlyer.h"
 #include "TyreStore.h"
 #include "DamageStore.h"
 #include "InternalsPlugin.hpp"
@@ -1032,6 +1033,14 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
     newState.stintLapsFractional = totalLapsFractional - m_stintStartTotalLaps;
     newState.stintSeconds = info.mCurrentET >= m_stintStartET ? info.mCurrentET - m_stintStartET : 0.0;
 
+    // [RelativeTiming] OwnClassOnly (Micha, 2026-12-14): both orders below list
+    // your class alone, its best-placed car standing in for the race leader.
+    const bool ownClassOnly = g_relativeTimingConfig.ownClassOnly && newState.classesInSession > 1;
+    auto otherClass = [&](const VehicleScoringInfoV01* v)
+    {
+        return ownClassOnly && strncmp(v->mVehicleClass, player->mVehicleClass, 31) != 0;
+    };
+
     if (standingsOrder)
     {
         // Review F83: the window is cut from the RUNNING cars in place
@@ -1043,7 +1052,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         for (long i = 0; i < info.mNumVehicles && numVehicles < 256; ++i)
         {
             const VehicleScoringInfoV01* v = &info.mVehicle[i];
-            if (isRetired(v) || v->mPlace == 0) continue;
+            if (isRetired(v) || v->mPlace == 0 || otherClass(v)) continue;
             running[numVehicles++] = v;
         }
         std::sort(running, running + numVehicles, [](const VehicleScoringInfoV01* a, const VehicleScoringInfoV01* b)
@@ -1108,7 +1117,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         for (long i = 0; i < info.mNumVehicles; ++i)
         {
             const VehicleScoringInfoV01* v = &info.mVehicle[i];
-            if (v->mIsPlayer || isRetired(v)) continue;
+            if (v->mIsPlayer || isRetired(v) || otherClass(v)) continue;
 
             const Row candidate = computeRow(v);
             // A car in the pit lane has no meaningful track position.
@@ -1219,7 +1228,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         int candidateCount = 0;
         for (long i = 0; i < info.mNumVehicles && candidateCount < kMaxCandidates; ++i)
         {
-            if (isRetired(&info.mVehicle[i]) || isParked(&info.mVehicle[i])) continue;
+            if (isRetired(&info.mVehicle[i]) || isParked(&info.mVehicle[i]) || otherClass(&info.mVehicle[i])) continue;
             candidates[candidateCount++] = computeRow(&info.mVehicle[i]);
         }
 
@@ -1240,7 +1249,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             for (long i = 0; i < info.mNumVehicles; ++i)
             {
                 const VehicleScoringInfoV01* v = &info.mVehicle[i];
-                if (v->mIsPlayer || isRetired(v) || isParked(v) || v->mPlace == 0) continue;
+                if (v->mIsPlayer || isRetired(v) || isParked(v) || v->mPlace == 0 || otherClass(v)) continue;
                 if (v->mPlace < player->mPlace) first = false;
                 else last = false;
             }
@@ -1336,7 +1345,11 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         // tick) so computeRow's trend bookkeeping never runs twice for one car.
         const VehicleScoringInfoV01* leader = nullptr;
         for (long i = 0; i < info.mNumVehicles; ++i)
-            if (info.mVehicle[i].mPlace == 1 && !isRetired(&info.mVehicle[i])) { leader = &info.mVehicle[i]; break; }
+        {
+            const VehicleScoringInfoV01* v = &info.mVehicle[i];
+            if (v->mPlace == 0 || isRetired(v) || otherClass(v) || (!ownClassOnly && v->mPlace != 1)) continue;
+            if (!leader || v->mPlace < leader->mPlace) leader = v;
+        }
         if (leader && !leader->mIsPlayer)
         {
             int li = -1;
@@ -1361,7 +1374,9 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             {
                 Row lr = candidates[li];
                 const double lapSeconds = (steadyLap > 0.0) ? steadyLap : wrapSpan;
-                const double g = -(static_cast<double>(player->mLapsBehindLeader) * lapSeconds + BehindLeader(player));
+                // (The race leader's own two figures are 0; a class leader's are not.)
+                const double g = -(static_cast<double>(player->mLapsBehindLeader - leader->mLapsBehindLeader) * lapSeconds
+                                   + BehindLeader(player) - BehindLeader(leader));
                 lr.gapSeconds = g;
                 lr.gapSecondsPrev = g;
                 lr.gapUnknown = false;
@@ -1406,6 +1421,14 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
             }
             return place;
         };
+        if (ownClassOnly)
+            for (int r = 0; r < newState.rowCount; ++r)
+                for (long k = 0; k < info.mNumVehicles; ++k)
+                    if (info.mVehicle[k].mID == newState.rows[r].carId)
+                    {
+                        newState.rows[r].classPlace = static_cast<unsigned char>(classPlace(&info.mVehicle[k]));
+                        break;
+                    }
         // Places gained in class over the last lap, for every car of the
         // class: one that only now enters the box then has its history.
         for (int i = 0; multiClass && i < count; ++i)
@@ -1623,20 +1646,35 @@ namespace
     // Session-fastest-lap purple (the usual timing-screen convention).
     const float kPurpleR = 0.75f, kPurpleG = 0.35f, kPurpleB = 1.0f;
 
+    // Decimals of lap times and gaps (RelativeTimingConfig::timeDecimals) and
+    // the matching scale: 10, 100 or 1000 units per second.
+    int TimeDecimals()
+    {
+        const int d = g_relativeTimingConfig.timeDecimals;
+        return d < 1 ? 1 : (d > 3 ? 3 : d);
+    }
+    long long TimeScale()
+    {
+        const int d = TimeDecimals();
+        return d == 1 ? 10 : (d == 2 ? 100 : 1000);
+    }
+
     void FormatLapTime(double seconds, char* out, size_t outSize)
     {
+        const int dec = TimeDecimals();
         if (!(seconds > 0.0) || seconds >= 6000.0)
         {
-            sprintf_s(out, outSize, "--:--.-");
+            _snprintf_s(out, outSize, _TRUNCATE, dec == 1 ? "--:--.-" : (dec == 2 ? "--:--.--" : "--:--.---"));
             return;
         }
-        // Tenths only -- this table is for at-a-glance comparison between
-        // cars, not precision timing. Rounded to tenths BEFORE splitting off
-        // the minutes, or 1:59.97 printed as "1:60.0" (review F92).
-        const long long tenths = llround(seconds * 10.0);
-        const long long minutes = tenths / 600;
-        const long long rem = tenths % 600;
-        _snprintf_s(out, outSize, _TRUNCATE, "%lld:%02lld.%lld", minutes, rem / 10, rem % 10);
+        // Rounded to the shown decimals BEFORE splitting off the minutes, or
+        // 1:59.9997 printed as "1:60.000" (review F92).
+        const long long scale = TimeScale();
+        const long long units = llround(seconds * static_cast<double>(scale));
+        const long long perMinute = 60 * scale;
+        const long long minutes = units / perMinute;
+        const long long rem = units % perMinute;
+        _snprintf_s(out, outSize, _TRUNCATE, "%lld:%02lld.%0*lld", minutes, rem / scale, dec, rem % scale);
     }
 
     // "%+.1f" prints the same text for any two values with the same sign
@@ -1646,7 +1684,7 @@ namespace
     // that to be certain without printing it -- the caller then just does.
     bool GapTextKey(double v, long long& tenths, bool& negative)
     {
-        const double t = v * 10.0;
+        const double t = v * static_cast<double>(TimeScale());
         if (!(fabs(t) < 1.0e9))   // NaN and infinity too
             return false;
         const double k = floor(t + 0.5);
@@ -1840,10 +1878,11 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         const bool first = !rt.printed;
         rt.printed = true;
 
-        if (first || rt.keyPlace != row.place)
+        const unsigned char shownPlace = row.classPlace ? row.classPlace : row.place;
+        if (first || rt.keyPlace != shownPlace)
         {
-            rt.keyPlace = row.place;
-            _snprintf_s(rt.place, _TRUNCATE, "P%u", static_cast<unsigned>(row.place));
+            rt.keyPlace = shownPlace;
+            _snprintf_s(rt.place, _TRUNCATE, "P%u", static_cast<unsigned>(shownPlace));
         }
         strcpy_s(rt.carNumber, row.carNumber);
 
@@ -1936,7 +1975,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             if (first || rt.keyGapKind != 2 || !exact || !rt.keyGapExact
                 || tenths != rt.keyGapTenths || negative != rt.keyGapNegative)
             {
-                _snprintf_s(rt.gap, _TRUNCATE, "%+.1f", displayGap);
+                _snprintf_s(rt.gap, _TRUNCATE, "%+.*f", TimeDecimals(), displayGap);
             }
             rt.keyGapExact = exact;
             rt.keyGapTenths = tenths;
@@ -2104,6 +2143,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // when something it is printed from changes (5Hz at most).
     static char headerBuf[128] = "";
     float headerW = 0.0f;
+    char flyerBuf[64] = "";      // coloured part after the header's clock
+    bool flyerOk = false;
+    float clockW = 0.0f;
     if (!gapBox)
     {
         const FuelStore::State fuel = g_fuelStore.Read();
@@ -2146,17 +2188,41 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             totalLapsInt = static_cast<int>(fuel.raceTotalLaps + 0.5);
         }
 
+        // Last minutes of qualifying: the header is the clock and how long
+        // there still is to start a flying lap (LastFlyer.h).
+        const LastFlyer::State flyer = LastFlyer::Read();
+        flyerBuf[0] = '\0';
+        if (cfg.showLastFlyer && flyer.show && remainingKind == 2)
+        {
+            flyerOk = flyer.seconds > 0.0;
+            const int sec = static_cast<int>(fabs(flyer.seconds)), line = static_cast<int>(flyer.toLine + 0.5);
+            const char* about = flyer.estimate ? "~" : "";
+            if (flyer.onOutLap)
+                _snprintf_s(flyerBuf, _TRUNCATE, " | Line in %s%d:%02d, %d:%02d %s", about, line / 60, line % 60,
+                            sec / 60, sec % 60, flyerOk ? "to spare" : "too late");
+            else if (!flyerOk)
+                _snprintf_s(flyerBuf, _TRUNCATE, " | No time for %s flying lap (%s%d:%02d short)",
+                            flyer.onFlyer ? "another" : "a", about, sec / 60, sec % 60);
+            else if (flyer.onFlyer)
+                _snprintf_s(flyerBuf, _TRUNCATE, " | One more flying lap: %d:%02d to spare", sec / 60, sec % 60);
+            else
+                _snprintf_s(flyerBuf, _TRUNCATE, " | Last flying lap: leave within %s%d:%02d", about, sec / 60, sec % 60);
+        }
+        const bool flyerOn = flyerBuf[0] != '\0';
+
+        static bool s_flyerOn = false;
         static bool s_printed = false;
         static int s_remainingKind, s_remaining, s_totalKind, s_totalLaps;
         static double s_stint, s_total;
         static int s_stintSec = -1;
         static int s_extraLaps = -2;
-        if (!s_printed || remainingKind != s_remainingKind || remaining != s_remaining || extraLaps != s_extraLaps
+        if (!s_printed || flyerOn != s_flyerOn || remainingKind != s_remainingKind || remaining != s_remaining || extraLaps != s_extraLaps
             || totalKind != s_totalKind || totalLapsInt != s_totalLaps
             || !(state.stintLapsFractional == s_stint) || !(state.totalLapsFractional == s_total)
             || static_cast<int>(state.stintSeconds) != s_stintSec)
         {
             s_printed = true;
+            s_flyerOn = flyerOn;
             s_remainingKind = remainingKind; s_remaining = remaining; s_extraLaps = extraLaps;
             s_totalKind = totalKind; s_totalLaps = totalLapsInt;
             s_stintSec = static_cast<int>(state.stintSeconds);
@@ -2180,7 +2246,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             else if (remainingKind == 2)
                 _snprintf_s(remainingBuf, _TRUNCATE, "%d:%02d remain", remaining / 60, remaining % 60);
 
-            if (totalKind != 0)
+            if (flyerOn)
+                strcpy_s(headerBuf, remainingBuf);
+            else if (totalKind != 0)
             {
                 char totalLapsBuf[16];
                 if (totalKind == 2)
@@ -2205,7 +2273,8 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                 _snprintf_s(headerBuf, _TRUNCATE, "Stint %s | Total %.1f", stintBuf, state.totalLapsFractional);
             }
         }
-        headerW = renderer.MeasureText(headerBuf, textHeightPx);
+        clockW = renderer.MeasureText(headerBuf, textHeightPx);
+        headerW = clockW + (flyerOn ? renderer.MeasureText(flyerBuf, textHeightPx) : 0.0f);
     }
 
     // Column widths: measured from FIXED worst-case reference strings, not
@@ -2217,8 +2286,8 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     const float rowStep = textHeightPx + rowGapPx;
     const float placeW = renderer.MeasureText("P99", textHeightPx);
     const float nameW = renderer.MeasureText("WWWWWWWWWWWWWWWWWWWW", textHeightPx); // 14-char truncated name + " (you)"/" +99L" suffix
-    const float lapW = renderer.MeasureText("99:59.9", textHeightPx);
-    const float gapW = renderer.MeasureText("+999.9", textHeightPx);
+    const float lapW = renderer.MeasureText(TimeDecimals() == 1 ? "99:59.9" : (TimeDecimals() == 2 ? "99:59.99" : "99:59.999"), textHeightPx);
+    const float gapW = renderer.MeasureText(TimeDecimals() == 1 ? "+999.9" : (TimeDecimals() == 2 ? "+999.99" : "+999.999"), textHeightPx);
     const float lapDiffW = renderer.MeasureText("+99", textHeightPx);
 
     const float colGap = columnGapPx;
@@ -2312,8 +2381,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // Layout is the most rows the panel can ever list (standings: the "cars
     // shown" window plus the track-relative extras and the pinned leader row;
     // gap box: its fixed 5) plus header and footer, as wide as the widest
-    // header/footer the panel can print. The background is drawn at the
-    // actual size, anchored to the top-right corner, so it never grows out.
+    // header/footer the panel can print. The background fills all of it.
     const int maxRows = gapBox ? static_cast<int>(sizeof(state.gapRows) / sizeof(state.gapRows[0]))
         : (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
                      static_cast<int>(cfg.visibleCars + 0.5f) + RelativeTimingStore::kMaxTrackRelativeRows + 1);
@@ -2325,12 +2393,15 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             renderer.MeasureText("Stint 88.8 (8:88:88) | Lap 888.8 / ~888 | 8888:88 remain", textHeightPx),
             renderer.MeasureText("Stint 88.8 (8:88:88) | Total 888.8 | 8888:88 remain, 88 laps", textHeightPx));
         const float footerMaxW = renderer.MeasureText(
-            "Fastest lap  88:88.8  WWWWWWWWWWWWWW    PB  88:88.8", textHeightPx);
+            TimeDecimals() == 1 ? "Fastest lap  88:88.8  WWWWWWWWWWWWWW    PB  88:88.8"
+            : (TimeDecimals() == 2 ? "Fastest lap  88:88.88  WWWWWWWWWWWWWW    PB  88:88.88"
+                                   : "Fastest lap  88:88.888  WWWWWWWWWWWWWW    PB  88:88.888"), textHeightPx);
         maxContentW = (std::max)((std::max)(maxContentW, headerMaxW), footerMaxW);
     }
     const float maxContentH = static_cast<float>(maxRows + (gapBox ? 0 : (cfg.showClassLine ? 3 : 2))) * rowStep - rowGapPx;
 
-    const float contentW = (std::min)(gapBox ? tableW : (std::max)((std::max)(tableW, headerW), footerW), maxContentW);
+    // The shaded part is always the whole box (user, 2026-12-14).
+    const float contentW = maxContentW;
     const float contentH = static_cast<float>(state.rowCount + (showClass ? 1 : 0) + (showHeader ? 1 : 0) + (showFooter ? 1 : 0)) * rowStep - rowGapPx;
 
     // (posXFraction, posYFraction) anchors the panel's own top-right outer
@@ -2365,7 +2436,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                          &g_relativeTimingConfig.scale, "Scale");
     }
 
-    // Drawn box: actual content, anchored top-right inside the registered one.
+    // The rows: from the top of the box, which can have room left under them.
     const float halfW = contentW * 0.5f + bgPaddingPx;
     const float halfH = contentH * 0.5f + bgPaddingPx;
     const float centerX = panelRightX - halfW;
@@ -2373,13 +2444,8 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
 
     if (cfg.bgEnabled)
     {
-        // Layout mode shows the full reserved box.
-        if (Layout::Active())
-            renderer.AddFilledRoundedRect(regCenterX, regCenterY, regHalfW, regHalfH, bgCornerRadiusPx, 0.0f,
-                                          cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
-        else
-            renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, bgCornerRadiusPx, 0.0f,
-                                          cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
+        renderer.AddFilledRoundedRect(regCenterX, regCenterY, regHalfW, regHalfH, bgCornerRadiusPx, 0.0f,
+                                      cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
     }
 
     const float leftX = centerX - contentW * 0.5f;
@@ -2395,6 +2461,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     if (showHeader)
     {
         renderer.AddText(leftX, y, headerBuf, textHeightPx, cfg.colorR, cfg.colorG, cfg.colorB, 1.0f, Renderer::HAlign::Left);
+        if (flyerBuf[0])
+            renderer.AddText(leftX + clockW, y, flyerBuf, textHeightPx, flyerOk ? 0.35f : 1.0f, flyerOk ? 0.9f : 0.35f,
+                             flyerOk ? 0.4f : 0.3f, 1.0f, Renderer::HAlign::Left);
         y += rowStep;
     }
 

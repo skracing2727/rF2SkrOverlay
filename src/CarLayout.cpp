@@ -152,6 +152,7 @@ namespace
     const IntItem kInts[] =
     {
         { "CoverBox", "Count", &g_coverBoxConfig.count },
+        { "PedalTrace", "AbsTrace", &g_pedalConfig.absTrace },
     };
     const int kIntCount = static_cast<int>(sizeof(kInts) / sizeof(kInts[0]));
     const int kValueCount = kFloatCount + kIntCount + Shortcuts::ElementCount;
@@ -415,8 +416,9 @@ namespace
             else if (i < kFloatCount + kIntCount)
             {
                 const IntItem& it = kInts[i - kFloatCount];
-                const int iv = static_cast<int>(value + 0.5f);
-                if (it.value == &g_coverBoxConfig.count && (iv < 1 || iv > CoverBoxConfig::kMaxBoxes)) continue;
+                const int iv = static_cast<int>(floorf(value + 0.5f));
+                if (it.value == &g_coverBoxConfig.count && (iv < 0 || iv > CoverBoxConfig::kMaxBoxes)) continue;
+                if (it.value == &g_pedalConfig.absTrace) { *it.value = iv != 0; continue; }   // only in the car's own section
                 if (*it.value != iv)
                 {
                     *it.value = iv;
@@ -618,6 +620,11 @@ void CarLayout::Poll()
     std::vector<float> live;
     Snapshot(live);
     const int n = static_cast<int>(g_job.now.size()) < kValueCount ? static_cast<int>(g_job.now.size()) : kValueCount;
+    // ABS in the pedal trace is on for a car with nothing saved about it,
+    // not carried over from the last car.
+    const int absAt = kFloatCount + kIntCount - 1;   // last of kInts
+    if ((!known || !g_job.have[absAt]) && absAt < n && live[absAt] == g_job.now[absAt])
+        g_pedalConfig.absTrace = 1;
     if (known)
     {
         // Keep those edits instead of overwriting them with the saved
@@ -646,6 +653,7 @@ void CarLayout::Poll()
     const size_t colon = key.find(':');
     const char* carName = key.c_str() + (colon == std::string::npos ? 0 : colon + 1);
     char msg[160];
+    Layout::StopTiling();
     if (known)
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s: %s -- its saved HUD layout is loaded (saved per car)",
                     firstCar ? "Car detected" : "Car changed", carName);

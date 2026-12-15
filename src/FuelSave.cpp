@@ -351,8 +351,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     FuelSaveConfig& cfg = g_fuelSaveConfig;
     // Simple mode (BoxMode=0) needs no stint target, so it works with
     // StintMinutes=0; advanced mode is the target bar and stays off without one.
+    // StintMinutes below 0 = automatic, see setStint (Micha, 2026-12-14).
     const bool advanced = cfg.boxMode != 0;
-    if (!cfg.enabled || (advanced && cfg.stintMinutes <= 0.0f))
+    if (!cfg.enabled || (advanced && cfg.stintMinutes == 0.0f))
         return false;
 
     // Medium tier (~25Hz), like the delta bar: the fill and the marker are
@@ -376,12 +377,25 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     // The stint you set; rows and targets use the race end instead when that
     // comes first (user, 2026-12-12) -- see raceLaps and toRaceEnd.
-    const double setStintSec = (cfg.stintMinutes > 0.0f) ? cfg.stintMinutes * 60.0 : 0.0;
+    const bool stintAuto = cfg.stintMinutes < 0.0f;
     const double reserve = cfg.reserveLitres;
     double lapFrac = fuel.currentLapFractional - floor(fuel.currentLapFractional);
     if (lapFrac < 0.0) lapFrac = 0.0;
     // Review F11: stint maths uses a clean-lap pace, not an in/out-lap.
     auto paceLap = [&]() { return (s_paceLap > 5.0) ? s_paceLap : fuel.lastLapTimeSeconds; };
+    // The stint length asked for, s; 0 = none (yet). Automatic: what the fuel at
+    // the stint's start allows at the learned use and pace. Worked out once per
+    // stint (all the time in the garage): a length that followed every lap would
+    // move the target along with your own use, so there would be nothing to save to.
+    static double s_autoSec = 0.0, s_autoFuel = -1.0;
+    auto setStint = [&]() -> double
+    {
+        if (!stintAuto) return cfg.stintMinutes * 60.0;
+        if (s_stintStartFuel != s_autoFuel || fuel.inGarage) { s_autoFuel = s_stintStartFuel; s_autoSec = 0.0; }
+        if (s_autoSec <= 0.0 && fuel.valid && s_stintStartFuel > reserve && fuel.fuelPerLap > 0.05 && paceLap() > 5.0)
+            s_autoSec = (s_stintStartFuel - reserve) / fuel.fuelPerLap * paceLap();
+        return s_autoSec;
+    };
     // Stint time across pit passes without fuel (review F12).
     // In the garage the next run is a new stint: shown as not started (user, 2026-11-28).
     auto stintSec = [&]() { return fuel.inGarage ? 0.0 : (fuel.stintTimeSeconds >= 0.0) ? s_stintCarry + fuel.stintTimeSeconds : -1.0; };
@@ -392,6 +406,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     auto targetFrom = [&](double fuelNow) -> double
     {
         const double lt = paceLap();
+        const double setStintSec = setStint();
         if (setStintSec <= 0.0 || lt <= 5.0 || stintSec() < 0.0) return -1.0;
         double lapsLeft = (setStintSec - stintSec()) / lt;
         if (raceLaps >= 0.0 && raceLaps < lapsLeft) lapsLeft = raceLaps;
@@ -541,6 +556,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Race over before the stint you set would be: the stint target becomes
     // the race end. Worked out here, after the stint clock above is settled.
     static bool s_toRaceEnd = false;
+    const double setStintSec = setStint();
+    const bool stintLearning = stintAuto && setStintSec <= 0.0;
     double stintTargetSec = setStintSec;
     {
         const double lt = paceLap();
@@ -638,12 +655,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const char* r2[3] = { "Lasts", lStart, lNow };
         const char* const* rows[3] = { hdr, r1, r2 };
         float colW[3] = {};
-        for (int r = 0; r < 3; ++r)
-            for (int c = 0; c < 3; ++c)
-                colW[c] = (std::max)(colW[c], renderer.MeasureText(rows[r][c], infoPx));
         // Registered at its biggest size (user, 2026-12-01): widths from
-        // '8'-digit templates, not live text; the plate shrinks to the live
-        // width around the box's centre (fixed height, so nothing moves).
+        // '8'-digit templates, not live text.
         float resW[3] = {};
         {
             const char* const tmpl[3][5] = {
@@ -654,9 +667,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 for (int i = 0; i < 5; ++i)
                     resW[c] = (std::max)(resW[c], renderer.MeasureText(tmpl[c][i], infoPx));
         }
-        if (Layout::Active())
-            for (int c = 0; c < 3; ++c) colW[c] = resW[c];
-        for (int c = 0; c < 3; ++c) colW[c] = (std::min)(colW[c], resW[c]);
+        // The shaded part is always the whole box (user, 2026-12-14).
+        for (int c = 0; c < 3; ++c) colW[c] = resW[c];
         const float halfW = (resW[0] + resW[1] + resW[2] + 2.0f * infoPx) * 0.5f + pad;
         const float drawHalfW = (colW[0] + colW[1] + colW[2] + 2.0f * infoPx) * 0.5f + pad;
         const float halfH = rowStep * 1.5f + pad * 0.5f;
@@ -787,7 +799,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const double rate = (s_lastLapUsed > 0.05) ? s_lastLapUsed : fuel.fuelPerLap;
     double lapsTarget = -1.0, leftSec = -1.0, lapsLeft = -1.0, lastsSec = -1.0, lastsLaps = -1.0;
     if (lapTime > 5.0) lapsTarget = stintTargetSec / lapTime;
-    if (fuel.valid && stintSec() >= 0.0)
+    if (fuel.valid && stintSec() >= 0.0 && !stintLearning)
     {
         leftSec = stintTargetSec - stintSec();
         if (leftSec < 0.0) leftSec = 0.0;
@@ -832,7 +844,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (fuel.valid && s_stintStartFuel >= 0.0) sprintf_s(v0, "%.1f L / %.1f L", s_stintStartFuel, fuel.fuelLoad);
     else if (fuel.valid) sprintf_s(v0, "-- / %.1f L", fuel.fuelLoad);
     else strcpy_s(v0, "--");
-    timeLaps(v1, sizeof(v1), stintTargetSec, lapsTarget);
+    if (stintLearning) strcpy_s(v1, "auto, learning");
+    else timeLaps(v1, sizeof(v1), stintTargetSec, lapsTarget);
+    if (!stintLearning)
     {
         // ... and the litres per lap that stint allows.
         char lpl[24];
@@ -955,16 +969,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         cols[row] = s_txt.col[row] == nullptr ? green : (s_txt.col[row] == red ? red : white);
 
     const float top = cy + barHalfH + gap;
-    // As wide as the bar, or wider if the longest label + value needs it.
-    float labelW = 0.0f, valueW = 0.0f;
-    for (int row = 0; row < kRows; ++row)
-    {
-        labelW = (std::max)(labelW, renderer.MeasureText(labels[row], infoPx));
-        valueW = (std::max)(valueW, renderer.MeasureText(values[row], infoPx));
-    }
-    // Never wider than the registered size; layout mode shows all of it.
-    const float tableHalfW = Layout::Active() ? resTableHalfW
-                           : (std::min)(resTableHalfW, (std::max)(barHalfW, (labelW + valueW + 2.0f * infoPx) * 0.5f + pad));
+    // The shaded part is always the whole box (user, 2026-12-14).
+    const float tableHalfW = resTableHalfW;
     const float left = cx - tableHalfW, right = cx + tableHalfW;
     // Standard panel plate (0.08 grey, 60%); shapes draw before text.
     renderer.AddFilledRoundedRect(cx, top + rowStep * kRows * 0.5f, tableHalfW, rowStep * kRows * 0.5f + pad * 0.5f, 8.0f * s, 0.0f,

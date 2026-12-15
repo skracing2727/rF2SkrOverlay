@@ -11,10 +11,10 @@
 namespace
 {
     const double kG = 9.80665;
-    // Trail: one point every 1/25 s, up to 10 s kept ([GForce] TrailSeconds
+    // Trail: one point every 1/60 s, up to 10 s kept ([GForce] TrailSeconds
     // picks how much is drawn, default 5).
-    const int kTrail = 250;
-    const double kTrailStep = 1.0 / 25.0;
+    const int kTrail = 600;
+    const double kTrailStep = 1.0 / 60.0;
 
     struct Shared
     {
@@ -24,6 +24,8 @@ namespace
         // F1-style peaks: the most g in the current (or last) corner and
         // braking zone, held a few seconds after it ends; 0 = none yet.
         float cornerPeak = 0, brakePeak = 0;
+        float vertMax = 0, vertMin = 0;      // most pressed down / most lightened (both >= 0)
+        bool vertMaxLive = false, vertMinLive = false;
         bool cornerLive = false, brakeLive = false;   // still in that corner / braking zone
         bool valid = false;
     };
@@ -37,22 +39,23 @@ namespace
     // Peak filter (user, 2026-12-03): jumps straight up to any higher value,
     // holds PeakHoldSeconds, then falls at PeakDecayGPerSecond.
     double s_cornerPeak = 0, s_brakePeak = 0, s_cornerHold = 0, s_brakeHold = 0;
-    bool s_inCorner = false, s_inBrake = false;   // true = holding (just set)
+    double s_vMaxPeak = 0, s_vMinPeak = 0, s_vMaxHold = 0, s_vMinHold = 0;
+    bool s_inCorner = false, s_inBrake = false, s_inVMax = false, s_inVMin = false;   // true = holding (just set)
 }
 
 void GForce::OnTelemetry(const TelemInfoV01& info)
 {
     // rF2's acceleration jitters with every kerb and gear change: smoothed
-    // over about 60 ms so the dot moves rather than shakes.
+    // over [GForce] SmoothMs (default 60 ms) so the dot moves rather than shakes.
     double dt = info.mDeltaTime;
     if (!(dt > 0.0) || dt > 0.5) dt = 0.01;
-    const double k = 1.0 - exp(-dt / 0.06);
+    const double k = 1.0 - exp(-dt / (g_gForceConfig.smoothMs * 0.001));
     // Felt force, screen right = +: rF2's +x is the car's left, and in a
     // right-hand corner the acceleration points right (-x) while you are
     // pushed left. (26.12.03.7 had this the wrong way round -- user.)
     const double lat = info.mLocalAccel.x / kG;
     const double lon = info.mLocalAccel.z / kG;         // +z back: braking
-    const double vert = info.mLocalAccel.y / kG;        // includes 1 g standing still
+    const double vert = info.mLocalAccel.y / kG;        // see [GForce] VerticalOffsetG
     if (!s_have) { s_lat = lat; s_lon = lon; s_vert = vert; s_have = true; }
     s_lat += (lat - s_lat) * k;
     s_lon += (lon - s_lon) * k;
@@ -70,12 +73,19 @@ void GForce::OnTelemetry(const TelemInfoV01& info)
     };
     track(fabs(s_lat), s_inCorner, s_cornerPeak, s_cornerHold);
     track(s_lon, s_inBrake, s_brakePeak, s_brakeHold);
+    const double vertG = s_vert - g_gForceConfig.vertOffsetG;
+    track((std::max)(vertG, 0.0), s_inVMax, s_vMaxPeak, s_vMaxHold);
+    track((std::max)(-vertG, 0.0), s_inVMin, s_vMinPeak, s_vMinHold);
 
     AcquireSRWLockExclusive(&g_lock);
     Shared& s = g_shared;
     s.lat = static_cast<float>(s_lat);
     s.lon = static_cast<float>(s_lon);
-    s.vert = static_cast<float>(s_vert);
+    s.vert = static_cast<float>(vertG);
+    s.vertMax = static_cast<float>(s_vMaxPeak);
+    s.vertMin = static_cast<float>(s_vMinPeak);
+    s.vertMaxLive = s_inVMax;
+    s.vertMinLive = s_inVMin;
     s.cornerPeak = static_cast<float>(s_cornerPeak);
     s.brakePeak = static_cast<float>(s_brakePeak);
     s.cornerLive = s_inCorner;
@@ -99,7 +109,8 @@ void GForce::Clear()
     ReleaseSRWLockExclusive(&g_lock);
     s_have = false;
     s_cornerPeak = s_brakePeak = s_cornerHold = s_brakeHold = 0.0;
-    s_inCorner = s_inBrake = false;
+    s_vMaxPeak = s_vMinPeak = s_vMaxHold = s_vMinHold = 0.0;
+    s_inCorner = s_inBrake = s_inVMax = s_inVMin = false;
 }
 
 bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
@@ -120,10 +131,22 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Wide enough for both peak labels side by side whatever the font
     // (Micha, 2026-12-05: CORNER and BRAKE overlapped with a wide font);
     // the circle is then centred in the spare width.
-    const float contentHalfW = radius + pad + (cfg.showVertical ? pad + barW : 0.0f);   // circle, then the optional vertical bar
-    const float labelsW = renderer.MeasureText("CORNER 8.8 g", textPx) + renderer.MeasureText("BRAKE 8.8 g", textPx) + 2.0f * pad;
-    const float halfW = (std::max)(contentHalfW, labelsW * 0.5f + pad);
-    const float halfH = radius + pad + textPx + pad * 0.5f;
+    // The bar's own max / min figures sit to its right.
+    const float vtPx = textPx * 0.6f;
+    const float vtW = cfg.showVertical ? renderer.MeasureText("+8.8", vtPx) + pad * 0.4f : 0.0f;
+    // Half the width of what is really drawn: margin, circle, then (optional)
+    // gap, bar, figures, and a margin on the right. The old formula counted
+    // the bar and figures twice, leaving an empty strip on the right.
+    const float contentHalfW = 0.5f * (pad + 2.0f * radius + (cfg.showVertical ? pad + barW + vtW + pad : pad));
+    const float labelsW = cfg.peakText
+        ? renderer.MeasureText("CORNER 8.8 g", textPx) + renderer.MeasureText("BRAKE 8.8 g", textPx) + 2.0f * pad
+        : 0.0f;
+    const float halfW = cfg.peakText ? (std::max)(contentHalfW, labelsW * 0.5f + pad) : contentHalfW;
+    // Without the peak text the box ends just under the circle.
+    const float capPx = textPx * 0.5f;                       // small axis captions
+    const bool captions = cfg.axisLabels && cfg.showVertical;   // the circle alone needs none
+    const float headerH = captions ? capPx + pad * 0.3f : 0.0f;
+    const float halfH = (cfg.peakText ? radius + pad + textPx + pad * 0.5f : radius + pad) + headerH * 0.5f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
     Layout::Register("G-force", "GForce", "CenterXFraction", "CenterYFraction",
@@ -135,17 +158,18 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const float maxG = cfg.maxG > 0.5f ? cfg.maxG : 0.5f;
     const float ccx = cx - halfW + pad + radius + (halfW - contentHalfW);
-    const float ccy = cy - halfH + pad + radius;
+    const float ccy = cy - halfH + pad + radius + headerH;
     const float px = radius / maxG;                   // pixels per g
     const float th = (std::max)(1.0f, 1.5f * sc);
 
     // Rings every 1 g (and the outer edge), cross hairs.
+    const float gth = th * cfg.gridWidth;             // [GForce] GridWidth
     for (int gr = 1; gr <= static_cast<int>(maxG); ++gr)
-        renderer.AddRing(ccx, ccy, gr * px - th, gr * px, 0.6f, 0.6f, 0.6f, 0.45f, 48);
+        renderer.AddRing(ccx, ccy, gr * px - gth, gr * px, 0.6f, 0.6f, 0.6f, 0.45f, 48);
     if (fabsf(maxG - floorf(maxG)) > 0.01f)
-        renderer.AddRing(ccx, ccy, radius - th, radius, 0.6f, 0.6f, 0.6f, 0.3f, 48);
-    renderer.AddLine(ccx - radius, ccy, ccx + radius, ccy, th, 0.6f, 0.6f, 0.6f, 0.25f);
-    renderer.AddLine(ccx, ccy - radius, ccx, ccy + radius, th, 0.6f, 0.6f, 0.6f, 0.25f);
+        renderer.AddRing(ccx, ccy, radius - gth, radius, 0.6f, 0.6f, 0.6f, 0.3f, 48);
+    renderer.AddLine(ccx - radius, ccy, ccx + radius, ccy, gth, 0.6f, 0.6f, 0.6f, 0.25f);
+    renderer.AddLine(ccx, ccy - radius, ccx, ccy + radius, gth, 0.6f, 0.6f, 0.6f, 0.25f);
 
     // Ring labels (Micha, 2026-12-05): the g value where each ring crosses
     // the right-hand cross-hair, just above the line, so the scale reads
@@ -185,16 +209,48 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (secs > 10.0f) secs = 10.0f;
         int n = static_cast<int>(secs / kTrailStep + 0.5);
         if (n > s.trailCount) n = s.trailCount;
-        const float big = 11.0f * sc, core = 5.0f * sc;
-        for (int i = 0; i < n; ++i)
+        // At most this many pieces, whatever TrailSeconds says (vertex budget).
+        // The step divides kTrail, so the same stored points are used while the
+        // trail ages and it does not shimmer.
+        const int kMaxPieces = 125;
+        int stride = (n + kMaxPieces - 1) / kMaxPieces;
+        while (kTrail % stride) ++stride;
+        if (cfg.trailLine)
         {
-            const int idx = (s.trailHead - n + i + kTrail * 2) % kTrail;
-            float x, y;
-            clampToCircle(s.trailX[idx], s.trailY[idx], x, y);
-            const float age = 1.0f - static_cast<float>(i + 1) / n;   // 0 newest .. 1 oldest
-            const float a = (1.0f - age) * (1.0f - age);              // eases out
-            renderer.AddFilledCircle(x, y, big, 1.0f, 0.75f, 0.2f, 0.07f * a, 12);
-            renderer.AddFilledCircle(x, y, core, 1.0f, 0.85f, 0.45f, 0.18f * a, 10);
+            // Micha, 2026-12-14: one line, thinner and fainter to the old end.
+            float lx = 0.0f, ly = 0.0f;
+            bool have = false;
+            for (int i = 0; i < n; ++i)
+            {
+                const int idx = (s.trailHead - n + i + kTrail * 2) % kTrail;
+                if (idx % stride != 0 && i != n - 1) continue;
+                float x, y;
+                clampToCircle(s.trailX[idx], s.trailY[idx], x, y);
+                if (have)
+                {
+                    const float t = static_cast<float>(i) / n;          // 0 oldest .. 1 newest
+                    renderer.AddLine(lx, ly, x, y, (3.0f + 8.0f * t) * sc * cfg.trailWidth, 1.0f, 0.75f, 0.2f, 0.10f + 0.20f * t * t);
+                    renderer.AddLine(lx, ly, x, y, (1.5f + 3.0f * t) * sc * cfg.trailWidth, 1.0f, 0.85f, 0.45f, 0.15f + 0.65f * t * t);
+                }
+                lx = x; ly = y; have = true;
+            }
+        }
+        else
+        {
+            const float big = 11.0f * sc, core = 5.0f * sc;
+            // Opacity per spot for one spot every 1/25 s, the rate it was tuned at.
+            const float boost = static_cast<float>(stride * kTrailStep * 25.0);
+            for (int i = 0; i < n; ++i)
+            {
+                const int idx = (s.trailHead - n + i + kTrail * 2) % kTrail;
+                if (idx % stride != 0) continue;
+                float x, y;
+                clampToCircle(s.trailX[idx], s.trailY[idx], x, y);
+                const float age = 1.0f - static_cast<float>(i + 1) / n;   // 0 newest .. 1 oldest
+                const float a = (1.0f - age) * (1.0f - age);              // eases out
+                renderer.AddFilledCircle(x, y, big, 1.0f, 0.75f, 0.2f, (std::min)(1.0f, 0.07f * a * boost), 12);
+                renderer.AddFilledCircle(x, y, core, 1.0f, 0.85f, 0.45f, (std::min)(1.0f, 0.18f * a * boost), 10);
+            }
         }
     }
 
@@ -208,30 +264,59 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.AddFilledCircle(dx, dy, 9.0f * sc + th, 0.0f, 0.0f, 0.0f, 0.9f, 16);
     renderer.AddFilledCircle(dx, dy, 9.0f * sc, r, g, b, 1.0f, 16);
 
-    // Up/down force bar (optional, ShowVertical): 0..2 g, a tick at 1 g
-    // (standing still).
+    // Up/down force bar (optional, ShowVertical): zero in the middle. The
+    // marker rises when the car is pressed down (compression) and falls when
+    // it is lightened (crest, kerb, airborne). Thin ticks mark the held
+    // max / min, whose figures are written to the right of the bar.
     if (cfg.showVertical)
     {
         const float bx = ccx + radius + pad + barW * 0.5f;
         const float top = ccy - radius, bottom = ccy + radius;
+        const float range = cfg.vertRangeG > 0.1f ? cfg.vertRangeG : 0.1f;
+        auto levelY = [&](float v)
+        {
+            if (v > range) v = range;
+            if (v < -range) v = -range;
+            return ccy - v / range * radius;
+        };
         renderer.AddFilledRect(bx, ccy, barW * 0.5f, radius, 0.0f, 0.25f, 0.25f, 0.25f, 0.8f);
-        float v = s.vert;
-        if (v < 0.0f) v = 0.0f;
-        if (v > 2.0f) v = 2.0f;
-        const float h = (bottom - top) * v / 2.0f;
-        renderer.AddFilledRect(bx, bottom - h * 0.5f, barW * 0.5f, h * 0.5f, 0.0f, 0.75f, 0.75f, 0.85f, 0.9f);
-        renderer.AddFilledRect(bx, ccy, barW * 0.75f, th, 0.0f, 1.0f, 1.0f, 1.0f, 0.8f);
+        const float vy = levelY(s.vert);
+        const bool lighter = s.vert < 0.0f;
+        renderer.AddFilledRect(bx, (vy + ccy) * 0.5f, barW * 0.5f, fabsf(vy - ccy) * 0.5f, 0.0f,
+                               lighter ? 1.0f : 0.75f, lighter ? 0.6f : 0.75f, lighter ? 0.2f : 0.85f, 0.9f);
+        renderer.AddFilledRect(bx, ccy, barW * 0.75f, th * 0.7f, 0.0f, 1.0f, 1.0f, 1.0f, 0.5f);   // zero
+        renderer.AddFilledRect(bx, levelY(s.vertMax), barW * 0.6f, th * 0.6f, 0.0f, 0.75f, 0.75f, 0.85f, 0.9f);
+        renderer.AddFilledRect(bx, levelY(-s.vertMin), barW * 0.6f, th * 0.6f, 0.0f, 1.0f, 0.6f, 0.2f, 0.9f);
+        renderer.AddFilledRect(bx, vy, barW * 0.75f, th, 0.0f, 1.0f, 1.0f, 1.0f, 0.95f);          // now
+
+        char vb[16];
+        const float tx = bx + barW * 0.5f + pad * 0.4f;
+        sprintf_s(vb, "+%.1f", s.vertMax);
+        renderer.AddText(tx, top, vb, vtPx, 0.75f, 0.75f, 0.85f, s.vertMaxLive ? 1.0f : 0.6f, Renderer::HAlign::Left);
+        sprintf_s(vb, "-%.1f", s.vertMin);
+        renderer.AddText(tx, bottom - vtPx, vb, vtPx, 1.0f, 0.6f, 0.2f, s.vertMinLive ? 1.0f : 0.6f, Renderer::HAlign::Left);
+        if (captions)
+        {
+            const float len = renderer.MeasureText("VERTICAL G", capPx);
+            renderer.AddTextRotated(tx, ccy + len * 0.5f, "VERTICAL G", capPx, 0.7f, 0.7f, 0.7f, 0.8f);
+        }
     }
+
+    if (captions)
+        renderer.AddText(ccx, cy - halfH + pad * 0.5f, "HORIZONTAL G", capPx, 0.7f, 0.7f, 0.7f, 0.8f, Renderer::HAlign::Center);
 
     // Numbers underneath: peak sideways and braking g, F1-graphics style --
     // a peak filter that jumps up at once, holds, then decays (user,
     // 2026-12-03). Bright while holding a fresh peak, dimmer while falling.
-    char buf[64];
-    const float ty = cy + halfH - pad * 0.5f - textPx;
-    sprintf_s(buf, "CORNER %.1f g", s.cornerPeak);
-    renderer.AddText(cx - halfW + pad, ty, buf, textPx, 0.9f, 0.9f, 0.9f, s.cornerLive ? 1.0f : 0.6f, Renderer::HAlign::Left);
-    sprintf_s(buf, "BRAKE %.1f g", s.brakePeak);
-    renderer.AddText(cx + halfW - pad, ty, buf, textPx, 1.0f, 0.7f, 0.0f, s.brakeLive ? 1.0f : 0.6f, Renderer::HAlign::Right);
+    if (cfg.peakText)
+    {
+        char buf[64];
+        const float ty = cy + halfH - pad * 0.5f - textPx;
+        sprintf_s(buf, "CORNER %.1f g", s.cornerPeak);
+        renderer.AddText(cx - halfW + pad, ty, buf, textPx, 0.9f, 0.9f, 0.9f, s.cornerLive ? 1.0f : 0.6f, Renderer::HAlign::Left);
+        sprintf_s(buf, "BRAKE %.1f g", s.brakePeak);
+        renderer.AddText(cx + halfW - pad, ty, buf, textPx, 1.0f, 0.7f, 0.0f, s.brakeLive ? 1.0f : 0.6f, Renderer::HAlign::Right);
+    }
 
     renderer.SetTextBackground(prevBg);
     return true;

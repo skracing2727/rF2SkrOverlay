@@ -78,6 +78,7 @@ void TyreTempStore::Accumulate(const TelemInfoV01& info)
             if (surface > m_peak[w][i]) m_peak[w][i] = surface;
             m_lastInner[w][i] = static_cast<float>(wh.mTireInnerLayerTemperature[i] - kKelvin);
         }
+        m_lastCarcass[w] = static_cast<float>(wh.mTireCarcassTemperature - kKelvin);
         m_loadSum[w] += wh.mTireLoad;
         m_camberSum[w] += wh.mCamber;
     }
@@ -108,6 +109,7 @@ void TyreTempStore::Finalize(double drivenSeconds)
             s.wheel[w].surfacePeak[pos] = m_peak[w][i];
             s.wheel[w].inner[pos] = m_lastInner[w][i];
         }
+        s.wheel[w].carcass = m_lastCarcass[w];
     }
 
     // Raw SDK-order values (index 0/1/2 = the SDK's left/centre/right) plus
@@ -161,6 +163,22 @@ void TyreTempStore::OnTelemetry(const TelemInfoV01& info)
     // A zeroed sample (no tyre data) is skipped rather than recorded as -273C.
     if (info.mWheel[0].mTemperature[1] < 200.0)
         return;
+
+    // Live values, published every sample for the display's live mode.
+    {
+        Live lv;
+        lv.valid = true;
+        for (int w = 0; w < 4; ++w)
+        {
+            lv.carcass[w] = static_cast<float>(info.mWheel[w].mTireCarcassTemperature - kKelvin);
+            for (int i = 0; i < 3; ++i)
+                lv.surface[w][PositionForIndex(w, i, cfg.swapInsideOutside)] =
+                    static_cast<float>(info.mWheel[w].mTemperature[i] - kKelvin);
+        }
+        EnterCriticalSection(&m_lock);
+        m_live = lv;
+        LeaveCriticalSection(&m_lock);
+    }
 
     const double latG = fabs(info.mLocalAccel.x) / kGravity;
     const bool above = latG >= cfg.cornerEnterG;
@@ -244,6 +262,16 @@ TyreTempStore::State TyreTempStore::Read()
     return copy;
 }
 
+TyreTempStore::Live TyreTempStore::ReadLive()
+{
+    Live copy;
+    if (!m_ready) return copy;
+    EnterCriticalSection(&m_lock);
+    copy = m_live;
+    LeaveCriticalSection(&m_lock);
+    return copy;
+}
+
 bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 {
     // Medium tier (~25Hz): the numbers only change once per corner.
@@ -264,6 +292,10 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         return false;
 
     const TyreTempStore::State state = g_tyreTemps.Read();
+    const TyreTempStore::Live live = g_tyreTemps.ReadLive();
+    const bool useLive = cfg.liveValues && live.valid;
+    // Live mode needs no completed corner; corner mode does.
+    const bool haveData = useLive || state.valid;
 
     const float uiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.scale;
     const float textPx = cfg.textHeightPx * uiScale;
@@ -280,33 +312,34 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float cellW = 3.0f * barW + 2.0f * barGap;
     const float cellH = textPx * 1.8f;
     const float pairGap = rowGapPx * 2.0f;
+    const float carcassPx = labelPx;
+    const float carcassH = cfg.showCarcass ? (carcassPx + rowGapPx) : 0.0f;
+    const float rowH = cellH + carcassH;
     const float titlePx = labelPx * 1.2f;
     const float titleH = titlePx + rowGapPx * 2.0f;
 
     char title[64];
-    if (state.valid)
+    if (useLive)
+        sprintf_s(title, "Tyre temps - now");
+    else if (state.valid)
         sprintf_s(title, "Corner %d: %s turn", state.cornerCount, state.loadedLeft ? "right" : "left");
     else
         sprintf_s(title, "Tyre temps - no corner yet");
 
     // Registered at its biggest size (user, 2026-12-01): the layout box is the
-    // full grid height and the widest title it can show; the plate draws at
-    // the live size inside it, anchored to the top edge (centred in x).
-    // Mean temps (Micha, 2026-12-05): each tyre's average peak temp on the
-    // outer side of its bars, where that tyre sits on the car.
+    // full grid height and the widest title it can show.
+    // Beside each tyre's bars, on the side where that tyre sits on the car: the
+    // mean of its three zones (Micha, 2026-12-05) or, with ShowMeans=2, their
+    // max and min (Micha, 2026-12-14). Underneath: the carcass temperature.
     const float meanPx = labelPx;
-    const float meanW = cfg.showMeans ? renderer.MeasureText("888C", meanPx) + barGap * 2.0f : 0.0f;
+    const float meanW = cfg.showMeans ? renderer.MeasureText(cfg.showMeans == 2 ? "Max 888C" : "888C", meanPx) + barGap * 2.0f : 0.0f;
     const float gridW = 2.0f * cellW + colGapPx + 2.0f * meanW + 2.0f * padPx;
     float maxBoxW = gridW;
     maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Corner 888: right turn", titlePx) + 2.0f * padPx);
     maxBoxW = (std::max)(maxBoxW, renderer.MeasureText("Tyre temps - no corner yet", titlePx) + 2.0f * padPx);
-    const float maxBoxH = titleH + 2.0f * cellH + pairGap + 2.0f * padPx;
-    float boxW = gridW;
-    const float titleW = renderer.MeasureText(title, titlePx) + 2.0f * padPx;
-    if (titleW > boxW) boxW = titleW;
-    if (boxW > maxBoxW) boxW = maxBoxW;
-    const bool showFull = state.valid || Layout::Active();
-    const float boxH = showFull ? maxBoxH : (titleH + 2.0f * padPx);
+    const float maxBoxH = titleH + 2.0f * rowH + pairGap + 2.0f * padPx;
+    // The shaded part is always the whole box (user, 2026-12-14).
+    const float boxW = maxBoxW, boxH = maxBoxH;
 
     const float centerX = screenWidth * cfg.posXFraction;
     const float centerY = screenHeight * cfg.posYFraction;
@@ -324,7 +357,7 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     renderer.AddText(centerX, top + padPx, title, titlePx, 0.85f, 0.85f, 0.85f, 1.0f, Renderer::HAlign::Center);
 
-    if (!state.valid)
+    if (!haveData)
         return true;
 
     const float cellsTop = top + padPx + titleH;
@@ -334,11 +367,11 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     {
         const bool leftWheel = (w == 0 || w == 2);
         const bool frontRow = (w < 2);
-        const bool loaded = (leftWheel == state.loadedLeft);
+        const bool loaded = useLive || (leftWheel == state.loadedLeft);
         const float alpha = loaded ? 1.0f : 0.5f;
 
         const float cellLeft = leftWheel ? cellsLeft : (cellsLeft + cellW + colGapPx);
-        const float cellTop = cellsTop + (frontRow ? 0.0f : (cellH + pairGap));
+        const float cellTop = cellsTop + (frontRow ? 0.0f : (rowH + pairGap));
 
         const TyreTempStore::Wheel& wh = state.wheel[w];
 
@@ -349,23 +382,24 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         static const int kRightOrder[3] = { TyreTempStore::Inside, TyreTempStore::Middle, TyreTempStore::Outside };
         const int* order = leftWheel ? kLeftOrder : kRightOrder;
 
-        const float* temps = wh.surfacePeak;
+        const float* temps = useLive ? live.surface[w] : wh.surfacePeak;
         // One scale for all four tyres, re-fitted every corner: the hottest
         // zone seen on ANY tyre this corner is full height, so tyres compare
         // directly against each other. A too-small spread is not stretched
         // (BarMinRangeC), so a 1C difference doesn't look dramatic.
-        float tMin = state.wheel[0].surfacePeak[0], tMax = tMin;
+        float tMin = 1000.0f, tMax = -1000.0f;
         for (int ww = 0; ww < 4; ++ww)
             for (int c = 0; c < 3; ++c)
             {
-                tMin = (std::min)(tMin, state.wheel[ww].surfacePeak[c]);
-                tMax = (std::max)(tMax, state.wheel[ww].surfacePeak[c]);
+                const float v = useLive ? live.surface[ww][c] : state.wheel[ww].surfacePeak[c];
+                tMin = (std::min)(tMin, v);
+                tMax = (std::max)(tMax, v);
             }
         const float range = (std::max)(tMax - tMin, cfg.barMinRangeC);
         const float base = tMax - range;
         const float cellBottom = cellTop + cellH;
 
-        if (cfg.showMeans)
+        if (cfg.showMeans == 1)
         {
             char mt[16];
             sprintf_s(mt, "%.0fC", (temps[0] + temps[1] + temps[2]) / 3.0f);
@@ -374,6 +408,33 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 renderer.AddText(cellLeft - barGap * 2.0f, my, mt, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Right);
             else
                 renderer.AddText(cellLeft + cellW + barGap * 2.0f, my, mt, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Left);
+        }
+        else if (cfg.showMeans == 2)
+        {
+            const float zMax = (std::max)(temps[0], (std::max)(temps[1], temps[2]));
+            const float zMin = (std::min)(temps[0], (std::min)(temps[1], temps[2]));
+            char mx[24], mn[24];
+            sprintf_s(mx, "Max %.0fC", zMax);
+            sprintf_s(mn, "Min %.0fC", zMin);
+            const float lineGap = meanPx * 0.15f;
+            const float my = cellTop + (cellH - (2.0f * meanPx + lineGap)) * 0.5f;
+            if (leftWheel)
+            {
+                renderer.AddText(cellLeft - barGap * 2.0f, my, mx, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Right);
+                renderer.AddText(cellLeft - barGap * 2.0f, my + meanPx + lineGap, mn, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Right);
+            }
+            else
+            {
+                renderer.AddText(cellLeft + cellW + barGap * 2.0f, my, mx, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Left);
+                renderer.AddText(cellLeft + cellW + barGap * 2.0f, my + meanPx + lineGap, mn, meanPx, 0.8f, 0.8f, 0.8f, alpha, Renderer::HAlign::Left);
+            }
+        }
+
+        if (cfg.showCarcass)
+        {
+            char ct[16];
+            sprintf_s(ct, "%.0fC", useLive ? live.carcass[w] : wh.carcass);
+            renderer.AddText(cellLeft + cellW * 0.5f, cellBottom + rowGapPx, ct, carcassPx, 0.9f, 0.9f, 0.9f, alpha, Renderer::HAlign::Center);
         }
 
         for (int c = 0; c < 3; ++c)

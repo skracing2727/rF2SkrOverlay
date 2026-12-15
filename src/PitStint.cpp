@@ -161,6 +161,12 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
     ReleaseSRWLockExclusive(&s_lock);
 }
 
+void PitStint::MissedSome()
+{
+    // Laps since the stop are unknown ("L?") until the car's next one.
+    for (Car& c : s_cars) c.exitLaps = -1;
+}
+
 bool PitStint::Get(long carId, int& laps)
 {
     bool known = false;

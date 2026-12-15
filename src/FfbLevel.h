@@ -9,6 +9,7 @@ class Renderer;
 namespace FfbLevel
 {
     void OnForce(double value);   // FFB thread, ~400 Hz
+    void OnSpeed(double mps);     // player car; the lap spread only counts while it moves
     // Session end: forget the lap figures. Applied by OnForce on its next
     // sample, so only the FFB thread writes them (review F143).
     void Reset();

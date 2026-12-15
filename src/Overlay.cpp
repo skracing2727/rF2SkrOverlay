@@ -44,6 +44,7 @@
 #include "WearSpread.h"
 #include "TrackAiw.h"
 #include "Layout.h"
+#include "SettingsBox.h"
 #include "Log.h"
 #include "RenderThrottle.h"
 #include <cmath>
@@ -875,8 +876,7 @@ namespace
         // Registered at its biggest size (user, 2026-12-01): reserveRefs
         // lists the widthRef of every segment the INI has switched on, so
         // the layout box is as wide as the line can ever get, even while
-        // some stats are not available yet. The plate is drawn at the
-        // actual width, anchored to the same right edge / centre.
+        // some stats are not available yet.
         float reserveW = 0.0f;
         if (reserveCount > kMaxSegs) reserveCount = kMaxSegs;
         for (int i = 0; i < reserveCount; ++i)
@@ -887,7 +887,8 @@ namespace
         if (reserveW < totalW) reserveW = totalW;
         const float regHalfW = reserveW * 0.5f + bgPaddingPx;
 
-        const float halfW = (Layout::Active() ? reserveW : totalW) * 0.5f + bgPaddingPx;
+        // The shaded part is always the whole box (user, 2026-12-14).
+        const float halfW = regHalfW;
         const float halfH = textHeightPx * 0.5f + bgPaddingPx;
         const float boxCenterX = anchorRight ? (boxX - halfW) : boxX;
         const float regCenterX = anchorRight ? (boxX - regHalfW) : boxX;
@@ -1489,7 +1490,9 @@ namespace BoxStats
     struct Scope
     {
         int tag; LARGE_INTEGER t0; unsigned replays0;
-        explicit Scope(int t) : tag(t), replays0(RenderThrottleReplayCount())
+        Layout::ContentScope content;   // layout mode's drag view
+        explicit Scope(int t) : tag(t), replays0(RenderThrottleReplayCount()),
+            content(g_renderer, t, t >= 0 && strcmp(g_e[t].name, "Mini-sectors") == 0)
         {
             if (g_freq.QuadPart == 0) QueryPerformanceFrequency(&g_freq);
             QueryPerformanceCounter(&t0);
@@ -1559,6 +1562,17 @@ namespace BoxStats
         if (desc.BufferDesc.Width < 640 || desc.BufferDesc.Height < 480)
             return;
 
+        // HUD off and no message showing: only its on/off key is looked at.
+        if (!Shortcuts::OverlayEnabled() && !Shortcuts::MessageShowing())
+        {
+            Shortcuts::Poll();
+            if (!Shortcuts::OverlayEnabled() && !Shortcuts::MessageShowing())
+            {
+                FrameLatency::SetWanted(false);
+                return;
+            }
+        }
+
         // DLL-cost panel (Profiler.h): count the frame, and time the D3D
         // setup up to the first widget as its own entry.
         Profiler::FrameTick();
@@ -1625,7 +1639,8 @@ namespace BoxStats
         }
         {
             PROF("Shortcuts poll");
-            Shortcuts::NoteRealtime(g_inRealtime);
+            if (Shortcuts::OverlayEnabled())
+                Shortcuts::NoteRealtime(g_inRealtime);
         }
 
         // Display latency (GetFrameStatistics, after the real Present) is
@@ -1656,6 +1671,7 @@ namespace BoxStats
         // Marks every remembered panel unseen; each panel re-registers as it
         // draws. Deliberately not a clear -- see the note in Layout.h.
         Layout::BeginFrame(sw, sh);
+        SettingsBox::Poll(desc.OutputWindow, sw, sh);
         Layout::DrawBacking(g_renderer);
 
         // Master switch, checked once around the whole overlay rather than
@@ -1702,7 +1718,7 @@ namespace BoxStats
                 {
                     DRAWN("Track map");
                     TrackMap::Draw(g_renderer, sw, sh);
-                    TrackMap::DrawLayoutControls(g_renderer, sw, sh, desc.OutputWindow);
+                    if (!Layout::Moving()) TrackMap::DrawLayoutControls(g_renderer, sw, sh, desc.OutputWindow);
                 }
                 if (Shortcuts::Visible(Shortcuts::RelativeTiming))
                     { DRAWN("Relative"); RelativeTiming::Draw(g_renderer, sw, sh); }
@@ -1736,7 +1752,13 @@ namespace BoxStats
             ShowUpdateNotice();
             // Times itself (as "DLL cost panel").
             if (Shortcuts::Visible(Shortcuts::DllCost))
+            {
+                // Tags past the box-stats ones: only for the drag view.
+                Layout::SetOwnerTag(BoxStats::kMax);
+                Layout::ContentScope content(g_renderer, BoxStats::kMax);
                 Profiler::Draw(g_renderer, sw, sh);
+                Layout::SetOwnerTag(-1);
+            }
             // Rate + cost labels on every box (option), after all boxes drew.
             if (g_dllCostConfig.showBoxStats)
                 BoxStats::Draw(g_renderer, sh);
@@ -1747,7 +1769,8 @@ namespace BoxStats
         // this frame's real rectangles rather than the previous frame's.
         {
             PROF("Layout");
-            Layout::TilePoll(sw, sh);
+            Layout::KeepOnScreen(sw, sh);
+            Layout::TilePoll(sw, sh, g_inRealtime || Layout::Preview());
             Layout::Poll(desc.OutputWindow, sw, sh);
             Layout::Draw(g_renderer, sw, sh, g_inRealtime);
         }
@@ -1755,7 +1778,15 @@ namespace BoxStats
         // The knob bar, rotary lists and messages are temporary boxes: above
         // every panel's text as well as its shapes.
         g_renderer.BeginTopLayer();
-        { PROF("Shortcuts draw"); Shortcuts::Draw(g_renderer, sw, sh, desc.OutputWindow); }
+        {
+            PROF("Shortcuts draw");
+            Layout::SetOwnerTag(BoxStats::kMax + 1);
+            Layout::ContentScope content(g_renderer, BoxStats::kMax + 1);
+            Shortcuts::Draw(g_renderer, sw, sh, desc.OutputWindow);
+            Layout::SetOwnerTag(-1);
+        }
+        { PROF("Settings window"); SettingsBox::Draw(g_renderer, sw, sh); }
+        Layout::ApplyDragView(g_renderer, sw, sh);   // only while a box is being moved
         // Every panel above only queues geometry; this is where it is all
         // uploaded and drawn (timed inside, upload and draw separately).
         LogPanelVertices();

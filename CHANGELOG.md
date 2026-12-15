@@ -1,5 +1,56 @@
 # Changelog
 
+## 26.12.15.1
+
+### Added
+- **Moza KS wheel controls**, off by default and **only for the Moza KS wheel** (other wheels number their buttons
+  differently). Switch it on in the shortcut list, or with `[Shortcuts] MozaKsWheel=1`. Each of the two button pairs
+  and three rotaries then has a function of its own: the left stick opens one menu with six pages, left and
+  right moves between them: the boxes to switch on and off, then the functions of each control. A control can also be set to
+  `None`. With it off, wheel buttons work as before, and your own button numbers are kept.
+- **FFB strength, upright version**, off by default: the force now as a vertical bar, and next to it how the force was
+  spread over this lap, as bars that build up while you drive. A completed lap stays on as a white line. Switch it on
+  with *FFB strength: vertical, with spread* in the shortcut list, or `[FfbLevel] Vertical=1`.
+- **Last flying lap (qualifying)**: in the last 5 minutes the standings header shows how long you can still wait before
+  leaving the garage, then the time to the line and the time to spare. Green if you can still start a flying lap, red if
+  you can't. Your time from the garage to the line is measured on your out laps. `[RelativeTiming] ShowLastFlyingLap=0`
+  switches it off.
+- **From Micha** (his own version, adapted):
+  - **Pedal trace**: shaded area under each line (`[PedalTrace] FillAlpha`, 0 = off), a thinner line for what is left
+    after ABS/TC (`ResultLineThickness`), and `IdleFade=0` to keep the box on screen when stopped.
+  - **Tyre temps**: carcass temperature under each tyre (`[TyreTemps] ShowCarcass`). `LiveValues=1` shows the
+    temperatures right now, `ShowMeans=2` the hottest and coolest zone instead of the mean.
+  - **G-force circle**: trail as a line (`TrailLine`), dot smoothing (`SmoothMs`), line thickness (`GridWidth`,
+    `TrailWidth`), hide the peaks (`ShowPeakText`). The optional up/down bar now has its zero in the middle and shows
+    the most in each direction (`VerticalRangeG`, `VerticalOffsetG`).
+  - **Standings**: only your own class, with class positions (`[RelativeTiming] OwnClassOnly`), and 1 to 3 decimals
+    (`TimeDecimals`).
+  - **Fuel stint length** can be `auto`: as long as the fuel at the stint's start lasts. One click below `off`.
+  - Background colours for the tyre temps, FFB spectrum and track map (`BackgroundR/G/B`).
+- **Cover boxes** can be removed one by one from the shortcut list, down to none.
+
+### Changed
+- **Boxes stay on the screen**: a box's edge sticks to the screen edge when you drag it close, and no box can go past it,
+  whether dragged, resized or moved with the keys. Boxes saved partly off the screen move back in by themselves.
+- **Settings window**: in layout mode, click a box (without dragging it) and a window opens beside it with its settings.
+  Changes show at once, without a restart, and are kept. Main settings first, *All settings* for everything, with
+  sliders, switches, colours and a Reset for each. The sounds and a few map settings still need a restart or a new track.
+- **ABS light**: `[GearDisplay] AbsDetection=0` (or *Abs detection* in the gear box's settings window) stops the guess from wheel brake pressure, which can light ABS when it is not working. Then only the ABS driving aid lights it.
+- **Brake bias** always shows one decimal: `55.0F/45.0R` instead of `55F/45R`.
+- **Clear view while dragging**: while you move or resize a box, the others are plain shapes, and borders, names and
+  handles are hidden.
+- **Boxes keep their size**: the shaded part always fills the whole box as you placed it, whatever it shows.
+- **Knob box**: the `+2 steps` counts start again at 0 each time you get in the car from the garage.
+- **Overlay off (Ctrl+Shift+H)**: it now also ignores the game's data, so it costs next to nothing while it is off. Back
+  on, the stint, fuel and tyre figures start again from that moment; the session best and saved data are kept.
+- **New car**: the boxes are now laid out in clean rows with nothing on top of anything, delta bar at the top. A box
+  that only shows up later gets a free spot, until you move something yourself. A new car no longer switches the
+  braking-point beep on.
+- **Pedal trace, ABS**: the brake pressure your pedal normally gives is now learned per pedal position (by Micha), so
+  cars without ABS show it by mistake less often.
+- **Pedal trace, ABS per car**: rF2 does not say when ABS works, so it can still be shown by mistake. New row *ABS in pedal
+  trace (this car)* in the shortcut list: on by default, remembered per car.
+
 ## 26.12.13.4
 
 ### Added

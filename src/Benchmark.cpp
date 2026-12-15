@@ -7,6 +7,7 @@
 #include "FrameRate.h"
 #include "PerfStats.h"
 #include "GpuEngineUsage.h"
+#include "Shortcuts.h"
 #include "Log.h"
 #include "EcoThread.h"
 #include <windows.h>
@@ -476,7 +477,7 @@ void Benchmark::OnTelemetry(const TelemInfoV01& info)
 
 void Benchmark::OnFrameEnd()
 {
-    if (!g_benchmarkConfig.enabled) { g_active = false; return; }
+    if (!g_benchmarkConfig.enabled || !Shortcuts::OverlayEnabled()) { g_active = false; return; }
     if (!g_active)
     {
         // Back on after a pause: the gap is not a frame, and the GPU chain

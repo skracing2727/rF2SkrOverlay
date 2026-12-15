@@ -121,7 +121,30 @@ namespace
     // Per side rotary (0 = left, 1 = right): setting-pick clicks and up/down
     // presses. The picks are also fed by Insert/Delete and Page Up/Page Down.
     std::atomic<int> g_slotSel[2] = { 0, 0 };
-    std::atomic<int> g_slotAdj[2] = { 0, 0 };
+    // Moza KS mode ([Shortcuts] MozaKsWheel, off by default): five wheel
+    // controls, each with its own function picked on the assign menu. The two
+    // button pairs are g_slotAdj 0 and 1 in both modes. +1 = up / clockwise.
+    enum { kCtlLeftPair, kCtlRightPair, kCtlLeftRotary, kCtlCentreRotary, kCtlRightRotary, kCtlCount };
+    const char* const kCtlName[kCtlCount] = { "Left buttons", "Right buttons", "Left rotary", "Centre rotary", "Right rotary" };
+    std::atomic<int> g_slotAdj[kCtlCount];   // static storage: starts at 0
+
+    // The wheel buttons in use: the INI's own, or the Moza KS's numbers while
+    // that mode is on (the INI's are kept for when it is switched off again).
+    ShortcutConfig WheelConfig()
+    {
+        ShortcutConfig w = g_shortcutConfig;
+        w.stickRightButton = w.stickLeftButton = 0;
+        if (!w.mozaKsWheel) return w;
+        w.leftSettingUpButton = 20;  w.leftSettingDownButton = 21;
+        w.rightSettingUpButton = 33; w.rightSettingDownButton = 34;
+        w.leftKnobPrevButton = 26;   w.leftKnobNextButton = 27;
+        w.centreKnobPrevButton = 28; w.centreKnobNextButton = 29;
+        w.rightKnobPrevButton = 30;  w.rightKnobNextButton = 31;
+        w.elementToggleButton = 23;
+        w.chatUpButton = 5; w.chatDownButton = 7; w.chatSendButton = 1;
+        w.stickRightButton = 6; w.stickLeftButton = 8;
+        return w;
+    }
 
     // The order both the mouse list and the centre rotary go through, in
     // groups. >= 0 and < ElementCount: a panel; >= 1000: an extra on/off row
@@ -138,12 +161,12 @@ namespace
     const int kListOrder[] = {
         kCloseEntry,
         -1, Shortcuts::Radar, Shortcuts::SideBar, Shortcuts::Gear, Shortcuts::ShiftStats, Shortcuts::TyreLockup,
-            Shortcuts::Drs, Shortcuts::BrakeCue, Shortcuts::PedalTrace,
+            Shortcuts::Drs, Shortcuts::BrakeCue, Shortcuts::PedalTrace, 1045,
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
             1028, 1027, 1041, 1042, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
             1031, 1032, 1033, 1034, 1037, 1036,
-        -4, 1021, 1022, Shortcuts::FfbGraph, 1035,
+        -4, 1021, 1022, 1044, Shortcuts::FfbGraph, 1035,
         -5, Shortcuts::TrackMap, 1023, 1024,
         -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029,
     };
@@ -163,6 +186,7 @@ namespace
         long long top = 0;          // unbounded; item = top mod count
         float anim = 0.0f;          // drawn top, easing towards 'top'
         bool init = false;
+        bool wrap = true;           // false: the list stops at its first and last line
         LARGE_INTEGER last = {};
         void Update(int sel, int count)
         {
@@ -172,12 +196,18 @@ namespace
             const float dt = last.QuadPart ? static_cast<float>(now.QuadPart - last.QuadPart) / static_cast<float>(freq.QuadPart) : 0.0f;
             last = now;
             if (count <= kRows) { top = 0; anim = 0.0f; init = true; return; }
+            if (!wrap && (top < 0 || top > count - kRows)) init = false;   // was wrapping before
             const int rr = static_cast<int>(((sel - top) % count + count) % count);
             if (!init || rr >= kRows) { top = sel - kRows / 2; anim = static_cast<float>(top); init = true; }
             // Jump when the highlight steps onto the last (or first) line.
             // Half a window, so the highlight lands back in the middle.
             else if (rr >= kRows - 1) top += kRows / 2;
             else if (rr <= 0) top -= kRows / 2;
+            if (!wrap)
+            {
+                top = (std::max)(0LL, (std::min)(static_cast<long long>(count - kRows), top));
+                anim = (std::max)(0.0f, (std::min)(static_cast<float>(count - kRows), anim));
+            }
             const float k = (std::min)(1.0f, dt * 14.0f);   // ~0.15 s slide
             anim += (static_cast<float>(top) - anim) * k;
             if (fabsf(anim - static_cast<float>(top)) < 0.002f) anim = static_cast<float>(top);
@@ -340,6 +370,14 @@ namespace
         "Field of view", "Seat fore/aft", "Seat height",
         "Headlights" };
     enum { kGroupChassis, kGroupEngine, kGroupStrategy, kGroupHud, kGroupCover, kGroupSeat, kGroupLights };
+    // What a wheel control can be given: every knob setting, or nothing (any
+    // number of controls). The on/off list was one too until 2026-12-13; it is
+    // on the stick. In the list "None" comes first: row 0, then setting + 1.
+    const int kFnNone = kKnobSettingCount;
+    const int kFnCount = kKnobSettingCount + 1;
+    const char* FnName(int fn) { return fn == kFnNone ? "None" : kKnobSettingName[fn]; }
+    int FnRow(int fn) { return fn == kFnNone ? 0 : fn + 1; }
+    int RowFn(int row) { return row <= 0 ? kFnNone : row - 1; }
     const int kKnobGroup[kKnobSettingCount] = {
         kGroupChassis, kGroupChassis, kGroupChassis, kGroupChassis,
         kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine,
@@ -515,7 +553,8 @@ namespace
         case 1022: return LkFfbLevel;   case 1023: return LkConditions; case 1024: return LkWeather;
         case 1025: return LkPitLaps;    case 1026: return LkResetTower; case 1027: return LkCarNum;
         case 1028: return LkGapBox;     case 1030: return LkBenchmark;  case kUpdateCheckCode: return LkUpdate;
-        case 1035: return LkGForce;     case 1036: return LkWearSpread;  case 1037: return LkMults;
+        case 1044: return LkFfbLevel;   case 1035: return LkGForce;     case 1036: return LkWearSpread;  case 1037: return LkMults;
+        case 1045: return LkPedal;
         case 1041: case 1042: return LkCarNum;
         default: return LkOther;
         }
@@ -627,6 +666,43 @@ namespace
         default:           dot(0, 0, 0.3f); break;
         }
     }
+    // A wheel control drawn: two buttons, + above -, or a rotary
+    // (knob with a pointer and click marks round it). (cx, cy) centre, h
+    // half-height; the buttons are 0.46 h wide each side, the rotary 1 h.
+    void DrawControlIcon(Renderer& rd, int ctl, float cx, float cy, float h, float r, float g, float b, float a)
+    {
+        const float th = (std::max)(1.5f, h * 0.14f);
+        if (ctl <= kCtlRightPair)
+        {
+            const float bh = h * 0.46f, off = h * 0.54f;
+            const float bth = (std::max)(1.5f, h * 0.09f);
+            for (int k = 0; k < 2; ++k)
+            {
+                const float y = cy + (k == 0 ? -off : off);
+                rd.AddFilledRect(cx, y, bh, bh, 0.0f, r, g, b, a * 0.25f);
+                rd.AddRectOutline(cx, y, bh, bh, bth, r, g, b, a);
+                rd.AddLineSmooth(cx - bh * 0.5f, y, cx + bh * 0.5f, y, bth, r, g, b, a);
+                if (k == 0) rd.AddLineSmooth(cx, y - bh * 0.5f, cx, y + bh * 0.5f, bth, r, g, b, a);
+            }
+            return;
+        }
+        rd.AddFilledCircle(cx, cy, h * 0.62f, r, g, b, a * 0.25f, 24);
+        rd.AddRing(cx, cy, h * 0.62f - th, h * 0.62f, r, g, b, a, 24);
+        rd.AddLineSmooth(cx, cy, cx, cy - h * 0.55f, th * 1.3f, r, g, b, a);
+        for (int k = 0; k < 8; ++k)
+        {
+            const float ang = k * 0.785398f, s = sinf(ang), c = cosf(ang);
+            rd.AddLineSmooth(cx + s * h * 0.78f, cy - c * h * 0.78f, cx + s * h, cy - c * h, th, r, g, b, a);
+        }
+    }
+    const char* const kCtlLetter[kCtlCount] = { "L", "R", "L", "C", "R" };
+    const char* ShortFnName(int fn)
+    {
+        return fn == kKnobFrontArb ? "Front ARB" : fn == kKnobRearArb ? "Rear ARB" : fn == kKnobMixture ? "Mixture" : FnName(fn);
+    }
+
+    // Moza KS mode: each control's function, loaded from the INI by name.
+    int g_ksFn[kCtlCount] = { kKnobAbs, kKnobTcCut, kKnobFrontArb, kKnobMixture, kKnobRearArb };
     int g_knobSetting = kKnobTcCut;        // the active rotary's setting (for drawing)
     int g_knobSel[2] = { kKnobTcCut, kKnobFuelStint }; // left / right rotary's setting
     int g_activeSlot = 0;                  // rotary used last
@@ -667,6 +743,48 @@ namespace
             if (KnobAvailable(k)) return k;
         }
         return k;
+    }
+
+    // The INI's five function names -> g_ksFn. An unknown name keeps the
+    // built-in one; a function named twice stays on the first control only.
+    void LoadControlFns()
+    {
+        for (int c = 0; c < kCtlCount; ++c)
+        {
+            // A function until 2026-12-13, now on the stick only.
+            if (_stricmp(g_shortcutConfig.controlFunction[c], "On/off list") == 0) g_ksFn[c] = kFnNone;
+            for (int f = 0; f < kFnCount; ++f)
+                if (_stricmp(g_shortcutConfig.controlFunction[c], FnName(f)) == 0) g_ksFn[c] = f;
+        }
+        for (int c = 1; c < kCtlCount; ++c)
+            for (int tries = 0; tries < kFnCount; ++tries)
+            {
+                bool dup = false;
+                for (int o = 0; o < c; ++o) dup |= g_ksFn[c] != kFnNone && g_ksFn[o] == g_ksFn[c];
+                if (!dup) break;
+                g_ksFn[c] = (g_ksFn[c] + 1) % kFnCount;
+            }
+    }
+
+    void SaveControlFn(int c)
+    {
+        strcpy_s(g_shortcutConfig.controlFunction[c], FnName(g_ksFn[c]));
+        Config::WriteString("Shortcuts", ShortcutConfig::kControlKey[c], g_shortcutConfig.controlFunction[c]);
+    }
+
+    // Gives control c the function fn; a control that already has it takes
+    // c's old one, so no function is on two controls.
+    void AssignControl(int c, int fn)
+    {
+        if (c < 0 || c >= kCtlCount || fn < 0 || fn >= kFnCount || g_ksFn[c] == fn) return;
+        for (int o = 0; o < kCtlCount; ++o)
+            if (o != c && fn != kFnNone && g_ksFn[o] == fn)
+            {
+                g_ksFn[o] = g_ksFn[c];
+                SaveControlFn(o);
+            }
+        g_ksFn[c] = fn;
+        SaveControlFn(c);
     }
 
     const char* MapModeName(int mode)
@@ -972,7 +1090,8 @@ namespace
             else sprintf_s(out, outSize, "%d", g_fuelSaveConfig.requiredStops);
             break;
         case kKnobFuelStint:
-            if (g_fuelSaveConfig.stintMinutes <= 0.0f) strcpy_s(out, outSize, "off");
+            if (g_fuelSaveConfig.stintMinutes < 0.0f) strcpy_s(out, outSize, "auto");
+            else if (g_fuelSaveConfig.stintMinutes <= 0.0f) strcpy_s(out, outSize, "off");
             else sprintf_s(out, outSize, "%d min", static_cast<int>(g_fuelSaveConfig.stintMinutes + 0.5f));
             break;
         case kKnobHeadlights:
@@ -1068,6 +1187,64 @@ namespace
     std::atomic<ULONGLONG> g_chatMs{ 0 };      // last stick use; 0 = closed
     std::atomic<ULONGLONG> g_chatSentMs{ 0 };  // "Sent" flash
     const ULONGLONG kChatHoldMs = 4000;
+
+    // --- Stick menus (2026-12-12). Flick right for the next list, left for the
+    // one before: the function list of each wheel control, in the order they sit
+    // on the wheel (kStickOrder), after the on/off list; past either end closes.
+    // Up/down moves, a press assigns (or switches the box); a press on the
+    // function a control already has closes. Moved on the input thread, applied
+    // and drawn on the render thread. Idle 10 s closes without assigning.
+    const ULONGLONG kAssignHoldMs = 10000;
+    enum { kMenuClosed, kMenuFunctions, kMenuOnOff };
+    std::atomic<int> g_asgStage{ kMenuClosed };
+    const int kStickOrder[kCtlCount] = { kCtlLeftPair, kCtlLeftRotary, kCtlCentreRotary, kCtlRightRotary, kCtlRightPair };
+    std::atomic<int> g_asgRow{ 0 };          // functions: index into kStickOrder
+    std::atomic<int> g_asgListSteps{ 0 };    // on/off list steps for Poll
+    std::atomic<int> g_asgFn{ 0 };           // functions: the highlighted row (RowFn)
+    std::atomic<ULONGLONG> g_asgMs{ 0 };     // last use
+    std::atomic<int> g_asgCommit{ -1 };      // control * 1000 + function, for Poll
+    std::atomic<int> g_ctlFnNow[kCtlCount];  // g_ksFn, for the input thread
+
+    bool AssignOpen()
+    {
+        return g_shortcutConfig.mozaKsWheel && g_asgStage.load() != 0 && GetTickCount64() - g_asgMs.load() <= kAssignHoldMs;
+    }
+
+    // Input thread. move: -1 up, +1 down, 0 none; side: -1 left, +1 right.
+    void AssignInput(int move, int side, bool press, ULONGLONG nowMs)
+    {
+        const int menu = g_asgStage.load();
+        if (menu == kMenuClosed && side == 0) return;
+        if (move == 0 && side == 0 && !press) return;
+        g_asgMs.store(nowMs);
+        if (side != 0)
+        {
+            // The menus in a row: closed, the on/off list, the five controls,
+            // closed again. Right is the next one, left the one before.
+            const int stops = kCtlCount + 2;
+            int at = menu == kMenuClosed ? 0 : menu == kMenuOnOff ? 1 : g_asgRow.load() + 2;
+            at = (at + side + stops) % stops;
+            if (at >= 2)
+            {
+                g_asgRow.store(at - 2);
+                g_asgFn.store(FnRow(g_ctlFnNow[kStickOrder[at - 2]].load()));
+            }
+            g_asgStage.store(at == 0 ? kMenuClosed : at == 1 ? kMenuOnOff : kMenuFunctions);
+            return;
+        }
+        if (menu == kMenuOnOff)
+        {
+            if (move) g_asgListSteps.fetch_add(move);
+            if (press) g_elemToggles.fetch_add(1);
+            return;
+        }
+        if (move) g_asgFn.store((std::max)(0, (std::min)(kFnCount - 1, g_asgFn.load() + move)));   // stops at the ends
+        if (!press) return;
+        const int ctl = kStickOrder[g_asgRow.load()];
+        const int fn = RowFn(g_asgFn.load());
+        if (g_ctlFnNow[ctl].load() == fn) g_asgStage.store(kMenuClosed);
+        else g_asgCommit.store(ctl * 1000 + fn);
+    }
 
     void LoadChatSlots()
     {
@@ -1281,7 +1458,9 @@ namespace
             if (down && !ks.padWas[k] && !justSent)
             {
                 const int dir = (k % 2 == 0) ? 1 : -1;   // even = up
-                if (k < 2) g_slotSel[0].fetch_add(dir);
+                if (g_shortcutConfig.mozaKsWheel)   // the same keys stand in for the KS's three rotaries
+                    g_slotAdj[k < 2 ? kCtlLeftRotary : k < 4 ? kCtlCentreRotary : kCtlRightRotary].fetch_add(dir);
+                else if (k < 2) g_slotSel[0].fetch_add(dir);
                 else if (k < 4) g_elemSteps.fetch_add(dir);
                 else g_slotSel[1].fetch_add(dir);
             }
@@ -1302,7 +1481,7 @@ namespace
     // DirectInput is not even started.
     int MaxWheelButton()
     {
-        const ShortcutConfig& sc = g_shortcutConfig;
+        const ShortcutConfig sc = WheelConfig();
         const TrackMapConfig& tm = g_trackMapConfig;
         const int b[] = { sc.centreKnobPrevButton, sc.centreKnobNextButton, sc.elementToggleButton,
                           sc.leftKnobPrevButton, sc.leftKnobNextButton, sc.rightKnobPrevButton, sc.rightKnobNextButton,
@@ -1310,6 +1489,7 @@ namespace
                           sc.rightSettingUpButton, sc.rightSettingDownButton,
                           tm.deltaPrevButton, tm.deltaNextButton,
                           sc.chatUpButton, sc.chatDownButton, sc.chatSendButton,
+                          sc.stickLeftButton, sc.stickRightButton,
                           sc.escapeButton1, sc.escapeButton2 };
         int most = 0;
         for (int v : b)
@@ -1545,12 +1725,17 @@ namespace
         const int kWatched = 13;
         bool was[kWatched] = {};
         bool chUpWas = false, chDnWas = false, chSendWas = false;
+        bool stLWas = false, stRWas = false;
+        int stickDir = 0;               // stick menus: direction held, for the repeat
+        ULONGLONG stickNextMs = 0;
         while (!g_joyStop.load())
         {
             // Before the keys, so a hotkey never finds the binding unread.
             RefreshCursorKey(cursorWatch);
+            // HUD off: only the hotkeys are read (Poll drops all but on/off).
+            const bool hudOn = Shortcuts::OverlayEnabled();
             // The six rotary keys always work, wheel buttons or not.
-            PollKeyboard(keys, true);
+            PollKeyboard(keys, hudOn);
             PumpKeyPresses();
 
             unsigned char buttons[128] = {};
@@ -1558,27 +1743,28 @@ namespace
             // they do not all go out at once on return (review F200). The
             // "was" states still follow the buttons.
             const bool live = GetTickCount64() - g_lastPollMs.load(std::memory_order_relaxed) <= 250;
-            ReadWheelButtons(st, MaxWheelButton(), buttons);
+            ReadWheelButtons(st, hudOn ? MaxWheelButton() : 0, buttons);
             escapePair.Update(buttons, live);
 
             // Each watched button and where its press goes.
-            const ShortcutConfig& sc = g_shortcutConfig;
+            const ShortcutConfig sc = WheelConfig();
+            const bool ks = sc.mozaKsWheel;   // the rotaries change their own function directly
             const TrackMapConfig& tm = g_trackMapConfig;
             struct Watch { int btn; std::atomic<int>* target; int delta; };
             const Watch watch[kWatched] = {
-                { sc.centreKnobPrevButton,   &g_elemSteps,    -1 },
-                { sc.centreKnobNextButton,   &g_elemSteps,    +1 },
+                { sc.centreKnobPrevButton,   ks ? &g_slotAdj[kCtlCentreRotary] : &g_elemSteps, -1 },
+                { sc.centreKnobNextButton,   ks ? &g_slotAdj[kCtlCentreRotary] : &g_elemSteps, +1 },
                 { sc.elementToggleButton,    &g_elemToggles,  +1 },
-                { sc.leftKnobPrevButton,     &g_slotSel[0],   -1 },
-                { sc.leftKnobNextButton,     &g_slotSel[0],   +1 },
-                { sc.rightKnobPrevButton,    &g_slotSel[1],   -1 },
-                { sc.rightKnobNextButton,    &g_slotSel[1],   +1 },
+                { sc.leftKnobPrevButton,     ks ? &g_slotAdj[kCtlLeftRotary] : &g_slotSel[0], -1 },
+                { sc.leftKnobNextButton,     ks ? &g_slotAdj[kCtlLeftRotary] : &g_slotSel[0], +1 },
+                { sc.rightKnobPrevButton,    ks ? &g_slotAdj[kCtlRightRotary] : &g_slotSel[1], -1 },
+                { sc.rightKnobNextButton,    ks ? &g_slotAdj[kCtlRightRotary] : &g_slotSel[1], +1 },
                 { sc.leftSettingUpButton,    &g_slotAdj[0],   +1 },
                 { sc.leftSettingDownButton,  &g_slotAdj[0],   -1 },
                 { sc.rightSettingUpButton,   &g_slotAdj[1],   +1 },
                 { sc.rightSettingDownButton, &g_slotAdj[1],   -1 },
-                { tm.deltaPrevButton,        &g_mapModeSteps, -1 },
-                { tm.deltaNextButton,        &g_mapModeSteps, +1 },
+                { ks ? 0 : tm.deltaPrevButton,        &g_mapModeSteps, -1 },
+                { ks ? 0 : tm.deltaNextButton,        &g_mapModeSteps, +1 },
             };
             for (int i = 0; i < kWatched; ++i)
             {
@@ -1591,12 +1777,31 @@ namespace
             // the press sends and closes. Idle 4 s closes without sending.
             {
                 const ULONGLONG nowMs = GetTickCount64();
-                const bool chUp = ButtonDown(buttons, g_shortcutConfig.chatUpButton);
-                const bool chDn = ButtonDown(buttons, g_shortcutConfig.chatDownButton);
-                const bool chSend = ButtonDown(buttons, g_shortcutConfig.chatSendButton);
+                const bool chUp = ButtonDown(buttons, sc.chatUpButton);
+                const bool chDn = ButtonDown(buttons, sc.chatDownButton);
+                const bool chSend = ButtonDown(buttons, sc.chatSendButton);
                 ULONGLONG opened = g_chatMs.load();
                 if (opened && nowMs - opened > kChatHoldMs) { g_chatMs.store(0); opened = 0; }
-                if (live && ((chUp && !chUpWas) || (chDn && !chDnWas)))
+                // A stick menu has the stick while it is open; left/right open
+                // one, also over the messages. Held up/down repeats in a menu
+                // (the function list is long).
+                if (g_asgStage.load() != kMenuClosed && (!AssignOpen() || !g_inRealtime.load(std::memory_order_relaxed)))
+                    g_asgStage.store(kMenuClosed);
+                const bool press = chSend && !chSendWas;
+                const bool stL = ButtonDown(buttons, sc.stickLeftButton), stR = ButtonDown(buttons, sc.stickRightButton);
+                const int side = (stR && !stRWas ? 1 : 0) - (stL && !stLWas ? 1 : 0);
+                stLWas = stL; stRWas = stR;
+                const int dir = chUp == chDn ? 0 : (chUp ? -1 : 1);
+                int move = 0;
+                if (dir != stickDir) { stickDir = dir; move = dir; stickNextMs = nowMs + 450; }
+                else if (dir && nowMs >= stickNextMs) { move = dir; stickNextMs = nowMs + 110; }
+                if (g_asgStage.load() != kMenuClosed
+                    || (side != 0 && g_inRealtime.load(std::memory_order_relaxed) && sc.showOverlay))
+                {
+                    if (live) AssignInput(move, side, press, nowMs);
+                    g_chatMs.store(0);
+                }
+                else if (live && ((chUp && !chUpWas) || (chDn && !chDnWas)))
                 {
                     if (!opened)
                     {
@@ -1747,6 +1952,7 @@ namespace
             g_entries[Shortcuts::TrackMap].visible = cfg.showTrackMap;
             g_entries[Shortcuts::DllCost].visible = cfg.showDllCost;
             g_entries[Shortcuts::CoverBoxes].visible = cfg.showCoverBoxes;
+            LoadControlFns();
             g_loadedFromConfig = true;
         }
     }
@@ -1762,6 +1968,15 @@ namespace
         sprintf_s(g_toastText, "Could not save to rF2SkrOverlayPublic.ini -- toggles will not persist");
         ShowPopup(Popup::Warning, kWarningSeconds);
         Log::Write("Shortcuts: failed to write [Shortcuts] %s to the INI (read-only? UAC?)", e.iniKey);
+    }
+
+    // What a KS control's function is set to now, for the box and the message.
+    void ControlValue(int c, char* out, size_t outSize)
+    {
+        const int fn = g_ksFn[c];
+        if (fn == kFnNone) strcpy_s(out, outSize, "");
+        else if (!KnobAvailable(fn)) strcpy_s(out, outSize, "panel off");
+        else KnobValue(fn, out, outSize);
     }
 
     bool EntryVisible(int e)
@@ -1796,6 +2011,8 @@ namespace
         case 37: return "Session multipliers (fuel / tyres)";
         case 41: return "Class column (mixed class)";
         case 42: return "Other classes in off-white";
+        case 44: return "  FFB strength: vertical, with spread";
+        case 45: return "  ABS in pedal trace (this car)";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -1824,6 +2041,8 @@ namespace
         case 37: return g_sessionMultsConfig.enabled;
         case 41: return g_relativeTimingConfig.showClass;
         case 42: return g_relativeTimingConfig.dimOtherClasses;
+        case 44: return g_ffbLevelConfig.vertical;
+        case 45: return g_pedalConfig.absTrace != 0;
         default: return true;
         }
     }
@@ -1909,6 +2128,13 @@ namespace
             g_relativeTimingConfig.dimOtherClasses = !g_relativeTimingConfig.dimOtherClasses;
             Config::WriteBool("RelativeTiming", "DimOtherClasses", g_relativeTimingConfig.dimOtherClasses);
             break;
+        case 45:
+            g_pedalConfig.absTrace = g_pedalConfig.absTrace ? 0 : 1;   // saved with the car's layout
+            break;
+        case 44:
+            g_ffbLevelConfig.vertical = !g_ffbLevelConfig.vertical;
+            Config::WriteBool("FfbLevel", "Vertical", g_ffbLevelConfig.vertical);
+            break;
         case 37:
             g_sessionMultsConfig.enabled = !g_sessionMultsConfig.enabled;
             Config::WriteBool("SessionMults", "Enabled", g_sessionMultsConfig.enabled);
@@ -1976,7 +2202,8 @@ void Shortcuts::ClosePanel(const char* name)
 void Shortcuts::ShowAllPanels()
 {
     for (int code = 0; code < Shortcuts::ElementCount; ++code)
-        if (!ListEntryOn(code))
+        if (code != Shortcuts::BrakeCue   // a sound, not just a box: left as it is
+            && !ListEntryOn(code))
             ToggleListEntry(code);
     // The boxes kept outside the element list (not the column options).
     static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036, 1037 };
@@ -2150,7 +2377,12 @@ void Shortcuts::Poll()
         ShowPopup(Popup::Toast, 1.5);
         // A hidden overlay with the list still open reads as broken.
         if (!g_shortcutConfig.showOverlay)
+        {
             g_listOpen = false;
+            if (Layout::Active()) Layout::Toggle();
+            g_chatMs.store(0);
+            g_asgStage.store(kMenuClosed);
+        }
     }
 
     // --- Wheel buttons and the rotary menu ---
@@ -2185,8 +2417,29 @@ void Shortcuts::Poll()
         g_keyQueue.clear();
         ReleaseSRWLockExclusive(&g_keyQueueLock);
     }
-    const int elemSteps = g_elemSteps.exchange(0) * (knobsLive ? 1 : 0);
-    const int elemToggles = g_elemToggles.exchange(0) * (knobsLive ? 1 : 0);
+    // Moza KS mode: the assign menu's pick, then the steps of all five
+    // controls.
+    const bool ks = g_shortcutConfig.mozaKsWheel;
+    if (!ks && g_activeSlot > 1) g_activeSlot = 0;
+    const int commit = g_asgCommit.exchange(-1);
+    if (ks && commit >= 0) AssignControl(commit / 1000, commit % 1000);
+    int elemSteps = g_elemSteps.exchange(0) * (knobsLive ? 1 : 0);
+    int ctlSteps[kCtlCount];
+    for (int c = 0; c < kCtlCount; ++c)
+    {
+        g_ctlFnNow[c].store(g_ksFn[c]);
+        ctlSteps[c] = g_slotAdj[c].exchange(0) * (knobsLive ? 1 : 0);
+    }
+    // The stick's on/off list: on screen for as long as it is open.
+    static bool s_menuListWas = false;
+    const bool menuList = g_asgStage.load() == kMenuOnOff && AssignOpen();
+    if (menuList && !s_menuListWas) QueryPerformanceCounter(&g_elemSelTime);
+    else if (!menuList && s_menuListWas) g_elemSelTime.QuadPart = 0;   // closed: gone at once
+    s_menuListWas = menuList;
+    elemSteps += g_asgListSteps.exchange(0) * (knobsLive ? 1 : 0);
+    // In Moza KS mode the button only works while that list is open.
+    const bool haveList = !ks || menuList;
+    const int elemToggles = g_elemToggles.exchange(0) * (knobsLive && haveList ? 1 : 0);
     if (elemSteps != 0)
         // Clockwise (and "down" keys) move the highlight DOWN the list,
         // counter-clockwise UP (re-flipped 2026-11-25, user).
@@ -2208,26 +2461,31 @@ void Shortcuts::Poll()
         else ToggleListEntry(kListOrder[g_elemIndex]);
     }
     if (closeList)
+    {
         g_elemSelTime.QuadPart = 0;
+        g_asgStage.store(kMenuClosed);
+    }
     else if (elemSteps != 0 || elemToggles != 0)
         QueryPerformanceCounter(&g_elemSelTime);
 
     // Left and right rotaries each pick a setting -- only among those whose
     // display is switched on (car settings always) -- and their up/down
-    // buttons change it.
-    for (int slot = 0; slot < 2; ++slot)
+    // buttons change it. In Moza KS mode each of the five controls changes its
+    // own function directly; one whose panel is off is left alone.
+    for (int slot = 0; slot < (ks ? kCtlCount : 2); ++slot)
     {
-        g_knobSetting = g_knobSel[slot];
+        if (ks && (ctlSteps[slot] == 0 || g_ksFn[slot] == kFnNone)) continue;
+        g_knobSetting = ks ? g_ksFn[slot] : g_knobSel[slot];
         const int selSteps = g_slotSel[slot].exchange(0) * (knobsLive ? 1 : 0);
-        const int adjSteps = g_slotAdj[slot].exchange(0) * (knobsLive ? 1 : 0);
+        const int adjSteps = ctlSteps[slot];
         if (selSteps != 0 || adjSteps != 0)
             g_activeSlot = slot;
-        if (!KnobAvailable(g_knobSetting))
+        if (!ks && !KnobAvailable(g_knobSetting))
             g_knobSetting = StepKnob(g_knobSetting, 1);
         // Like the on/off list: clockwise down, counter-clockwise up.
         for (int i = 0; i < selSteps; ++i) g_knobSetting = StepKnob(g_knobSetting, 1);
         for (int i = 0; i > selSteps; --i) g_knobSetting = StepKnob(g_knobSetting, -1);
-        if (adjSteps != 0)
+        if (adjSteps != 0 && KnobAvailable(g_knobSetting))
         {
             switch (g_knobSetting)
             {
@@ -2275,7 +2533,7 @@ void Shortcuts::Poll()
             case kKnobFuelStint:
             {
                 float v = floorf(g_fuelSaveConfig.stintMinutes + 0.5f) + static_cast<float>(adjSteps);
-                if (v < 0.0f) v = 0.0f;
+                if (v < -1.0f) v = -1.0f;   // -1 = auto, one step below off
                 if (v > 240.0f) v = 240.0f;
                 g_fuelSaveConfig.stintMinutes = v;
                 Config::WriteFloat("FuelSave", "StintMinutes", v);
@@ -2413,14 +2671,15 @@ void Shortcuts::Poll()
         if ((selSteps != 0 || adjSteps != 0) && !g_shortcutConfig.showKnobBox && g_popup != Popup::Warning)
         {
             char value[64];
-            KnobValue(g_knobSetting, value, sizeof(value));
-            sprintf_s(g_toastText, "%s %s: %s", slot ? "R" : "L",
+            if (ks) ControlValue(slot, value, sizeof(value));
+            else KnobValue(g_knobSetting, value, sizeof(value));
+            sprintf_s(g_toastText, "%s %s: %s", ks ? kCtlName[slot] : slot ? "R" : "L",
                       kKnobSettingName[g_knobSetting], value);
             ShowPopup(Popup::Toast, 5.0);
         }
-        g_knobSel[slot] = g_knobSetting;
+        if (!ks) g_knobSel[slot] = g_knobSetting;
     }
-    g_knobSetting = g_knobSel[g_activeSlot];
+    if (!ks) g_knobSetting = g_knobSel[g_activeSlot];
 
     // The presses queued above (and the Toggle Cursor tap) normally go out
     // from the input thread; only without one are they sent from here.
@@ -2521,6 +2780,17 @@ void Shortcuts::ResetHint()
     g_hintShownThisSession = false;
     g_wasRealtime = false;
     g_realtimeSince.QuadPart = 0;
+}
+
+// Back in the car from the garage: it starts from its setup again, so the
+// "+N steps" counts do too (user, 2026-12-14). Told by the game's calls, so it
+// also works while the overlay is hidden.
+void Shortcuts::NoteInCar(bool inCar)
+{
+    static std::atomic<bool> s_inCar{ false };
+    if (s_inCar.exchange(inCar) || !inCar) return;
+    for (int i = 0; i < kKeyCount; ++i)
+        g_keyNetSteps[i].store(0);
 }
 
 void Shortcuts::NoteRealtime(bool inRealtime)
@@ -2744,13 +3014,18 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         int coverAlphaRow = -1;
         char coverAlphaLabel[48];
         char coverLine[96];
+        char coverRemoveLine[96];
         auto addCoverRows = [&]()
         {
-            sprintf_s(coverLine, "  Cover boxes: %d  (click for %s)", g_coverBoxConfig.count,
-                      g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes ? "one more" : "just one");
+            sprintf_s(coverLine, "  Cover boxes: %d  (%s)", g_coverBoxConfig.count,
+                      g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes ? "click to add one" : "the most there can be");
             const int before = n;
             addActionRow(0, coverLine);
             if (n > before) { strcpy_s(keyPart[n - 1], "Click"); rowCustom[n - 1] = 16; }
+            strcpy_s(coverRemoveLine, "  Remove the last cover box");
+            const int beforeRemove = n;
+            addActionRow(0, coverRemoveLine);
+            if (n > beforeRemove) { strcpy_s(keyPart[n - 1], "Click"); rowCustom[n - 1] = 90; }
             coverGreyRow = n;
             sprintf_s(coverGreyLabel, "  Cover box shade (%d%% white)",
                       static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f));
@@ -2784,6 +3059,19 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 rowKind[r] = code < 0 ? -1 : ListKindFor(code);
             }
         }
+        // Moza KS wheel: its five controls and stick menus, off by default.
+        {
+            char ksLine[80];
+            sprintf_s(ksLine, "  [%c] Moza KS wheel controls (for that wheel only)", g_shortcutConfig.mozaKsWheel ? 'x' : ' ');
+            addSettingRow(43, ksLine);
+        }
+        if (g_shortcutConfig.mozaKsWheel)
+        {
+            addInfo("KS left stick: right / left = next / previous list (what each control does, boxes on / off)");
+            addInfo("Keys: Insert/Delete left rotary, Home/End centre rotary, PgUp/PgDn right rotary");
+        }
+        else
+        {
         // How to drive the list without the mouse.
         addInfo("Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting");
         {
@@ -2799,6 +3087,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             }
             else
                 addInfo(kNoWheelHint);
+        }
         }
         char lsLine[64];
 
@@ -3608,7 +3897,11 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 TrackMap::ToggleRerecord();
                 break;
             case 16:
-                g_coverBoxConfig.count = g_coverBoxConfig.count % CoverBoxConfig::kMaxBoxes + 1;
+                if (g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes) ++g_coverBoxConfig.count;
+                Config::WriteFloat("CoverBox", "Count", static_cast<float>(g_coverBoxConfig.count));
+                break;
+            case 90:
+                if (g_coverBoxConfig.count > 0) --g_coverBoxConfig.count;
                 Config::WriteFloat("CoverBox", "Count", static_cast<float>(g_coverBoxConfig.count));
                 break;
             case 13:
@@ -3625,12 +3918,21 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteString("Text", "FontWeight", Renderer::kWeightNames[g_textFontConfig.weight]);
                 renderer.SetFont(g_textFontConfig.font, g_textFontConfig.weight);
                 break;
+            case 43:
+                g_shortcutConfig.mozaKsWheel = !g_shortcutConfig.mozaKsWheel;
+                Config::WriteBool("Shortcuts", "MozaKsWheel", g_shortcutConfig.mozaKsWheel);
+                g_activeSlot = 0;
+                g_asgStage.store(kMenuClosed);
+                strcpy_s(g_toastText, g_shortcutConfig.mozaKsWheel ? "Moza KS controls on -- only for the Moza KS wheel"
+                                                                  : "Moza KS controls off");
+                ShowPopup(Popup::Toast, 3.0);
+                break;
             case 40:
                 g_dllCostConfig.showBoxStats = !g_dllCostConfig.showBoxStats;
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
-            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 41: case 42:
+            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 41: case 42: case 44: case 45:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:
@@ -3743,12 +4045,12 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         const float centerY = screenHeight * cfg.messageCenterYFraction;
         // Registered at its biggest size (user, 2026-12-01): a fixed 40-character
         // template width; a longer message is drawn smaller to fit inside it,
-        // a shorter one gets a narrower background around the same centre.
+        // the background is always the whole width (2026-12-14).
         const float maxTextW = renderer.MeasureText("Layout mode ON -- enable the mouse cursor", textPx);
         const float fullTextW = renderer.MeasureText(g_toastText, textPx);
         const float fitPx = fullTextW > maxTextW ? textPx * (maxTextW / fullTextW) : textPx;
         const float regHalfW = maxTextW * 0.5f + padding;
-        const float halfW = (std::min)(fullTextW, maxTextW) * 0.5f + padding;
+        const float halfW = regHalfW;
         const float halfH = textPx * 0.5f + padding;
 
         Layout::Register("Messages", "Shortcuts", "MessageCenterXFraction", "MessageCenterYFraction",
@@ -3781,13 +4083,16 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     // Not with the overlay switched off or shortcuts disabled (review F207).
     // Always on screen only when knob wheel buttons are set; otherwise for a
     // few seconds after a knob key is used (Micha / user, 2026-12-01).
-    const bool knobButtonsSet = cfg.leftKnobPrevButton > 0 || cfg.leftKnobNextButton > 0
+    const ShortcutConfig wheel = WheelConfig();
+    const bool ksMode = wheel.mozaKsWheel;
+    const bool assigning = AssignOpen();
+    const bool knobButtonsSet = ksMode || cfg.leftKnobPrevButton > 0 || cfg.leftKnobNextButton > 0
                              || cfg.rightKnobPrevButton > 0 || cfg.rightKnobNextButton > 0
                              || cfg.centreKnobPrevButton > 0 || cfg.centreKnobNextButton > 0;
     const bool knobRecentlyUsed = (g_knobUseTime.QuadPart != 0 && SecondsSince(g_knobUseTime) <= 5.0)
                                || (g_elemSelTime.QuadPart != 0 && SecondsSince(g_elemSelTime) <= 10.5);
-    if (cfg.enabled && cfg.showOverlay && cfg.showKnobBox && g_inRealtime.load(std::memory_order_relaxed)
-        && (knobButtonsSet || knobRecentlyUsed || Layout::Active()))
+    if (cfg.enabled && cfg.showOverlay && (cfg.showKnobBox || assigning) && g_inRealtime.load(std::memory_order_relaxed)
+        && (knobButtonsSet || knobRecentlyUsed || assigning || Layout::Active()))
     {
         renderer.BeginTopLayer(); // review F148
         const float s = uiScale * cfg.knobBoxScale;
@@ -3807,6 +4112,9 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             nb = since < hold ? 1.0f : (since < hold + 0.4f ? 1.0f - (since - hold) / 0.4f : 0.0f);
         }
 
+        const bool noWheel = !AnyWheelButtonBound(wheel);
+        if (!ksMode)
+        {
         char value[64], leftText[128], rightText[128];
         // Fixed width, so the box never changes size with the text: "L" at
         // the far left with the left setting after it, a divider in the
@@ -3842,7 +4150,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         KnobGroupColour(g_knobSel[1], r, g, b);
         DrawKnobIcon(renderer, g_knobSel[1], centerX + colGap * 0.5f + textPx * 0.5f, centerY, textPx * 0.42f, r, g, b, 1.0f);
         renderer.AddText(centerX + colGap * 0.5f + boxIconW, y, rightText, textPx, r, g, b, 1.0f, Renderer::HAlign::Left);
-        const bool noWheel = !AnyWheelButtonBound(cfg);
         if (noWheel)
         {
             // Just above the box, on a small dark strip like the list captions.
@@ -3852,6 +4159,72 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             renderer.AddFilledRoundedRect(centerX, capY + capPx * 0.5f, capW * 0.5f + padding, capPx * 0.5f + padding * 0.4f,
                                           6.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
             renderer.AddText(centerX, capY, kNoWheelHint, capPx, 0.85f, 0.85f, 0.85f, 1.0f, Renderer::HAlign::Center);
+        }
+
+        }
+        else
+        {
+        // Fixed size, so the box never moves with the text: the two button
+        // pairs on the first row, the three rotaries on the second. Each cell
+        // has its letter and drawing (two buttons / rotary), the function's icon and
+        // its value; text that does not fit is shortened (".."). The control
+        // used last is lit for a moment.
+        const float halfTextW = renderer.MeasureText("0000000000000000000000000000000000", textPx);   // 34 characters
+        const float centerX = screenWidth * cfg.knobBoxCenterXFraction;
+        const float halfW = colGap * 0.5f + halfTextW + textPx * 1.2f + padding;
+        const float rowGap = textPx * 0.45f;
+        const float rotPx = textPx * 0.8f;
+        const float halfH = (textPx + rowGap + rotPx) * 0.5f + padding;
+        // Kept on the screen: the second row (2026-12-12) made it taller than
+        // the box people had placed at the bottom edge.
+        const float centerY = (std::max)(halfH, (std::min)(screenHeight * cfg.knobBoxCenterYFraction, screenHeight - halfH));
+        Layout::Register("Knob setting", "Shortcuts", "KnobBoxCenterXFraction", "KnobBoxCenterYFraction",
+                         &g_shortcutConfig.knobBoxCenterXFraction, &g_shortcutConfig.knobBoxCenterYFraction,
+                         centerX, centerY, halfW, halfH,
+                         &g_shortcutConfig.knobBoxScale, "KnobBoxScale");
+        renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, 10.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+        const bool lit = knobRecentlyUsed && SecondsSince(g_knobUseTime) <= 2.0;
+        const float inner = 2.0f * (halfW - padding);
+        for (int c = 0; c < kCtlCount; ++c)
+        {
+            const bool rotary = c >= kCtlLeftRotary;
+            const int cols = rotary ? 3 : 2, col = rotary ? c - kCtlLeftRotary : c;
+            const float px = rotary ? rotPx : textPx;
+            const float cellW = inner / cols;
+            const float x0 = centerX - halfW + padding + cellW * col;
+            const float cy = rotary ? centerY + halfH - padding - rotPx * 0.5f : centerY - halfH + padding + textPx * 0.5f;
+            // Choosing a function lights that control instead.
+            const bool choosing = assigning && g_asgStage.load() == kMenuFunctions;
+            if (choosing ? c == kStickOrder[g_asgRow.load()] : lit && c == g_activeSlot)
+                renderer.AddFilledRect(x0 + cellW * 0.5f, cy, cellW * 0.5f, px * 0.5f + rowGap * 0.4f, 0.0f, 1.0f, 1.0f, 1.0f, 0.14f);
+            if (col > 0)
+                renderer.AddFilledRect(x0, cy, 1.5f * s, px * 0.55f, 0.0f, 1.0f, 1.0f, 1.0f, 0.25f);
+            const float markX = x0 + px * 0.55f;
+            renderer.AddText(markX, cy - px * 0.5f, kCtlLetter[c], px, 0.8f, 0.8f, 0.8f, 1.0f, Renderer::HAlign::Center);
+            const float iconHw = rotary ? px * 0.5f : px * 0.3f;   // drawn half-width
+            DrawControlIcon(renderer, c, markX + px * 0.45f + iconHw, cy, rotary ? px * 0.5f : px * 0.62f, 0.8f, 0.8f, 0.8f, 1.0f);
+            const int fn = g_ksFn[c];
+            float r = 0.9f, g = 0.9f, b = 0.9f;
+            float textX = markX + px * 0.45f + iconHw * 2.0f + px * 0.45f;
+            if (fn == kFnNone) r = g = b = 0.5f;
+            else
+            {
+                KnobGroupColour(fn, r, g, b);
+                DrawKnobIcon(renderer, fn, textX + px * 0.5f, cy, px * 0.42f, r, g, b, 1.0f);
+                textX += px * 1.4f;
+            }
+            char value[64], text[128];
+            ControlValue(c, value, sizeof(value));
+            const char* fnName = ShortFnName(fn);
+            if (value[0]) sprintf_s(text, "%s: %s", fnName, value);
+            else strcpy_s(text, fnName);
+            // Too long: drawn a bit smaller first, then shortened.
+            const float room = x0 + cellW - px * 0.3f - textX;
+            const float fullW = renderer.MeasureText(text, px);
+            const float tpx = fullW > room ? px * (std::max)(0.8f, room / fullW) : px;
+            FitText(renderer, text, sizeof(text), room, tpx);
+            renderer.AddText(textX, cy - tpx * 0.5f, text, tpx, r, g, b, 1.0f, Renderer::HAlign::Left);
+        }
         }
 
         // The rotary lists: at the screen's side edges, mid-height -- the
@@ -3864,11 +4237,12 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         const float leftEdgeX = screenWidth * cfg.rotaryLeftXFraction, leftY = screenHeight * cfg.rotaryLeftYFraction;
         const float rightEdgeX = screenWidth * cfg.rotaryRightXFraction, rightY = screenHeight * cfg.rotaryRightYFraction;
         const bool arranging = Layout::Active();
+        const bool oneBox = ksMode;
         float rect[4];
         auto regList = [&](bool leftSide) {
             ShortcutConfig& w = g_shortcutConfig;
             if (leftSide)
-                Layout::Register("Rotary list (left)", "Shortcuts", "RotaryLeftXFraction", "RotaryLeftYFraction",
+                Layout::Register(oneBox ? "Wheel menu" : "Rotary list (left)", "Shortcuts", "RotaryLeftXFraction", "RotaryLeftYFraction",
                                  &w.rotaryLeftXFraction, &w.rotaryLeftYFraction, rect[0], rect[1], rect[2], rect[3],
                                  &w.rotaryListScale, "RotaryListScale");
             else
@@ -3878,8 +4252,10 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         };
         // A line above each list naming the button that acts on it.
         char elemCaption[96], knobCaption[96];
-        if (cfg.elementToggleButton > 0)
-            sprintf_s(elemCaption, "Button %d or Enter switches on / off", cfg.elementToggleButton);
+        if (assigning && g_asgStage.load() == kMenuOnOff)
+            strcpy_s(elemCaption, "Up / down: choose     Press: on / off     Left / right: other menus");
+        else if (wheel.elementToggleButton > 0)
+            sprintf_s(elemCaption, "Button %d or Enter switches on / off", wheel.elementToggleButton);
         else
             strcpy_s(elemCaption, "No on/off button set ([Shortcuts] ElementToggleButton)");
         {
@@ -3917,14 +4293,19 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             }
             rightRows = (std::max)((std::min)(n, ScrollWin::kRows), (std::min)(static_cast<int>(kKnobSettingCount), ScrollWin::kRows));
         }
-        if (elemView > 0.0f || arranging)
+        // The six wheel menus share one box (user, 2026-12-14): the on/off list,
+        // then the function list of each control, with a strip of tiles on top.
+        const bool picking = assigning && g_asgStage.load() == kMenuFunctions;
+        const bool onOffShown = elemView > 0.0f && !(oneBox && picking);
+        if (onOffShown || (arranging && !oneBox))
         {
             // Entries only (headings skipped), in list order.
             int flat[kListOrderCount];
             int count = 0, sel = 0;
             for (int i = 0; i < kListOrderCount; ++i)
                 if (kListOrder[i] >= 0) { if (i == g_elemIndex) sel = count; flat[count++] = kListOrder[i]; }
-            DrawScrollList(renderer, g_elemWin, count, sel, false, rightEdgeX, rightY, rlPx, ls, arranging ? 1.0f : elemView,
+            DrawScrollList(renderer, g_elemWin, count, sel, oneBox, oneBox ? leftEdgeX : rightEdgeX, oneBox ? leftY : rightY,
+                           rlPx, ls, arranging ? 1.0f : elemView,
                            [&](int i, char* name, char* val, float& r, float& g, float& b)
                            {
                                const int idx = flat[i];
@@ -3936,11 +4317,96 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                                strcpy_s(val, 64, on ? "ON" : "OFF");
                                r = on ? 0.45f : 1.0f; g = on ? 1.0f : 0.45f; b = on ? 0.5f : 0.45f;
                            }, elemCaption, nullptr, rect, rightNameW, rightRows);
-            regList(false);
+            if (!oneBox) regList(false);
         }
-        if ((nb > 0.0f && elemView <= 0.0f) || arranging)
+        if (oneBox && (picking || (arranging && !onOffShown)))
+        {
+            const int row = kStickOrder[g_asgRow.load()];
+            g_knobWin.wrap = false;
+            DrawScrollList(renderer, g_knobWin, kFnCount, picking ? g_asgFn.load() : FnRow(g_ksFn[row]), true, leftEdgeX, leftY,
+                           rlPx, ls, 1.0f,
+                           [&](int row, char* name, char* val, float& r, float& g, float& b)
+                           {
+                               const int i = RowFn(row);
+                               r = g = b = 0.9f;
+                               val[0] = '\0';
+                               strcpy_s(name, 128, FnName(i));
+                               if (i == kFnNone) return;
+                               KnobGroupColour(i, r, g, b);
+                               if (!KnobAvailable(i)) { r *= 0.45f; g *= 0.45f; b *= 0.45f; strcpy_s(val, 64, "(panel off)"); }
+                               // Already on a control: picking it swaps the two.
+                               for (int c = 0; c < kCtlCount; ++c)
+                                   if (g_ksFn[c] == i) strcpy_s(val, 64, kCtlName[c]);
+                           }, "Up / down: choose     Press: set     Left / right: other menus",
+                           [](Renderer& rd, int i, float x, float y, float h, float r, float g, float b, float a)
+                           { if (RowFn(i) != kFnNone) DrawKnobIcon(rd, RowFn(i), x, y, h, r, g, b, a); },
+                           rect, rightNameW, rightRows);
+        }
+        if (oneBox && (picking || arranging || onOffShown))
+        {
+            // Above the list: on/off, then the five controls in the order they
+            // sit on the wheel, each as a big letter and a drawing with its
+            // function under it; the open menu is lit.
+            {
+                const float al = onOffShown && !arranging ? elemView : 1.0f;
+                const int lit = onOffShown ? 0 : g_asgRow.load() + 1;
+                const float hw = rect[2], listTop = rect[1] - rect[3], listBottom = rect[1] + rect[3];
+                const float big = rlPx * 2.05f, fnPx = rlPx * 0.72f, pad = rlPx * 0.35f;
+                const float tagPx = rlPx * 0.75f;   // "Moza KS wheel only" line on top
+                const float hh = (big + fnPx + tagPx + pad * 4.0f) * 0.5f;
+                const float sy = listTop - pad - hh;
+                const float tileW = 2.0f * hw / (kCtlCount + 1);
+                renderer.AddFilledRoundedRect(rect[0], sy, hw, hh, 10.0f * ls, 0.0f, 0.08f, 0.08f, 0.08f, 0.8f * al);
+                renderer.AddText(rect[0], sy - hh + pad, "Moza KS wheel only", tagPx, 0.85f, 0.85f, 0.85f, al, Renderer::HAlign::Center);
+                const float tileY = sy + (tagPx + pad) * 0.5f, tileHh = hh - (tagPx + pad) * 0.5f;
+                for (int i = 0; i <= kCtlCount; ++i)
+                {
+                    const bool on = i == lit;
+                    const float tx = rect[0] - hw + tileW * (i + 0.5f);
+                    if (on)
+                    {
+                        renderer.AddFilledRect(tx, tileY, tileW * 0.5f, tileHh, 0.0f, 1.0f, 0.85f, 0.2f, 0.28f * al);
+                        renderer.AddRectOutline(tx, tileY, tileW * 0.5f, tileHh, (std::max)(2.0f, 4.0f * ls), 1.0f, 0.85f, 0.2f, al);
+                    }
+                    const float v = on ? 1.0f : 0.6f;
+                    if (i == 0)
+                    {
+                        // Two lines in place of the letter and drawing.
+                        const float px = big * 0.48f, y = tileY - tileHh + pad;
+                        renderer.AddText(tx, y, "ON", px, v, v, v, al, Renderer::HAlign::Center);
+                        renderer.AddText(tx, y + px, "OFF", px, v, v, v, al, Renderer::HAlign::Center);
+                        renderer.AddText(tx, sy + hh - pad - fnPx, "Boxes", fnPx, 0.9f, 0.9f, 0.9f, on ? al : 0.75f * al, Renderer::HAlign::Center);
+                        continue;
+                    }
+                    const int c = kStickOrder[i - 1];
+                    const bool pair = c <= kCtlRightPair;
+                    const float ih = pair ? big * 0.56f : big * 0.48f;
+                    const float ihw = pair ? ih * 0.46f : ih;
+                    const float lw = renderer.MeasureText(kCtlLetter[c], big), gap = big * 0.22f;
+                    const float left = tx - (lw + gap + ihw * 2.0f) * 0.5f;
+                    const float iy = tileY - tileHh + pad + big * 0.5f;
+                    renderer.AddText(left, iy - big * 0.5f, kCtlLetter[c], big, v, v, v, al, Renderer::HAlign::Left);
+                    DrawControlIcon(renderer, c, left + lw + gap + ihw, iy, ih, v, v, v, al);
+                    float r = 0.9f, g = 0.9f, b = 0.9f;
+                    if (g_ksFn[c] != kFnNone) KnobGroupColour(g_ksFn[c], r, g, b);
+                    char fnText[64];
+                    strcpy_s(fnText, ShortFnName(g_ksFn[c]));
+                    const float room = tileW - pad, fw = renderer.MeasureText(fnText, fnPx);
+                    const float fpx = fw > room ? fnPx * (std::max)(0.75f, room / fw) : fnPx;
+                    FitText(renderer, fnText, sizeof(fnText), room, fpx);
+                    renderer.AddText(tx, sy + hh - pad - (fnPx + fpx) * 0.5f, fnText, fpx, r, g, b, on ? al : 0.75f * al,
+                                     Renderer::HAlign::Center);
+                }
+                const float top = sy - hh, bottom = listBottom;
+                rect[1] = (top + bottom) * 0.5f;
+                rect[3] = (bottom - top) * 0.5f;
+            }
+            regList(true);
+        }
+        if (!ksMode && ((nb > 0.0f && elemView <= 0.0f) || arranging))
         {
             const bool leftKnob = arranging ? true : g_activeSlot == 0;
+            g_knobWin.wrap = true;
             DrawScrollList(renderer, g_knobWin, kKnobSettingCount, g_knobSetting, leftKnob,
                            leftKnob ? leftEdgeX : rightEdgeX, leftKnob ? leftY : rightY, rlPx, ls, arranging ? 1.0f : nb,
                            [&](int i, char* name, char* val, float& r, float& g, float& b)

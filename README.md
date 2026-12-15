@@ -17,7 +17,7 @@ A free in-car HUD for rFactor 2, drawn straight into the game: no extra windows,
 - Optional braking-point beep from your best lap, with a reaction-time readout (off by default)
 
 Every panel can be dragged, resized and switched on or off in game (Ctrl+Shift+2 for layout mode), and the
-layout is remembered for each car. Works on Linux/Proton too, with a built-in font.
+layout is remembered for each car. In layout mode, click a box to change its settings while you watch, with no restart. Works on Linux/Proton too, with a built-in font.
 
 ![Layout mode: drag a panel to move it, drag its corner square to resize it](docs/layout_mode.png)
 

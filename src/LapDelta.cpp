@@ -199,7 +199,7 @@ void LapDeltaStore::Init()
     m_ready = true;
 }
 
-void LapDeltaStore::Clear()
+void LapDeltaStore::Clear(bool keepSessionBest)
 {
     if (!m_ready) return;
     // A PB reset the scoring thread never got round to: done now, while
@@ -221,7 +221,7 @@ void LapDeltaStore::Clear()
     m_lapValidityLatch = 2;  // a 0 from the in-lap must not carry over (F101)
     m_lapTainted = false;
     m_lastET = -1.0;
-    m_session = Reference{}; // session-best forgotten; "best" (persisted) is untouched
+    if (!keepSessionBest) m_session = Reference{}; // session-best forgotten; "best" (persisted) is untouched
     {
         const unsigned epoch = m_state.refEpoch + 1;
         m_state = State{};
@@ -1297,9 +1297,8 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float bestCornerPx = cfg.bgCornerRadiusPx * uiScale;
         const float bestBoxHalfH = bestTextPx * 0.5f + bestPadPx;
         // Registered at its biggest size (user, 2026-12-01): the layout box is
-        // the widest delta it can show; the plate follows the live text inside it.
+        // the widest delta it can show, and so is the plate.
         const float maxTextW = renderer.MeasureText("PB +88.888", bestTextPx);
-        const float textW = (std::min)(renderer.MeasureText(buf, bestTextPx), maxTextW);
 
         // Resolve the sentinel exactly once, against the position this row
         // USED to inherit: stacked under the session row, or in its place at
@@ -1325,7 +1324,7 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
         if (cfg.bgEnabled)
         {
-            renderer.AddFilledRoundedRect(bestCenterX, bestCenterY, textW * 0.5f + bestPadPx, bestBoxHalfH,
+            renderer.AddFilledRoundedRect(bestCenterX, bestCenterY, maxTextW * 0.5f + bestPadPx, bestBoxHalfH,
                                           bestCornerPx, 0.0f, cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
         }
 

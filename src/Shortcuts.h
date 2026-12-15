@@ -109,6 +109,7 @@ namespace Shortcuts
     // only a false->true transition arms it, so the hint appears on getting
     // in the car and not again on every subsequent frame.
     void NoteRealtime(bool inRealtime);
+    void NoteInCar(bool inCar);   // game thread; the +/- counts start again on entering the car
 
     // Called on StartSession: re-arms the hint for the new session.
     void ResetHint();

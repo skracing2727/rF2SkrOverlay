@@ -41,6 +41,7 @@
 #include "UpdateCheck.h"
 #include "GForce.h"
 #include "LastLap.h"
+#include "LastFlyer.h"
 #include "TrackAiw.h"
 #include "PenaltyReplay.h"
 #include "CarModel.h"
@@ -210,6 +211,44 @@ static void PersistLoadPass()
 // being crossed (-1 = no player car).
 static long s_playerLaps = -1;
 
+// The HUD is switched off (Ctrl+Shift master key): the game's data is ignored
+// until it is back on. Written by the scoring thread only, so the telemetry
+// and force callbacks see one clean edge each way.
+static std::atomic<bool> s_hudOff{ false };
+
+// Back on after a while without data: everything that was following the car
+// starts again from now, so no half-seen lap is learned from. Saved data is
+// read again; the session best is kept.
+static void RestartAfterHudOff()
+{
+    g_localPlayerLapClean = false;
+    g_carState.Clear();
+    g_pedalTrace.Clear();
+    GForce::Clear();
+    LastLap::Clear();
+    g_brakeCue.Clear();
+    g_gearDisplay.Clear();
+    g_lapDelta.Clear(true);
+    g_relativeTiming.Clear();
+    g_fuelStore.Clear();
+    g_tyreWear.Clear();
+    EngineTemps::Reset();
+    BrakeTemps::Reset();
+    Benchmark::Reset();
+    Conditions::Reset();
+    FfbLevel::Reset();
+    g_drsCue.Clear();
+    g_trackAlerts.Clear();
+    g_miniSector.Clear();
+    g_tyreTemps.Clear();
+    g_ffbSpectrum.Clear();
+    TrackMap::Clear();
+    PenaltyReplay::Clear();
+    TyreStore::Clear();
+    DamageStore::Clear();
+    PitStint::MissedSome();
+}
+
 class SkrPlugin : public InternalsPluginV07
 {
 public:
@@ -373,6 +412,7 @@ public:
         g_setupInfo.ResetBaseline();
         Sound::Prepare();   // the game's audio is up by now (see Sound.h)
         g_inRealtime = true;
+        Shortcuts::NoteInCar(true);
     }
 
     void ExitRealtime() override
@@ -380,6 +420,7 @@ public:
         // Leaving the car -- stop drawing stale positions.
         Log::Write("SkrPlugin::ExitRealtime");
         g_inRealtime = false;
+        Shortcuts::NoteInCar(false);
         g_carState.Clear();
         g_pedalTrace.Clear();
         // NOT a full Clear() for the brake cue: dropping to the monitor is
@@ -416,6 +457,26 @@ public:
         // so any such mismatch self-heals within one tick instead of
         // requiring a plugin reload to recover.
         g_inRealtime = info.mInRealtime;
+        Shortcuts::NoteInCar(info.mInRealtime);
+
+        // HUD switched off: nothing is worked out, learned or asked for
+        // until it is on again (user, 2026-12-13).
+        if (!Shortcuts::OverlayEnabled())
+        {
+            if (!s_hudOff.exchange(true))
+                Log::Write("Plugin: HUD off -- ignoring the game's data");
+            g_localPlayerDriving = false;
+            g_localPlayerLapClean = false;
+            s_playerLaps = -1;
+            return;
+        }
+        const bool backOn = s_hudOff.load();
+        if (backOn)
+        {
+            Log::Write("Plugin: HUD on again");
+            RestartAfterHudOff();
+            s_hudOff = false;
+        }
 
         // My car, also while riding along (see PlayerView). Stores given the
         // original see no player car while riding along. Who is actually
@@ -424,6 +485,8 @@ public:
         // a team-mate can drive a car still flagged as ours (review F167).
         ScoringInfoV01 viewCopy;
         const ScoringInfoV01& view = PlayerView(info, viewCopy);
+        // Until the next tick, so the fuel and tyre learners drop this lap.
+        if (backOn) g_localPlayerDriving = false;
         if (!g_localPlayerDriving.load(std::memory_order_relaxed))
             g_localPlayerLapClean.store(false, std::memory_order_relaxed);
 
@@ -444,7 +507,7 @@ public:
         }
         { PROF("Relative"); g_relativeTiming.OnScoring(view); }
         { PROF("Fuel"); g_fuelStore.OnScoring(view); }
-        { PROF("Fuel"); LastLap::OnScoring(view); }
+        { PROF("Fuel"); LastLap::OnScoring(view); LastFlyer::OnScoring(view); }
         { PROF("Track alerts"); g_trackAlerts.OnScoring(view); } // after LapDelta: reads its PB trace
         { PROF("Mini-sectors"); g_miniSector.OnScoring(info); }
         { PROF("Relative"); DriverAbbrev::OnScoring(view); }
@@ -497,6 +560,7 @@ public:
     {
         // Without the radar, the tyre column (standings table and gap box)
         // is the only user of other cars' telemetry.
+        if (s_hudOff.load(std::memory_order_relaxed)) return 1;   // HUD off: the least that can be asked for
         const RelativeTimingConfig& rt = g_relativeTimingConfig;
         if (g_radarConfig.enabled)
             return 2;   // radar/side bars: every car's position at telemetry rate
@@ -511,6 +575,7 @@ public:
 
     void TelemetryTick(const TelemInfoV01& info)
     {
+        if (s_hudOff.load(std::memory_order_relaxed)) return;
         // Every car's telemetry, when the scope is wide. Fed first and
         // deliberately ABOVE the player filter below -- the whole point of
         // this store is the rest of the field's compounds.
@@ -544,6 +609,8 @@ public:
         { PROF("Brake bias"); g_setupInfo.OnTelemetry(info); }
         { PROF("DRS"); g_drsCue.OnTelemetry(info); }
         { PROF("Input lag"); InputLagEstimate::OnTelemetry(info); }
+        FfbLevel::OnSpeed(sqrt(info.mLocalVel.x * info.mLocalVel.x + info.mLocalVel.y * info.mLocalVel.y
+                             + info.mLocalVel.z * info.mLocalVel.z));
         { PROF("Mini-sectors"); g_miniSector.OnTelemetry(info); }
         { PROF("Tyre temps"); g_tyreTemps.OnTelemetry(info); }
     }
@@ -552,6 +619,7 @@ public:
     // returns false. rF2 ignores a plugin's edited value anyway.
     bool ForceFeedback(double& forceValue) override
     {
+        if (s_hudOff.load(std::memory_order_relaxed)) return false;
         try
         {
             PROF("FFB graph");

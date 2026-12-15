@@ -1,4 +1,5 @@
 #include "Layout.h"
+#include "SettingsBox.h"
 #include "Renderer.h"
 #include "Config.h"
 #include "Log.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <vector>
 
+static Renderer* g_markRenderer = nullptr;   // this frame's, for Register's panel marks
 static int g_ownerTag = -1;   // box-stats owner tag, see Layout::SetOwnerTag
 
 namespace
@@ -44,6 +46,7 @@ namespace
         const char* stretchWKey;
         const char* stretchHKey;
         bool seenThisFrame;
+        int pushes = 0;             // times KeepOnScreen saved it
         ULONGLONG lastSeenMs = 0;   // last frame it drew (GetTickCount64)
         // The screen the offsets were measured on. A resolution change
         // invalidates a pixel offset, so a stale one is dropped rather than
@@ -79,6 +82,11 @@ namespace
     // does not jump its centre to the cursor on the first frame.
     float g_grabOffsetX = 0.0f;
     float g_grabOffsetY = 0.0f;
+    // A box pressed but not moved yet, by its xFraction: it only starts to
+    // move a few pixels on. Let go before that and it was a click, which opens
+    // its settings (SettingsBox).
+    float* g_pressId = nullptr;
+    float g_pressX = 0.0f, g_pressY = 0.0f;
     bool g_prevButtonDown = false;
 
     // Resize drag, which is a separate gesture from a move: grabbing the
@@ -231,6 +239,7 @@ static void CloseButton(const Panel& p, float pcx, float pcy, float handlePx, fl
     half = handlePx * 0.6f;
     bx = pcx + p.halfW - handlePx * 1.6f - half;
     by = pcy - p.halfH - handlePx * 0.9f - half * 0.2f;
+    if (by - half < 0.0f) by = pcy - p.halfH + handlePx + half;   // box at the top of the screen: inside it
 }
 
 void Layout::BeginFrame(int screenWidth, int screenHeight)
@@ -245,8 +254,10 @@ void Layout::BeginFrame(int screenWidth, int screenHeight)
         g_panels[i].seenThisFrame = false;
 }
 
-bool Layout::CursorPosition(HWND hwnd, int bbW, int bbH, float& outX, float& outY)
+bool Layout::CursorPosition(HWND hwnd, int bbW, int bbH, float& outX, float& outY, bool forSettingsBox)
 {
+    // Over the settings window: nothing underneath reacts to the mouse.
+    if (!forSettingsBox && SettingsBox::OwnsMouse()) return false;
     return CursorInBackbuffer(hwnd, bbW, bbH, outX, outY);
 }
 
@@ -276,6 +287,75 @@ namespace
     {
         cx = screenW * (*p.xFraction) + p.offsetX;
         cy = screenH * (*p.yFraction) + p.offsetY;
+    }
+}
+
+namespace
+{
+    // The delta bar is always centred, with the delta-speed strip (which is
+    // no panel of its own) on top of it: both count as one block.
+    bool IsDeltaBar(const Panel& p) { return p.yFraction == &g_lapDeltaConfig.centerYFraction; }
+    float StripAbove(const Panel& p, float ratio, int bbH)
+    {
+        if (!IsDeltaBar(p) || !Shortcuts::Visible(Shortcuts::MiniSector)) return 0.0f;
+        return p.halfH * 2.0f * ratio
+             + g_miniSectorConfig.gapAboveDeltaBarPx * (bbH / 2160.0f) * g_lapDeltaConfig.scale;
+    }
+
+    // Moves a box that sticks out of the screen back against that edge; with
+    // 'snapPx', one that is that close to an edge goes onto it as well. A box
+    // bigger than the screen keeps its top left corner visible. Returns
+    // whether it moved.
+    bool PushInside(Panel& p, int bbW, int bbH, float snapPx)
+    {
+        float cx, cy;
+        PanelBox(p, bbW, bbH, cx, cy);
+        auto shift = [snapPx](float lo, float hi, float size)
+        {
+            if (lo < snapPx || hi - lo > size) return -lo;
+            return hi > size - snapPx ? size - hi : 0.0f;
+        };
+        const float dx = shift(cx - p.halfW, cx + p.halfW, static_cast<float>(bbW));
+        const float dy = shift(cy - p.halfH - StripAbove(p, 1.0f, bbH), cy + p.halfH, static_cast<float>(bbH));
+        if (fabsf(dx) < 0.5f && fabsf(dy) < 0.5f) return false;
+        *p.xFraction += dx / bbW;
+        *p.yFraction += dy / bbH;
+        return true;
+    }
+}
+
+// Every box stays on the screen, whatever put it there: an old saved place, a
+// nudge, a bigger size, another resolution (user, 2026-12-14). Every frame.
+void Layout::KeepOnScreen(int bbW, int bbH)
+{
+    if (bbW <= 0 || bbH <= 0 || g_dragX || g_resizeScale || g_boxW || g_stretch) return;
+    for (int i = 0; i < g_panelCount; ++i)
+    {
+        Panel& p = g_panels[i];
+        // Not "this frame": the wheel boxes draw after this runs.
+        if (GetTickCount64() - p.lastSeenMs > 300 || p.screenW != bbW || p.screenH != bbH) continue;
+        float cx, cy;
+        PanelBox(p, bbW, bbH, cx, cy);
+        if (cx - p.halfW > -0.5f && cx + p.halfW < bbW + 0.5f
+            && cy - p.halfH - StripAbove(p, 1.0f, bbH) > -0.5f && cy + p.halfH < bbH + 0.5f) continue;
+        if (*p.xFraction < 0.0f || *p.yFraction < 0.0f)
+        {
+            // Still follows another box: give it its own place first.
+            if (!p.onDragStart) continue;
+            p.onDragStart();
+            p.offsetX = cx - bbW * (*p.xFraction);
+            p.offsetY = cy - bbH * (*p.yFraction);
+        }
+        if (!PushInside(p, bbW, bbH, 0.0f)) continue;
+        *p.xFraction = Clamp01(*p.xFraction);
+        *p.yFraction = Clamp01(*p.yFraction);
+        // Saved like a drag; a box that keeps being pushed is not saved forever.
+        if (p.pushes < 20)
+        {
+            ++p.pushes;
+            Config::WriteFloat(p.section, p.xKey, *p.xFraction);
+            Config::WriteFloat(p.section, p.yKey, *p.yFraction);
+        }
     }
 }
 
@@ -309,6 +389,7 @@ void Layout::Register(const char* name,
         p = &g_panels[g_panelCount++];
     }
 
+    if (g_markRenderer) g_markRenderer->MarkPanel(xFraction);
     p->name = name;
     p->ownerTag = g_ownerTag;
     p->section = section;
@@ -413,7 +494,9 @@ void Layout::Toggle()
         g_boxW = nullptr;
         g_boxH = nullptr;
         g_stretch = nullptr;
+        g_pressId = nullptr;
         g_prevButtonDown = false;
+        SettingsBox::Close();
 
         // Every Config::Write* call above (and every one made by a panel's
         // own release-handler during this layout session, e.g. the side bar
@@ -432,6 +515,7 @@ bool Layout::NudgeFraction(float* fraction, const char* section, const char* key
 {
     if (!fraction)
         return true;
+    StopTiling();   // the user is arranging
     *fraction = Clamp01(*fraction + delta);
     return Config::WriteFloat(section, key, *fraction);
 }
@@ -473,6 +557,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     if (!g_active)
     {
         g_prevButtonDown = false;
+        g_pressId = nullptr;
         g_dragX = nullptr;
         g_dragY = nullptr;
         g_resizeScale = nullptr;
@@ -488,7 +573,7 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     // seen (cursor hidden first) still ends here instead of hijacking the
     // next click (review F159).
     const bool buttonDown = haveCursor && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-    const bool gestureActive = g_dragX || g_resizeScale || g_boxW || g_stretch;
+    const bool gestureActive = g_pressId || g_dragX || g_resizeScale || g_boxW || g_stretch;
     // A claim lasts for the press it was made in (review F124).
     const bool claimed = g_pressClaimed;
     if (!buttonDown)
@@ -657,6 +742,20 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
 
         if (best)
         {
+            g_pressId = best->xFraction;
+            g_pressX = cx;
+            g_pressY = cy;
+        }
+    }
+    else if (buttonDown && g_pressId)
+    {
+        if (hypotf(cx - g_pressX, cy - g_pressY) < 8.0f * (static_cast<float>(bbH) / 2160.0f)) return;
+        Panel* best = nullptr;
+        for (int i = 0; i < g_panelCount && !best; ++i)
+            if (g_panels[i].xFraction == g_pressId) best = &g_panels[i];
+        g_pressId = nullptr;
+        if (best)
+        {
             if (best->onDragStart) best->onDragStart();
             // Still on a negative sentinel after the hook: the grab offset
             // would pin it to 0,0 for the whole drag and save that (F157).
@@ -675,8 +774,8 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
             g_dragYKey = best->yKey;
             // The offset between the cursor and the anchor, which is what
             // gets held constant for the rest of the drag.
-            g_grabOffsetX = fx - *best->xFraction;
-            g_grabOffsetY = fy - *best->yFraction;
+            g_grabOffsetX = g_pressX / bbW - *best->xFraction;
+            g_grabOffsetY = g_pressY / bbH - *best->yFraction;
         }
     }
     else if (buttonDown && g_resizeScale)
@@ -684,7 +783,8 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         // Distance from the fixed opposite corner, against the same at grab.
         const float dx = cx - g_anchorX, dy = cy - g_anchorY;
         const float dist = sqrtf(dx * dx + dy * dy);
-        const float newScale = ClampScale(g_resizeStartScale * (dist / g_resizeStartDist));
+        // Never bigger than fits between the fixed corner and the screen edge.
+        float newScale = ClampScale(g_resizeStartScale * (dist / g_resizeStartDist));
         // Keep the opposite corner put: the panel's half size scales with its
         // scale, so predict this frame's box from last frame's and shift.
         for (int i = 0; i < g_panelCount; ++i)
@@ -693,6 +793,13 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
             if (p.xFraction != g_rsXF || p.yFraction != g_rsYF) continue;
             float pcx, pcy;
             PanelBox(p, bbW, bbH, pcx, pcy);
+            if (g_rsLastScale > 0.0f && p.halfW > 0.0f && p.halfH > 0.0f)
+            {
+                const float roomW = g_anchorSideX < 0.0f ? bbW - g_anchorX : g_anchorX;
+                const float roomH = g_anchorSideY < 0.0f ? bbH - g_anchorY : g_anchorY;
+                const float most = g_rsLastScale * (std::min)(roomW / (p.halfW * 2.0f), roomH / (p.halfH * 2.0f));
+                newScale = ClampScale((std::min)(newScale, most));
+            }
             const float k = g_rsLastScale > 0.0f ? newScale / g_rsLastScale : 1.0f;
             const float hw = p.halfW * k, hh = p.halfH * k;
             const float wantCx = g_anchorX - g_anchorSideX * hw;
@@ -711,7 +818,8 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         const float side = g_stretchX ? g_anchorSideX : g_anchorSideY;
         const float anchor = g_stretchX ? g_anchorX : g_anchorY;
         const float dist = (std::max)(0.0f, ((g_stretchX ? cx : cy) - g_stretchGrab - anchor) * -side);
-        const float v = ClampStretch(g_stretchStart * (dist * 0.5f / g_stretchStartHalf), g_stretchX);
+        const float room = side < 0.0f ? (g_stretchX ? bbW : bbH) - anchor : anchor;   // up to the screen edge
+        const float v = ClampStretch(g_stretchStart * ((std::min)(dist, room) * 0.5f / g_stretchStartHalf), g_stretchX);
         const float half = g_stretchStart > 0.0f ? g_stretchStartHalf * v / g_stretchStart : g_stretchStartHalf;
         for (int i = 0; i < g_panelCount; ++i)
         {
@@ -752,8 +860,23 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     }
     else if (buttonDown && g_dragX && g_dragY)
     {
-        *g_dragX = Clamp01(fx - g_grabOffsetX);
-        *g_dragY = Clamp01(fy - g_grabOffsetY);
+        *g_dragX = fx - g_grabOffsetX;
+        *g_dragY = fy - g_grabOffsetY;
+        for (int i = 0; i < g_panelCount; ++i)
+            if (g_panels[i].xFraction == g_dragX && g_panels[i].yFraction == g_dragY)
+            {
+                // Sticks to a screen edge when close to it, never past it.
+                PushInside(g_panels[i], bbW, bbH, 30.0f * (static_cast<float>(bbH) / 2160.0f));
+                break;
+            }
+        *g_dragX = Clamp01(*g_dragX);
+        *g_dragY = Clamp01(*g_dragY);
+    }
+    else if (!buttonDown && g_pressId)
+    {
+        for (int i = 0; i < g_panelCount && haveCursor; ++i)
+            if (g_panels[i].xFraction == g_pressId) { SettingsBox::Open(g_panels[i].name, g_panels[i].section); break; }
+        g_pressId = nullptr;
     }
     else if (!buttonDown && g_resizeScale)   // no prev-state test: F159
     {
@@ -802,22 +925,16 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     g_prevButtonDown = buttonDown;
 }
 
-void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool inCar)
+// The box being moved or resized this frame (DrawBacking), where it is, and
+// what its widgets drew; -1 = none. See Layout::Moving.
+static int g_held = -1;
+static float g_heldCx = 0.0f, g_heldCy = 0.0f, g_heldHw = 0.0f, g_heldHh = 0.0f;
+static Renderer::Cache g_content[2];
+static void DrawBanner(Renderer& renderer, int screenWidth, int screenHeight, bool inCar);
+
+static void DrawGrid(Renderer& renderer, int screenWidth, int screenHeight)
 {
-    // Leaving the car switches layout mode off (Micha, 2026-12-05: its red
-    // close crosses showed over the rF2 menu). Turning it on in the menu
-    // still works -- only the in-car -> out-of-car step closes it.
-    static bool s_wasInCar = false;
-    const bool left = s_wasInCar && !inCar;
-    s_wasInCar = inCar;
-    if (g_active && left)
-        Toggle();
-    if (!g_active)
-        return;
-
     const LayoutConfig& lcfg = g_layoutConfig;
-    const float uiScale = static_cast<float>(screenHeight) / 2160.0f;
-
     // --- Alignment grid. Minor lines are deliberately faint: at 4K a 100px
     // spacing is already ~38 columns, and anything more prominent reads as a
     // grey wash rather than a grid. The major lines every fifth are what the
@@ -868,7 +985,35 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         renderer.AddFilledRect(screenWidth * 0.5f, screenHeight * 0.5f, screenWidth * 0.5f, 1.0f, 0.0f,
                                lcfg.gridR, lcfg.gridG, lcfg.gridB, lcfg.gridCenterAlpha);
     }
+}
 
+void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool inCar)
+{
+    // Leaving the car switches layout mode off (Micha, 2026-12-05: its red
+    // close crosses showed over the rF2 menu). Turning it on in the menu
+    // still works -- only the in-car -> out-of-car step closes it.
+    static bool s_wasInCar = false;
+    const bool left = s_wasInCar && !inCar;
+    s_wasInCar = inCar;
+    if (g_active && left)
+        Toggle();
+    if (!g_active)
+        return;
+    // Moving a box: ApplyDragView draws the grid and plain shapes instead.
+    // The banner is the one box that only exists in here.
+    if (Moving())
+    {
+        if (g_panels[g_held].yFraction == &g_layoutConfig.bannerPosYFraction)
+        {
+            ContentScope content(renderer, g_panels[g_held].ownerTag);
+            DrawBanner(renderer, screenWidth, screenHeight, inCar);
+        }
+        return;
+    }
+
+    DrawGrid(renderer, screenWidth, screenHeight);
+
+    const float uiScale = static_cast<float>(screenHeight) / 2160.0f;
     const float outlinePx = 3.0f * uiScale;
     const float labelPx = 26.0f * uiScale;
 
@@ -887,7 +1032,7 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         // now, dim blue = remembered from earlier (hidden or out of
         // realtime), which is still perfectly draggable.
         float r, g, b;
-        if (dragging)            { r = 1.0f;  g = 0.85f; b = 0.20f; }
+        if (dragging || SettingsBox::IsOpenFor(p.name)) { r = 1.0f;  g = 0.85f; b = 0.20f; }
         else if (p.seenThisFrame){ r = 0.35f; g = 0.85f; b = 1.00f; }
         else                     { r = 0.45f; g = 0.45f; b = 0.60f; }
 
@@ -896,7 +1041,9 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         renderer.AddFilledRect(cx - p.halfW, cy, outlinePx * 0.5f, p.halfH, 0.0f, r, g, b, 0.9f);
         renderer.AddFilledRect(cx + p.halfW, cy, outlinePx * 0.5f, p.halfH, 0.0f, r, g, b, 0.9f);
 
-        renderer.AddText(cx, cy - p.halfH - labelPx * 1.2f, p.name, labelPx,
+        float nameY = cy - p.halfH - labelPx * 1.2f;
+        if (nameY < 0.0f) nameY = cy - p.halfH + labelPx * 0.2f;
+        renderer.AddText(cx, nameY, p.name, labelPx,
                          r, g, b, 1.0f, Renderer::HAlign::Center);
 
         // Close button (switches the panel off).
@@ -926,7 +1073,7 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
             {
                 char sz[32];
                 sprintf_s(sz, "%.0f x %.0f", p.halfW * 2.0f, p.halfH * 2.0f);
-                renderer.AddText(cx + p.halfW, cy + p.halfH + 22.0f * uiScale, sz, labelPx,
+                renderer.AddText(cx + p.halfW, (std::min)(cy + p.halfH + 22.0f * uiScale, static_cast<float>(screenHeight) - labelPx * 1.3f), sz, labelPx,
                                  1.0f, 0.85f, 0.20f, 1.0f, Renderer::HAlign::Center);
             }
         }
@@ -950,7 +1097,7 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
                     sprintf_s(sc, "%.2fx", *p.scale);
                 else
                     sprintf_s(sc, "%.0f x %.0f", *p.boxW, *p.boxH);
-                renderer.AddText(cx + p.halfW, cy + p.halfH + handlePx, sc, labelPx,
+                renderer.AddText(cx + p.halfW, (std::min)(cy + p.halfH + handlePx, static_cast<float>(screenHeight) - labelPx * 1.3f), sc, labelPx,
                                  hr, hg, hb, 1.0f, Renderer::HAlign::Center);
             }
         }
@@ -962,11 +1109,18 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         {
             char pos[48];
             sprintf_s(pos, "x %.4f   y %.4f", *p.xFraction, *p.yFraction);
-            renderer.AddText(cx, cy + p.halfH + labelPx * 0.3f, pos, labelPx,
+            renderer.AddText(cx, (std::min)(cy + p.halfH + labelPx * 0.3f, static_cast<float>(screenHeight) - labelPx * 1.3f), pos, labelPx,
                              r, g, b, 1.0f, Renderer::HAlign::Center);
         }
     }
 
+    DrawBanner(renderer, screenWidth, screenHeight, inCar);
+}
+
+static void DrawBanner(Renderer& renderer, int screenWidth, int screenHeight, bool inCar)
+{
+    const LayoutConfig& lcfg = g_layoutConfig;
+    const float uiScale = static_cast<float>(screenHeight) / 2160.0f;
     // Banner, top centre -- deliberately loud, since layout mode changes what
     // a mouse click means and must never be left on by accident.
     const float bannerPx = 40.0f * uiScale;
@@ -977,8 +1131,8 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
     // key moved to make room for List/LayoutMode at the front).
     char layoutKeyName[16];
     Config::KeyName(g_shortcutConfig.layoutMode, layoutKeyName, sizeof(layoutKeyName));
-    char banner[128];
-    sprintf_s(banner, "LAYOUT MODE -- drag a panel to move it, a corner square to resize. Ctrl+Shift+%s to exit.",
+    char banner[176];
+    sprintf_s(banner, "LAYOUT MODE -- drag a panel to move it, a corner square to resize, click it for its settings. Ctrl+Shift+%s to exit.",
               layoutKeyName);
 
     // Read live rather than assumed: this used to hardcode "F9", which was
@@ -1019,7 +1173,7 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
     const float bannerX = screenWidth * lcfg.bannerPosXFraction;
     const float bannerY = screenHeight * lcfg.bannerPosYFraction;
     const float pad = 20.0f * uiScale;
-    Register("Layout banner", "Layout", "BannerPosXFraction", "BannerPosYFraction",
+    Layout::Register("Layout banner", "Layout", "BannerPosXFraction", "BannerPosYFraction",
              &g_layoutConfig.bannerPosXFraction, &g_layoutConfig.bannerPosYFraction,
              bannerX, bannerY + blockH * 0.5f, bannerW * 0.5f + pad, blockH * 0.5f + pad);
 
@@ -1044,6 +1198,9 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
 
 void Layout::DrawBacking(Renderer& renderer)
 {
+    g_markRenderer = &renderer;
+    g_held = -1;
+    g_content[0].valid = g_content[1].valid = false;
     if (!g_active || !(g_dragX || g_resizeScale || g_boxW || g_stretch)) return;
     for (int i = 0; i < g_panelCount; ++i)
     {
@@ -1057,68 +1214,322 @@ void Layout::DrawBacking(Renderer& renderer)
         PanelBox(p, g_lastScreenW, g_lastScreenH, cx, cy);
         const float pad = 6.0f * (static_cast<float>(g_lastScreenH) / 2160.0f);
         renderer.AddFilledRoundedRect(cx, cy, p.halfW + pad, p.halfH + pad, pad * 2.0f, 0.0f, 0.04f, 0.05f, 0.07f, 0.85f);
+        if (g_held >= 0) continue;   // one size for two lists: the first
+        g_held = i;
+        g_heldCx = cx; g_heldCy = cy; g_heldHw = p.halfW; g_heldHh = p.halfH;
     }
+}
+
+bool Layout::Moving() { return g_held >= 0; }
+
+// slot: where the capture goes. The speed strip belongs to the delta bar but
+// is drawn by another widget, so it has a slot of its own.
+Layout::ContentScope::ContentScope(Renderer& renderer, int tag, bool deltaStrip) : r(renderer), slot(-1), mark{}
+{
+    if (g_held < 0) return;
+    if (deltaStrip ? IsDeltaBar(g_panels[g_held]) : tag == g_panels[g_held].ownerTag) slot = deltaStrip ? 1 : 0;
+    if (slot < 0) return;
+    const Renderer::CaptureMark m = r.BeginCapture();
+    mark[0] = m.shapeCount; mark[1] = m.textCount; mark[2] = m.insertCount; mark[3] = m.markCount;
+}
+
+Layout::ContentScope::~ContentScope()
+{
+    if (slot >= 0) r.EndCapture(Renderer::CaptureMark{ mark[0], mark[1], mark[2], mark[3] }, g_content[slot]);
+}
+
+void Layout::ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight)
+{
+    if (g_held < 0) return;
+    const Panel& held = g_panels[g_held];
+    const float px = static_cast<float>(screenHeight) / 2160.0f;
+
+    renderer.DropQueued();
+    DrawGrid(renderer, screenWidth, screenHeight);
+
+    // The others: just their shape.
+    for (int i = 0; i < g_panelCount; ++i)
+    {
+        const Panel& p = g_panels[i];
+        if (i == g_held || p.screenW != screenWidth || p.screenH != screenHeight || !PanelOn(p)
+            || p.yFraction == &g_layoutConfig.bannerPosYFraction) continue;
+        float cx, cy;
+        PanelBox(p, screenWidth, screenHeight, cx, cy);
+        // Fainter: the boxes that only come up now and then (messages, menus).
+        const float r = 0.36f, g = 0.42f, b = 0.50f, a = strcmp(p.section, "Shortcuts") == 0 ? 0.30f : 0.80f;
+        if (p.yFraction == &g_radarConfig.centerYFraction)
+        {
+            renderer.AddFilledCircle(cx, cy, p.halfW, r, g, b, a, 64);
+            continue;
+        }
+        const float strip = StripAbove(p, 1.0f, screenHeight);
+        renderer.AddFilledRoundedRect(cx, cy - strip * 0.5f, p.halfW, p.halfH + strip * 0.5f, 8.0f * px, 0.0f, r, g, b, a);
+    }
+
+    // The one being held: its dark backing and its own contents. Several boxes
+    // can come from one widget (fuel, tyres, brake bias): keep what this one
+    // drew, and nothing outside its box.
+    const float pad = 6.0f * px, strip = StripAbove(held, 1.0f, screenHeight);
+    renderer.AddFilledRoundedRect(g_heldCx, g_heldCy - strip * 0.5f, g_heldHw + pad, g_heldHh + strip * 0.5f + pad,
+                                  pad * 2.0f, 0.0f, 0.04f, 0.05f, 0.07f, 0.85f);
+    const float slack = 6.0f * px + g_heldHw * 0.04f;   // the box may be a frame behind while resizing
+    auto keep = [&](const void* id, float x, float y)
+    {
+        if (fabsf(x - g_heldCx) > g_heldHw + slack
+            || y < g_heldCy - g_heldHh - strip - slack || y > g_heldCy + g_heldHh + slack) return false;
+        if (!id || id == held.xFraction) return true;
+        // Drawn after another box of the same widget: that box's, if it is in it.
+        for (int i = 0; i < g_panelCount; ++i)
+        {
+            const Panel& p = g_panels[i];
+            if (p.xFraction != id) continue;
+            float cx, cy;
+            PanelBox(p, screenWidth, screenHeight, cx, cy);
+            return fabsf(x - cx) > p.halfW || fabsf(y - cy) > p.halfH;
+        }
+        return true;
+    };
+    for (Renderer::Cache& c : g_content)
+    {
+        if (!c.valid) continue;
+        renderer.FilterCache(c, keep);
+        renderer.Replay(c);
+    }
+
+    // The numbers that go into the INI, or the size.
+    char t[48];
+    if (g_resizeScale)  sprintf_s(t, "%.2fx", *g_resizeScale);
+    else if (g_dragX)   sprintf_s(t, "x %.4f   y %.4f", *held.xFraction, *held.yFraction);
+    else                sprintf_s(t, "%.0f x %.0f", g_heldHw * 2.0f, g_heldHh * 2.0f);
+    const float labelPx = 26.0f * px;
+    renderer.AddText(g_heldCx, (std::min)(g_heldCy + g_heldHh + labelPx * 0.5f, screenHeight - labelPx * 1.3f), t, labelPx,
+                     1.0f, 0.85f, 0.20f, 1.0f, Renderer::HAlign::Center);
 }
 
 namespace
 {
-    ULONGLONG g_tileAtMs = 0;    // 0 = no tiling asked for
+    // New-car tiling (user, 2026-12-03; redone 2026-12-14, when boxes ended up
+    // on top of each other). Full passes: the first shrinks every box and
+    // places it at its predicted size, the next ones use the sizes the boxes
+    // then really have. After that, once a second, a box that only now shows
+    // up (or grew into another) is given a free spot of its own -- until the
+    // user moves something.
+    struct TileRect { float l, t, r, b; };
+    ULONGLONG g_tileAtMs = 0;       // next step, 0 = not tiling
+    int g_tilePass = 0;             // 0..2 full passes, then watching
+    bool g_tiled[kMaxPanels] = {};
+    int g_tileMoves[kMaxPanels] = {};
+    const int kTilePasses = 3;
 
-    void TileNow(int bbW, int bbH)
+    // Temporary boxes (messages, knob, rotary lists, shortcut list) are not
+    // tiled; the pit limiter bar covers the gear box by itself.
+    bool Tileable(const Panel& p, int bbW, int bbH)
     {
-        struct Item { Panel* p; float w, h, ratio; };
+        return p.screenW == bbW && p.screenH == bbH
+            && strcmp(p.section, "Shortcuts") != 0 && strcmp(p.section, "PitLimiter") != 0;
+    }
+
+    TileRect RectNow(const Panel& p, int bbW, int bbH)
+    {
+        float cx, cy;
+        PanelBox(p, bbW, bbH, cx, cy);
+        return TileRect{ cx - p.halfW, cy - p.halfH - StripAbove(p, 1.0f, bbH), cx + p.halfW, cy + p.halfH };
+    }
+
+    bool Hits(const TileRect& a, const TileRect& b, float gap)
+    {
+        return a.l < b.r + gap && b.l < a.r + gap && a.t < b.b + gap && b.t < a.b + gap;
+    }
+
+    // The highest, then leftmost, free spot: against the screen edge or the
+    // side / underside of a box already there.
+    bool FindSpot(const std::vector<TileRect>& used, float w, float h, int bbW, int bbH, float gap, TileRect& out)
+    {
+        std::vector<float> xs{ gap }, ys{ bbH * 0.07f };   // below the layout-mode banner
+        for (const TileRect& u : used) { xs.push_back(u.r + gap); ys.push_back(u.b + gap); }
+        std::sort(xs.begin(), xs.end());
+        std::sort(ys.begin(), ys.end());
+        for (float y : ys)
+        {
+            if (y + h > bbH - gap) break;
+            for (float x : xs)
+            {
+                if (x + w > bbW - gap) break;
+                const TileRect r{ x, y, x + w, y + h };
+                bool free = true;
+                for (const TileRect& u : used)
+                    if (Hits(r, u, gap - 0.5f)) { free = false; break; }
+                if (free) { out = r; return true; }
+            }
+        }
+        return false;
+    }
+
+    // Puts the panel's box (w x h, strip included) at r. The anchor sits at the
+    // same scaled offset from the box centre.
+    void MoveTo(Panel& p, const TileRect& r, float ratio, int bbW, int bbH)
+    {
+        const float cx = (r.l + r.r) * 0.5f, cy = r.b - p.halfH * ratio;
+        if (!IsDeltaBar(p))
+        {
+            *p.xFraction = Clamp01((cx - p.offsetX * ratio) / bbW);
+            Config::WriteFloat(p.section, p.xKey, *p.xFraction);
+        }
+        *p.yFraction = Clamp01((cy - p.offsetY * ratio) / bbH);
+        Config::WriteFloat(p.section, p.yKey, *p.yFraction);
+    }
+
+    // Gives a box that follows another one (no place of its own yet) or is held
+    // by an alignment setting a position that can be moved, where it is now.
+    void OwnPosition(Panel& p, int bbW, int bbH)
+    {
+        if (!p.onDragStart) return;
+        float cx, cy;
+        PanelBox(p, bbW, bbH, cx, cy);
+        p.onDragStart();
+        p.offsetX = cx - bbW * (*p.xFraction);
+        p.offsetY = cy - bbH * (*p.yFraction);
+    }
+
+    void ShrinkScale(Panel& p)
+    {
+        if (!p.scale || *p.scale == kMinScale) return;
+        *p.scale = kMinScale;
+        Config::WriteFloat(p.scaleSection, p.scaleKey, kMinScale);
+    }
+
+    float ShrinkRatio(const Panel& p) { return p.scale && *p.scale > 0.0f ? kMinScale / *p.scale : 1.0f; }
+
+    float TileGap(int bbH) { return 24.0f * (bbH / 2160.0f); }
+
+    // All boxes that are on, tallest first. Returns how many there were.
+    int TileAll(int bbW, int bbH)
+    {
+        struct Item { int i; float w, h, ratio; };
         std::vector<Item> items;
-        std::vector<float*> scaled;
         for (int i = 0; i < g_panelCount; ++i)
         {
             Panel& p = g_panels[i];
-            if (p.screenW != bbW || p.screenH != bbH || !PanelOn(p)) continue;
-            if (*p.xFraction < 0.0f || *p.yFraction < 0.0f) continue;                       // not placed yet
+            if (!Tileable(p, bbW, bbH) || !(PanelOn(p) || g_tiled[i])) continue;
+            OwnPosition(p, bbW, bbH);
             // Cover boxes keep their size (they have no scale), but get a place too.
-            const float ratio = p.scale && *p.scale > 0.0f ? kMinScale / *p.scale : 1.0f;
-            items.push_back(Item{ &p, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, ratio });
+            const float ratio = ShrinkRatio(p);
+            items.push_back(Item{ i, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, ratio });
         }
-        // The scale is shared by some panels (the delta strip drives the delta
-        // bar's): each scale is set once, after every ratio was taken.
-        for (Item& it : items)
-            if (it.p->scale && std::find(scaled.begin(), scaled.end(), it.p->scale) == scaled.end())
-            {
-                *it.p->scale = kMinScale;
-                scaled.push_back(it.p->scale);
-                Config::WriteFloat(it.p->scaleSection, it.p->scaleKey, kMinScale);
-            }
+        for (const Item& it : items) ShrinkScale(g_panels[it.i]);
+        for (Item& it : items) it.h += StripAbove(g_panels[it.i], it.ratio, bbH);
         std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.h > b.h; });
-        // Shelves, left to right, from below the layout-mode banner.
-        const float gap = 14.0f * (static_cast<float>(bbH) / 2160.0f);
-        float x = gap, y = bbH * 0.07f, rowH = 0.0f;
-        int placed = 0;
-        for (Item& it : items)
+
+        const float gap = TileGap(bbH);
+        std::vector<TileRect> used;
+        for (const Item& it : items)
+            if (IsDeltaBar(g_panels[it.i]))
+            {
+                const float top = bbH * 0.07f;
+                used.push_back(TileRect{ (bbW - it.w) * 0.5f, top, (bbW + it.w) * 0.5f, top + it.h });
+                MoveTo(g_panels[it.i], used.back(), it.ratio, bbW, bbH);
+                g_tiled[it.i] = true;
+            }
+        // Rows, left to right, under the delta bar.
+        float x = gap, y = used.empty() ? bbH * 0.07f : used[0].b + gap, rowH = 0.0f;
+        int noRoom = 0;
+        for (const Item& it : items)
         {
+            if (IsDeltaBar(g_panels[it.i])) continue;
             if (x + it.w > bbW - gap && x > gap) { x = gap; y += rowH + gap; rowH = 0.0f; }
-            const float cx = x + it.w * 0.5f, cy = y + it.h * 0.5f;
-            // The anchor sits at the same scaled offset from the box centre.
-            Panel& p = *it.p;
-            *p.xFraction = Clamp01((cx - p.offsetX * it.ratio) / bbW);
-            *p.yFraction = Clamp01((cy - p.offsetY * it.ratio) / bbH);
-            Config::WriteFloat(p.section, p.xKey, *p.xFraction);
-            Config::WriteFloat(p.section, p.yKey, *p.yFraction);
-            x += it.w + gap;
-            rowH = (std::max)(rowH, it.h);
-            ++placed;
+            TileRect r{ x, y, x + it.w, y + it.h };
+            // Below the screen: any gap left between the others.
+            if (r.b > bbH - gap && !FindSpot(used, it.w, it.h, bbW, bbH, gap, r)) { ++noRoom; continue; }
+            if (r.t == y && r.l == x) { x += it.w + gap; rowH = (std::max)(rowH, it.h); }
+            used.push_back(r);
+            MoveTo(g_panels[it.i], r, it.ratio, bbW, bbH);
+            g_tiled[it.i] = true;
         }
-        Log::Write("Layout: new-car layout -- %d panels at the smallest size, side by side%s", placed,
-                   y + rowH > bbH ? " (more than fit: the last row runs off the bottom)" : "");
+        Log::Write("Layout: new-car layout, pass %d -- %d boxes at the smallest size, side by side%s", g_tilePass + 1,
+                   static_cast<int>(items.size()), noRoom ? " (no room for some)" : "");
+        return static_cast<int>(items.size());
+    }
+
+    // One box per call: a new one, or the smaller of two that overlap.
+    void TileWatch(int bbW, int bbH)
+    {
+        const float gap = TileGap(bbH);
+        int pick = -1;
+        for (int i = 0; i < g_panelCount && pick < 0; ++i)
+            if (!g_tiled[i] && g_tileMoves[i] < 3 && Tileable(g_panels[i], bbW, bbH) && PanelOn(g_panels[i])) pick = i;
+        for (int i = 0; i < g_panelCount && pick < 0; ++i)
+            for (int j = i + 1; j < g_panelCount && pick < 0; ++j)
+            {
+                if (!g_tiled[i] || !g_tiled[j]) continue;
+                const Panel& a = g_panels[i]; const Panel& b = g_panels[j];
+                if (!Tileable(a, bbW, bbH) || !Tileable(b, bbW, bbH) || !PanelOn(a) || !PanelOn(b)) continue;
+                if (!Hits(RectNow(a, bbW, bbH), RectNow(b, bbW, bbH), -1.0f)) continue;
+                const bool aSmaller = !IsDeltaBar(a) && (IsDeltaBar(b) || a.halfW * a.halfH < b.halfW * b.halfH);
+                const int move = aSmaller ? i : j;
+                if (g_tileMoves[move] < 3) pick = move;
+            }
+        if (pick < 0) return;
+
+        ++g_tileMoves[pick];
+        Panel& p = g_panels[pick];
+        OwnPosition(p, bbW, bbH);
+        const float ratio = ShrinkRatio(p);
+        ShrinkScale(p);
+        std::vector<TileRect> used;
+        for (int i = 0; i < g_panelCount; ++i)
+            if (i != pick && g_tiled[i] && Tileable(g_panels[i], bbW, bbH)) used.push_back(RectNow(g_panels[i], bbW, bbH));
+        TileRect r;
+        if (IsDeltaBar(p))
+        {
+            // Centred only: the first free height.
+            const float w = p.halfW * 2.0f * ratio, h = p.halfH * 2.0f * ratio + StripAbove(p, ratio, bbH);
+            for (float y = bbH * 0.07f; y + h < bbH - gap; y += gap)
+            {
+                r = TileRect{ (bbW - w) * 0.5f, y, (bbW + w) * 0.5f, y + h };
+                bool free = true;
+                for (const TileRect& u : used) if (Hits(r, u, gap * 0.5f)) { free = false; break; }
+                if (free) { MoveTo(p, r, ratio, bbW, bbH); break; }
+            }
+        }
+        else if (FindSpot(used, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, bbW, bbH, gap, r))
+            MoveTo(p, r, ratio, bbW, bbH);
+        g_tiled[pick] = true;
     }
 }
 
 void Layout::RequestTile()
 {
     g_tileAtMs = GetTickCount64() + 2000;
+    g_tilePass = 0;
+    for (int i = 0; i < kMaxPanels; ++i) { g_tiled[i] = false; g_tileMoves[i] = 0; }
+    // Back over the gear box, wherever that goes.
+    g_pitLimiterConfig.barXFraction = g_pitLimiterConfig.barYFraction = -1.0f;
+    Config::WriteFloat("PitLimiter", "BarXFraction", -1.0f);
+    Config::WriteFloat("PitLimiter", "BarYFraction", -1.0f);
 }
 
-void Layout::TilePoll(int bbW, int bbH)
+void Layout::StopTiling() { g_tileAtMs = 0; }
+
+void Layout::TilePoll(int bbW, int bbH, bool boxesShown)
 {
-    if (!g_tileAtMs || GetTickCount64() < g_tileAtMs || g_dragX || g_resizeScale || g_boxW || g_stretch) return;
-    g_tileAtMs = 0;
-    TileNow(bbW, bbH);
+    if (!g_tileAtMs) return;
+    if (g_dragX || g_resizeScale || g_boxW || g_stretch)
+    {
+        // The user is arranging: theirs from here on.
+        if (g_tilePass > 0) g_tileAtMs = 0;
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    // Out of the car the boxes do not draw: wait until they have, for 2 s.
+    if (!boxesShown) { if (g_tileAtMs < now + 2000) g_tileAtMs = now + 2000; return; }
+    if (now < g_tileAtMs) return;
+    if (g_tilePass < kTilePasses)
+    {
+        // Longer than the slowest box takes to draw again at its new size.
+        if (TileAll(bbW, bbH) > 0) ++g_tilePass;
+        g_tileAtMs = now + 1200;
+        return;
+    }
+    TileWatch(bbW, bbH);
+    g_tileAtMs = now + 1200;
 }

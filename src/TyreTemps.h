@@ -22,6 +22,7 @@ public:
     {
         float surfacePeak[3] = {}; // Celsius, indexed by Position
         float inner[3] = {};       // Celsius, indexed by Position
+        float carcass = 0.0f;      // Celsius, at the end of the corner
     };
     struct State
     {
@@ -32,6 +33,16 @@ public:
         Wheel wheel[4];            // FL, FR, RL, RR
     };
     State Read();
+
+    // Live values (every telemetry sample): surface temperature per zone
+    // (indexed by Position) and carcass temperature, Celsius, FL FR RL RR.
+    struct Live
+    {
+        bool valid = false;
+        float surface[4][3] = {};
+        float carcass[4] = {};
+    };
+    Live ReadLive();
 
 private:
     enum class Phase { Idle, Pending, InCorner, Tail };
@@ -44,6 +55,8 @@ private:
     bool m_ready = false;
     State m_state;
     int m_cornerCounter = 0;
+    Live m_live;
+    float m_lastCarcass[4] = {};
 
     Phase m_phase = Phase::Idle;
     double m_lastET = -1.0;

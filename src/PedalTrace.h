@@ -119,9 +119,18 @@ private:
     float m_ffbSign = 1.0f;
     bool m_ffbSignLogged = false;
     // Brake 'actual' from wheel brake pressure (mFilteredBrake is not lowered
-    // by ABS -- review F66). Largest pressure-sum / pedal ratio seen without
-    // ABS cutting in; 0 until learned. Reset per car in Clear().
-    double m_brakePresScale = 0.0;
+    // by ABS -- review F66). The pressure/pedal relation is NOT a straight
+    // line (pressure saturates, servo, brake curve), so one ratio for the
+    // whole pedal travel read the difference as ABS on cars without any. The
+    // ratio is therefore learned PER PEDAL LEVEL: the largest pressure-sum /
+    // pedal ratio seen with the pedal held steady in each 5% band (ABS only
+    // ever lowers pressure, so the maximum is the un-intervened value).
+    // 0 = band not learned yet. Reset per car in Clear().
+    static const int kPresBins = 20;
+    double m_presRatio[kPresBins] = {};
+    double m_brakeLag = 0.0;   // pedal low-passed to the hydraulic lag (~80 ms)
+    double m_presSlow = 0.0;   // brake pressure low-passed (~50 ms), to tell a rise from a drop
+    int m_absLogCount = 0;
     // Driven axle learned from tyre drive force under throttle (review F68):
     // -1 = not yet known (use g_pedalConfig.spinAxle), else 0 all, 1 rear, 2 front.
     double m_driveForceFront = 0.0, m_driveForceRear = 0.0;

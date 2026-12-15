@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+#include <vector>
 #include <Windows.h>   // VK_* codes for the shortcut key defaults
 
 // Runtime-editable settings, loaded from an INI file that lives next to the DLL
@@ -271,6 +273,18 @@ struct ShortcutConfig
     int chatUpButton = 0;
     int chatDownButton = 0;
     int chatSendButton = 0;
+    // Moza KS wheel mode (2026-12-13): uses that wheel's button numbers instead
+    // of the ones above (WheelConfig in Shortcuts.cpp) and gives each of its two
+    // button pairs and three rotaries a function of its own, picked with the
+    // left stick. Only for the Moza KS: other wheels number their buttons
+    // differently. The stick left/right buttons exist in this mode only.
+    bool mozaKsWheel = false;
+    int stickRightButton = 0;
+    int stickLeftButton = 0;
+    // What the five controls do, by the name shown on the stick menu.
+    static constexpr const char* kControlKey[5] = { "KsLeftButtonsFunction", "KsRightButtonsFunction", "KsLeftRotaryFunction",
+                                                    "KsCentreRotaryFunction", "KsRightRotaryFunction" };
+    char controlFunction[5][32] = { "ABS", "TC power cut", "Front anti-roll bar", "Engine mixture", "Rear anti-roll bar" };
     // Two wheel buttons held together press Escape (2026-12-12). 0 = off. While
     // set, each one's own overlay job counts on release, and not at all when
     // the pair was used.
@@ -536,6 +550,10 @@ struct PedalConfig
     // after-ABS/TC line underneath where it differs.
     bool showElectronicsColour = true;
     bool showElectronicsLine = true;
+    // ABS in the trace (colour and after-ABS line), per car, 1 = on (user,
+    // 2026-12-14): rF2 has no ABS signal, so a car without ABS can show it by
+    // mistake. Kept in the car's layout (CarLayout.cpp), not in this INI.
+    int absTrace = 1;
     float electronicsMinGap = 0.03f;
     float absR = 1.00f, absG = 0.25f, absB = 0.65f;   // pink, on the amber brake
     float tcR = 0.70f, tcG = 0.45f, tcB = 1.00f;      // violet, on the cyan throttle
@@ -582,6 +600,8 @@ struct PedalConfig
     // at a stop, in the pits, or back at the menu. Fades back in over the
     // same duration once either condition is no longer true. Uses wall-clock
     // time, so it keeps fading even if telemetry stops arriving altogether.
+    // false = the panel stays on screen when idle (IdleFade=0).
+    bool idleFadeEnabled = true;
     float idleFadeSeconds = 2.0f;
 
     // The traces are thinned to about one point per this many screen pixels
@@ -596,6 +616,11 @@ struct PedalConfig
     int lineSmoothing = 2;
     // Height of the % values left of the graph, same pixels (0 = hidden).
     float valueTextSize = 30.0f;
+    // Width of the thin after-ABS/TC line, same pixels.
+    float resultLineThickness = 2.0f;
+    // Shaded area under each pedal line (Micha, 2026-12-14): opacity at the
+    // line, fading to almost nothing at the floor of the graph (0 = off .. 1).
+    float fillAlpha = 0.5f;
 };
 
 // Shared cadence for the perf overlay's own text refresh. Deliberately does
@@ -765,6 +790,9 @@ struct GearDisplayConfig
     // Which interventions light the box (toggled from the shortcut list).
     // The pit-limiter "PIT" readout is not affected by either.
     bool showAbs = true;
+    // Guess ABS from wheel brake pressure (off: only the driving aid lights it).
+    // User, 2026-12-15: false positives in a car with ABS.
+    bool absFromPressure = true;
     bool showTc = true;
 
     float absTcBoxGapPx = 14.0f;
@@ -1494,6 +1522,12 @@ struct RelativeTimingConfig
     bool showPenaltyKind = true;
     bool showTyreIcon = true;
     bool showClassLine = true;
+    // Last 5 minutes of qualifying: time left to start a flying lap, in the header.
+    bool showLastFlyer = true;
+    // Only cars of your own class, with class positions (Micha, 2026-12-14).
+    bool ownClassOnly = false;
+    // Decimals of lap times and gaps in the table, 1-3.
+    int timeDecimals = 1;
     // Car number ("#19", read from the entry name) between place and name.
     bool showCarNumber = true;
     // Gap box: a small second table of the two places ahead of you and the
@@ -1726,7 +1760,11 @@ struct TyreTempsConfig
     // logged with the raw values so it can be checked. Flip here if the
     // labels turn out to be mirrored.
     bool swapInsideOutside = false;
-    bool showMeans = true;   // mean peak temp beside each tyre's bars (Micha, 2026-12-05)
+    int showMeans = 1;       // beside each tyre's bars: 0 nothing, 1 the zones' mean, 2 their max and min (Micha)
+    bool showCarcass = true; // carcass temperature under each tyre (Micha, 2026-12-14)
+    // false: the last completed corner (peak surface temps, carcass at its
+    // end). true: the temperatures right now.
+    bool liveValues = false;
 
     // A corner starts once |lateral g| holds above CornerEnterG for
     // EnterHoldSeconds, and ends once it holds below CornerExitG for
@@ -1934,7 +1972,7 @@ extern RelativeTimingConfig g_relativeTimingConfig;
 struct FuelSaveConfig
 {
     bool enabled = true;
-    float stintMinutes = 0.0f;      // target stint length; 0 = bar off
+    float stintMinutes = 0.0f;      // target stint length; 0 = bar off, below 0 = auto (what the fuel at the stint's start allows)
     int boxMode = 1;                // FuelBoxMode: 0 = simple (start/now table, no bar), 1 = advanced (bar + full table)
     int requiredStops = 0;          // RequiredStops: stops the race rules require (0-9); advanced box splits the fuel over them
     float reserveLitres = 0.5f;     // left in the tank at the stint's end
@@ -1994,6 +2032,7 @@ extern BenchmarkConfig g_benchmarkConfig;
 struct FfbLevelConfig
 {
     bool enabled = true;
+    bool vertical = false;    // upright bar with the lap spread of forces beside it
     float centerXFraction = 0.85f;
     float centerYFraction = 0.55f;
     float scale = 1.0f;
@@ -2010,7 +2049,18 @@ struct GForceConfig
     bool ringLabels = true;   // g value on each ring (Micha, 2026-12-05)
     bool showTrail = true;    // a blur of where the dot has been
     float trailSeconds = 5.0f; // how long the blur takes to fade, 0.5..10 s
+    // Micha, 2026-12-14: dot smoothing, trail as a line, widths, vertical bar.
+    float smoothMs = 60.0f;    // dot smoothing, ms (20..400): higher = steadier, slower
+    bool trailLine = false;    // trail as one fading line instead of the blur
+    float gridWidth = 1.0f;    // thickness of rings and cross hairs, x the default (0.5..5)
+    float trailWidth = 1.0f;   // thickness of the trail line, x the default (0.5..4)
+    bool peakText = true;      // CORNER / BRAKE peaks under the circle
     bool showVertical = false; // the up/down force bar on the right
+    // Zero in the middle, up = pressed down, down = lightened; full height is
+    // +/- vertRangeG, and vertOffsetG (what the game reads at rest) comes off first.
+    float vertRangeG = 1.0f;
+    float vertOffsetG = 0.0f;
+    bool axisLabels = true;    // with the bar: small HORIZONTAL G / VERTICAL G captions
     float peakHoldSeconds = 1.0f;     // peak numbers: held this long after a new peak
     float peakDecayGPerSecond = 0.5f; // then fall this fast
 };
@@ -2068,6 +2118,21 @@ extern DrsCueConfig g_drsCueConfig;
 
 namespace Config
 {
+    // Every on/off, whole-number and decimal setting Load() read, with the
+    // live variable it went into -- filled by Load() itself, for the settings
+    // window of layout mode (SettingsBox). Keys and texts are not in it.
+    struct Setting
+    {
+        enum Type { Bool, Int, Float } type;
+        std::string section, key;
+        void* value;
+        float def;                     // the built-in default
+        bool hasRange; float lo, hi;   // the limits it is read with, if any
+    };
+    const std::vector<Setting>& Settings();
+    // One line saying what a setting does, or null.
+    const char* SettingNote(const char* section, const char* key);
+
     // Reads the INI next to the DLL, writing a default one first if it's
     // missing. Call once, from plugin Startup().
     void Load();

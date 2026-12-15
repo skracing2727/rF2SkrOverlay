@@ -422,6 +422,7 @@ void Renderer::BeginFrame(ID3D11DeviceContext* context, ID3D11RenderTargetView* 
     m_textVertices.clear();
     m_inserts.clear();
     m_layers.clear();
+    m_marks.clear();
 
     // A font change from the menu: rebuild the glyph atlas before anything
     // is drawn with it. Keeps the old atlas if the new one fails.
@@ -692,9 +693,49 @@ void Renderer::DrawStatic(StaticBatch& b)
         m_inserts.push_back({ m_vertices.size(), &b });
 }
 
+void Renderer::DropQueued()
+{
+    m_vertices.clear();
+    m_textVertices.clear();
+    m_inserts.clear();
+    m_layers.clear();
+    m_marks.clear();
+}
+
+void Renderer::FilterCache(Cache& c, const std::function<bool(const void*, float, float)>& keep) const
+{
+    // Whole triangles, and whole letters (6 vertices), by their middle.
+    size_t m = 0, out = 0, ins = 0;
+    const void* id = nullptr;
+    for (size_t i = 0; i + 2 < c.shapeVerts.size(); i += 3)
+    {
+        while (m < c.marks.size() && c.marks[m].shape <= i) id = c.marks[m++].id;
+        while (ins < c.inserts.size() && c.inserts[ins].at <= i) c.inserts[ins++].at = out;
+        const float x = (c.shapeVerts[i].x + c.shapeVerts[i + 1].x + c.shapeVerts[i + 2].x) / 3.0f;
+        const float y = (c.shapeVerts[i].y + c.shapeVerts[i + 1].y + c.shapeVerts[i + 2].y) / 3.0f;
+        if (!keep(id, (x + 1.0f) / m_ndcScaleX, (1.0f - y) / m_ndcScaleY)) continue;
+        for (size_t k = 0; k < 3; ++k) c.shapeVerts[out++] = c.shapeVerts[i + k];
+    }
+    while (ins < c.inserts.size()) c.inserts[ins++].at = out;
+    c.shapeVerts.resize(out);
+
+    m = out = 0;
+    id = nullptr;
+    for (size_t i = 0; i + 5 < c.textVerts.size(); i += 6)
+    {
+        while (m < c.marks.size() && c.marks[m].text <= i) id = c.marks[m++].id;
+        float x = 0.0f, y = 0.0f;
+        for (size_t k = 0; k < 6; ++k) { x += c.textVerts[i + k].x / 6.0f; y += c.textVerts[i + k].y / 6.0f; }
+        if (!keep(id, (x + 1.0f) / m_ndcScaleX, (1.0f - y) / m_ndcScaleY)) continue;
+        for (size_t k = 0; k < 6; ++k) c.textVerts[out++] = c.textVerts[i + k];
+    }
+    c.textVerts.resize(out);
+    c.marks.clear();
+}
+
 Renderer::CaptureMark Renderer::BeginCapture() const
 {
-    return { m_vertices.size(), m_textVertices.size(), m_inserts.size() };
+    return { m_vertices.size(), m_textVertices.size(), m_inserts.size(), m_marks.size() };
 }
 
 void Renderer::EndCapture(const CaptureMark& mark, Cache& outCache) const
@@ -713,6 +754,10 @@ void Renderer::EndCapture(const CaptureMark& mark, Cache& outCache) const
     for (size_t i = mark.insertCount; i < m_inserts.size(); ++i)
         if (m_inserts[i].at >= mark.shapeCount)
             outCache.inserts.push_back({ m_inserts[i].at - mark.shapeCount, m_inserts[i].batch });
+    outCache.marks.clear();
+    for (size_t i = mark.markCount; i < m_marks.size(); ++i)
+        if (m_marks[i].shape >= mark.shapeCount && m_marks[i].text >= mark.textCount)
+            outCache.marks.push_back({ m_marks[i].id, m_marks[i].shape - mark.shapeCount, m_marks[i].text - mark.textCount });
     outCache.generation = m_generation;
     outCache.valid = true;
 }
@@ -734,6 +779,8 @@ void Renderer::Replay(const Cache& cache)
     const size_t base = m_vertices.size();
     for (const StaticInsert& ins : cache.inserts)
         m_inserts.push_back({ base + ins.at, ins.batch });
+    for (const PanelMark& m : cache.marks)
+        m_marks.push_back({ m.id, base + m.shape, m_textVertices.size() + m.text });
     m_vertices.insert(m_vertices.end(), cache.shapeVerts.begin(), cache.shapeVerts.end());
     m_textVertices.insert(m_textVertices.end(), cache.textVerts.begin(), cache.textVerts.end());
 }
@@ -1532,6 +1579,37 @@ void Renderer::AddPolylineSmooth(const float* xy, int count, bool closed, float 
             PushTriangle(cur.v[k + 1], next.v[k + 1], next.v[k]);
         }
         cur = next;
+    }
+}
+
+void Renderer::AddAreaGradient(const float* xy, int count, float baseY, float r, float g, float b,
+                               float aTop, float aBottom, const float* rgbPerPoint)
+{
+    if (!xy || count < 2 || (aTop <= 0.0f && aBottom <= 0.0f))
+        return;
+
+    auto vertex = [&](int i, bool onCurve)
+    {
+        const float cr = rgbPerPoint ? rgbPerPoint[i * 3] : r;
+        const float cg = rgbPerPoint ? rgbPerPoint[i * 3 + 1] : g;
+        const float cb = rgbPerPoint ? rgbPerPoint[i * 3 + 2] : b;
+        float nx, ny;
+        PixelToNDC(xy[i * 2], onCurve ? xy[i * 2 + 1] : baseY, nx, ny);
+        return Vertex{ nx, ny, PackColor(cr, cg, cb, onCurve ? aTop : aBottom) };
+    };
+
+    Vertex tl = vertex(0, true), bl = vertex(0, false);
+    for (int i = 1; i < count; ++i)
+    {
+        const Vertex tr = vertex(i, true), br = vertex(i, false);
+        // A column whose curve sits on the baseline has no area: skipped.
+        if (xy[(i - 1) * 2 + 1] < baseY - 0.01f || xy[i * 2 + 1] < baseY - 0.01f)
+        {
+            PushTriangle(tl, bl, tr);
+            PushTriangle(tr, bl, br);
+        }
+        tl = tr;
+        bl = br;
     }
 }
 

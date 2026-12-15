@@ -137,12 +137,10 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float iconH = textPx * 1.2f;
     const float tileH = tinyPx + iconH + smallPx + tinyPx + pad;
     const float gaugeH = tinyPx + textPx * 0.45f + pad;
-    const int strips = (showGame ? 1 : 0) + (showReal ? 1 : 0);
     auto boxH = [&](int n) { return bigPx + gaugeH + 3.0f * textPx + 5.0f * pad + n * (smallPx + tileH + pad) + (n ? pad : 0.0f) + pad; };
     // The layout box is always the biggest the box can get (user, 2026-12-01):
-    // it never grows past what was placed; when dry it only shrinks upwards.
+    // it never changes from what was placed, dry or not (2026-12-14).
     const float halfH = boxH(maxStrips) * 0.5f;
-    const float drawHalfH = boxH(strips) * 0.5f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
     Layout::Register("Track conditions", "Conditions", "CenterXFraction", "CenterYFraction",
@@ -150,7 +148,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy - halfH + drawHalfH, halfW, drawHalfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
 
     // Tyre call from average racing-line wetness against the crossover.
     const float cross = cfg.wetsAtWetness;

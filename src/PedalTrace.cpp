@@ -217,27 +217,60 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     m_accThrottleActual += aidsPossible ? info.mFilteredThrottle : info.mUnfilteredThrottle;
     m_accBrakeRaw += info.mUnfilteredBrake;
     {
-        // Brake after ABS: summed wheel brake pressure scaled to pedal units
-        // by the largest pressure/pedal ratio seen (review F66). mFilteredBrake
-        // is not lowered by ABS, so the gap never showed. Falls back to it
-        // until a ratio is learned or if a mod reports no pressure.
+        // Brake after ABS (Micha, 2026-12-14), from the wheel brake pressure. The pressure/pedal
+        // ratio is learned per pedal level (m_presRatio) with the pedal held
+        // steady; ABS shows as the pressure falling below what that pedal
+        // level normally gives. While the pedal is still rising the pressure
+        // lags it, which must not read as ABS, so that moment is skipped.
         const double raw = info.mUnfilteredBrake;
         double pres = 0.0;
         for (int w = 0; w < 4; ++w) pres += info.mWheel[w].mBrakePressure;
-        double actual = info.mFilteredBrake;
-        if (raw > 0.3 && pres > 0.0)
+        double actual = raw;   // until something can be said about it
+
+        double dt = info.mDeltaTime;
+        if (!(dt > 0.001)) dt = 0.001;
+        if (dt > 0.05) dt = 0.05;
+        m_brakeLag += (raw - m_brakeLag) * (1.0 - exp(-dt / 0.08));
+        m_presSlow += (pres - m_presSlow) * (1.0 - exp(-dt / 0.05));
+
+        if (aidsPossible && raw > 0.05 && pres > 0.0)
         {
+            const int bin = (std::min)(kPresBins - 1, static_cast<int>(raw * kPresBins));
             const double ratio = pres / raw;
-            if (ratio > m_brakePresScale) m_brakePresScale = ratio;
+            const bool steady = fabs(raw - m_brakeLag) < 0.02;
+            if (steady && ratio > m_presRatio[bin])
+                m_presRatio[bin] = ratio;
+
+            // Pressure still catching up with the pedal (rising pedal, or
+            // pressure still climbing) is the hydraulic lag, not ABS: ABS is
+            // the pressure FALLING, or held low, while the pedal is held.
+            const bool rising = raw - m_brakeLag > 0.04
+                             || pres - m_presSlow > 0.01 * (std::max)(pres, 0.05);
+            if (!rising)
+            {
+                // Ratio for this pedal level: its own band, else the nearest
+                // band learned so far.
+                const int lagBin = (std::min)(kPresBins - 1, static_cast<int>(m_brakeLag * kPresBins));
+                double ref = m_presRatio[lagBin];
+                for (int d = 1; ref <= 0.0 && d < kPresBins; ++d)
+                {
+                    if (lagBin - d >= 0 && m_presRatio[lagBin - d] > 0.0) ref = m_presRatio[lagBin - d];
+                    else if (lagBin + d < kPresBins && m_presRatio[lagBin + d] > 0.0) ref = m_presRatio[lagBin + d];
+                }
+                if (ref > 0.0 && m_brakeLag > 0.02)
+                {
+                    const double q = pres / (ref * m_brakeLag);
+                    if (q < 1.0) actual = raw * q;
+                    if (raw - actual < 0.01) actual = raw;
+                    if (m_absLogCount < 6 && raw - actual > 0.15)
+                    {
+                        ++m_absLogCount;
+                        Log::Write("PedalTrace: ABS-like drop -- pedal %.2f, pressure at %.0f%% of the usual for this pedal level (%d/6 logged)",
+                                   raw, q * 100.0, m_absLogCount);
+                    }
+                }
+            }
         }
-        if (m_brakePresScale > 0.0)
-        {
-            actual = pres / m_brakePresScale;
-            if (actual > 1.0) actual = 1.0;
-            // Small non-linearity is not ABS: draw it on the raw line.
-            if (fabs(actual - raw) < 0.01) actual = raw;
-        }
-        if (!aidsPossible) actual = raw;
         m_accBrakeActual += actual;
     }
     if (worstLock > m_accLockupPeak) m_accLockupPeak = worstLock;
@@ -375,7 +408,10 @@ void PedalTraceStore::Clear()
     m_count = 0;
     // Per-car learning starts again (car may change across sessions).
     m_ffbSignEvidence = 0.0;
-    m_brakePresScale = 0.0;
+    for (double& ratio : m_presRatio) ratio = 0.0;
+    m_brakeLag = 0.0;
+    m_presSlow = 0.0;
+    m_absLogCount = 0;
     m_driveForceFront = m_driveForceRear = 0.0;
     m_driveSamples = 0;
     m_learnedSpinAxle = -1;
@@ -394,6 +430,27 @@ namespace
         case 2: return s.brakeRaw;
         default: return s.brakeActual;
         }
+    }
+
+    // The shaded area between a pedal line and the floor of the graph, strongest
+    // at the line and fading to nothing at the floor. With 'state', the stretches
+    // where ABS/TC works take (sr,sg,sb), like the line itself.
+    void DrawFill(Renderer& renderer, const float* xs, const float* ys, const unsigned char* state,
+                  int count, float floorY, float r, float g, float b, float a,
+                  float sr, float sg, float sb)
+    {
+        static float xy[PedalTraceStore::kHistory * 2];
+        static float rgb[PedalTraceStore::kHistory * 3];
+        for (int i = 0; i < count; ++i)
+        {
+            const bool on = state && state[i];
+            xy[i * 2] = xs[i];
+            xy[i * 2 + 1] = ys[i];
+            rgb[i * 3] = on ? sr : r;
+            rgb[i * 3 + 1] = on ? sg : g;
+            rgb[i * 3 + 2] = on ? sb : b;
+        }
+        renderer.AddAreaGradient(xy, count, floorY, r, g, b, a, a * 0.06f, state ? rgb : nullptr);
     }
 
     // ---- Continuous line ----------------------------------------------------
@@ -537,7 +594,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // eased, so it is ready the instant the mode is entered instead of a
     // second later.
     const bool suppressFade = Layout::SuppressFade();
-    const float target = (currentlyActive || suppressFade) ? 1.0f : 0.0f;
+    const float target = (currentlyActive || suppressFade || !cfg.idleFadeEnabled) ? 1.0f : 0.0f;
     if (suppressFade)
         s_displayAlpha = 1.0f;
     const float fadeSeconds = (cfg.idleFadeSeconds > 0.01f) ? cfg.idleFadeSeconds : 0.01f;
@@ -603,7 +660,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     renderer.AddFilledRoundedRect(bgCenterX, bgCenterY, bgHalfW, bgHalfH, bgCornerRadiusPx, 0.0f,
                                   cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA * s_displayAlpha);
-    if (cfg.borderEnabled)
+    if (cfg.borderEnabled && !Layout::Moving())
     {
         renderer.AddRectOutline(bgCenterX, bgCenterY, bgHalfW, bgHalfH, borderThicknessPx,
                                 cfg.borderR, cfg.borderG, cfg.borderB, s_displayAlpha);
@@ -651,6 +708,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Pedal lines, continuous, coloured where ABS (brake) or TC (throttle) is
     // cutting in; the after-electronics line underneath only where it differs.
     const float thickness = (std::max)(1.0f, cfg.lineThickness * pxScale);
+    const float resultThickness = (std::max)(1.0f, cfg.resultLineThickness * pxScale);
 
     const float gapMin = cfg.electronicsMinGap > 0.005f ? cfg.electronicsMinGap : 0.005f;
     // Line points about 2 px apart (more for thick lines): closer ones make
@@ -668,7 +726,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     for (int i = 0; i < rawCount; ++i)
     {
         const PedalTraceStore::Sample& s = ring[(firstSlot + i) % PedalTraceStore::kHistory];
-        if (s.brakeRaw - s.brakeActual > gapMin) abs = true;
+        if (cfg.absTrace && s.brakeRaw - s.brakeActual > gapMin) abs = true;
         if (s.throttleRaw - s.throttleActual > gapMin) tc = true;
         const bool newest = (i == rawCount - 1);
         if (i != 0 && !newest && (firstAbs + i) % lineStep != 0)
@@ -705,13 +763,24 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         ++points;
     }
 
+    // Shaded areas first, so both pedals' lines are drawn on top of them.
+    if (cfg.fillAlpha > 0.001f)
+    {
+        DrawFill(renderer, lineX, lineY[0], cfg.showElectronicsColour ? tcOn : nullptr, points, yBottom,
+                 cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * cfg.fillAlpha,
+                 cfg.tcR, cfg.tcG, cfg.tcB);
+        DrawFill(renderer, lineX, lineY[2], cfg.showElectronicsColour ? absOn : nullptr, points, yBottom,
+                 cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * cfg.fillAlpha,
+                 cfg.absR, cfg.absG, cfg.absB);
+    }
+
     const float kResultAlpha = 0.4f;
     if (cfg.showElectronicsLine)
     {
-        DrawCurve(renderer, lineX, lineY[1], tcOn, points, thickness,
+        DrawCurve(renderer, lineX, lineY[1], tcOn, points, resultThickness,
                   cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha,
                   cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, true);
-        DrawCurve(renderer, lineX, lineY[3], absOn, points, thickness,
+        DrawCurve(renderer, lineX, lineY[3], absOn, points, resultThickness,
                   cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha,
                   cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, true);
     }

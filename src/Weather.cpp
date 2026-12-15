@@ -2,6 +2,7 @@
 #include "EcoThread.h"
 #include "InternalsPlugin.hpp"
 #include "Config.h"
+#include "Shortcuts.h"
 #include "Log.h"
 #include <Windows.h>
 #include <winhttp.h>
@@ -354,6 +355,7 @@ namespace
         char lastTrack[64] = {};
         while (!s_stop.load())
         {
+            if (!Shortcuts::OverlayEnabled()) { Sleep(100); continue; }   // HUD off
             const ULONGLONG now = GetTickCount64();
             char track[64];
             { std::lock_guard<std::mutex> lk(s_mx); strcpy_s(track, s_track); }

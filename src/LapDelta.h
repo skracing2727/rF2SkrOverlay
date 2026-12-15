@@ -25,7 +25,7 @@ public:
     // Forgets in-memory lap state (not the saved best-lap file) -- called on
     // session end so a stale in-progress trace, and the session-best
     // reference, don't leak into a new session.
-    void Clear();
+    void Clear(bool keepSessionBest = false);   // keep: the HUD was only switched off for a while
     // Writes the best-lap trace if it's changed since the last flush, and
     // deletes the file of a personal best reset from the hotkey. Called from
     // the save thread (Persist.cpp) at any moment: it swaps the save slot out
