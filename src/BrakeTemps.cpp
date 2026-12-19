@@ -210,7 +210,7 @@ bool BrakeTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("BrakeTemps").r, Config::Box("BrakeTemps").g, Config::Box("BrakeTemps").b, Config::Box("BrakeTemps").a);
 
     const float left = cx - halfW + pad;
     const float top = cy - halfH + pad;

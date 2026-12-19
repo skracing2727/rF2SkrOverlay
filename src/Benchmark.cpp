@@ -575,7 +575,7 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     auto overBudget = [&]() { return renderer.ShapeVertexCount() - vbBase > kVbBudget; };
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("Benchmark").r, Config::Box("Benchmark").g, Config::Box("Benchmark").b, Config::Box("Benchmark").a);
 
     const float pad = 16.0f * s;
     const float textPx = 26.0f * s;

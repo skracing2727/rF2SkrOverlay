@@ -154,7 +154,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * sc, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * sc, 0.0f, Config::Box("GForce").r, Config::Box("GForce").g, Config::Box("GForce").b, Config::Box("GForce").a);
 
     const float maxG = cfg.maxG > 0.5f ? cfg.maxG : 0.5f;
     const float ccx = cx - halfW + pad + radius + (halfW - contentHalfW);

@@ -129,7 +129,7 @@ namespace
         const float cy = (std::max)(halfH, (std::min)(screenHeight - halfH, screenHeight * cfg.centerYFraction));
         Layout::Register("FFB strength", "FfbLevel", "CenterXFraction", "CenterYFraction",
                          &cfg.centerXFraction, &cfg.centerYFraction, cx, cy, halfW, halfH, &cfg.scale, "Scale");
-        renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+        renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("FfbLevel").r, Config::Box("FfbLevel").g, Config::Box("FfbLevel").b, Config::Box("FfbLevel").a);
 
         const float lapMax = s_lapMax.load();
         char line[64];
@@ -271,7 +271,7 @@ bool FfbLevel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("FfbLevel").r, Config::Box("FfbLevel").g, Config::Box("FfbLevel").b, Config::Box("FfbLevel").a);
 
     float y = cy - halfH + pad;
     char line[64];

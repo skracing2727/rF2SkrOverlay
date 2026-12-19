@@ -32,7 +32,7 @@ bool SessionMults::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("SessionMults").r, Config::Box("SessionMults").g, Config::Box("SessionMults").b, Config::Box("SessionMults").a);
 
     // 1x white, 0x (off) grey, above 1x amber (faster use/wear than normal).
     auto row = [&](float y, const char* label, int mult)

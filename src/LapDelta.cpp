@@ -531,6 +531,13 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
         return;
     }
 
+    // Race not started yet (grid, pace laps, countdown): no delta. The lap
+    // counter stands still on pace laps, so the "lap" being timed is minutes
+    // long and the bar went wild (user, 2026-12-15, rolling oval start).
+    const bool raceNotStarted = info.mSession >= 10 && info.mSession <= 13 && info.mGamePhase < 5;
+    if (raceNotStarted)
+        m_lapTainted = true;   // and no reading: see haveBest/haveSession below
+
     // Keyed on the CAR model (review F261; see RealtimeState.h), not the
     // class or the per-entry name. Published here (this is the only place
     // with the scoring struct in hand) for the telemetry-driven stores to
@@ -751,8 +758,8 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
     QueryPerformanceCounter(&now);
 
     double bestRefTime = 0.0, sessionRefTime = 0.0;
-    const bool haveBest = m_best.InterpolateAt(player->mLapDist, bestRefTime);
-    const bool haveSession = m_session.InterpolateAt(player->mLapDist, sessionRefTime);
+    const bool haveBest = !raceNotStarted && m_best.InterpolateAt(player->mLapDist, bestRefTime);
+    const bool haveSession = !raceNotStarted && m_session.InterpolateAt(player->mLapDist, sessionRefTime);
 
     const double windowSeconds = g_lapDeltaConfig.trendWindowSeconds;
 
@@ -760,6 +767,7 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
     m_state.countLapFlag = static_cast<int>(player->mCountLapFlag);
     m_state.lapValidityLatch = m_lapValidityLatch;
     m_state.pitState = static_cast<int>(player->mPitState);
+    if (raceNotStarted) m_state.haveLineFreeze = false;
     // (A PB reset requested during this tick keeps its cleared readout
     // until the next tick applies it.)
     if (haveBest && !m_resetPbRequested.load())
@@ -1325,7 +1333,8 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (cfg.bgEnabled)
         {
             renderer.AddFilledRoundedRect(bestCenterX, bestCenterY, maxTextW * 0.5f + bestPadPx, bestBoxHalfH,
-                                          bestCornerPx, 0.0f, cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
+                                          bestCornerPx, 0.0f, Config::Box("LapDelta", "BestBackgroundColor").r, Config::Box("LapDelta", "BestBackgroundColor").g,
+                                          Config::Box("LapDelta", "BestBackgroundColor").b, Config::Box("LapDelta", "BestBackgroundColor").a);
         }
 
         renderer.AddText(bestCenterX, bestCenterY - bestTextPx * 0.5f, buf, bestTextPx,

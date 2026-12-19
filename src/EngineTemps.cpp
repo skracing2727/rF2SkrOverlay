@@ -105,13 +105,13 @@ bool EngineTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (hotNow)
             renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.85f, 0.12f, 0.1f, 0.9f);
         else
-            renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+            renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("EngineTemps").r, Config::Box("EngineTemps").g, Config::Box("EngineTemps").b, Config::Box("EngineTemps").a);
         renderer.AddText(cx, cy - textPx * 0.5f, hotNow ? "OVERHEATING" : "Engine temp OK", textPx,
                          hotNow ? 1.0f : 0.4f, hotNow ? 1.0f : 0.9f, hotNow ? 1.0f : 0.45f, 1.0f, Renderer::HAlign::Center);
         renderer.SetTextBackground(prevBg);
         return true;
     }
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("EngineTemps").r, Config::Box("EngineTemps").g, Config::Box("EngineTemps").b, Config::Box("EngineTemps").a);
 
     const bool learned = s_learnSeconds.load() >= kLearnMinSeconds;
     const bool hot = s_overheating.load();

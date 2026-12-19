@@ -1506,6 +1506,39 @@ namespace
 const std::vector<Config::Setting>& Config::Settings() { return s_settings; }
 const char* Config::SettingNote(const char* section, const char* key) { return KeyNote(section, key); }
 
+// Box backing colour and opacity for the boxes that had a fixed one (user, 2026-12-16:
+// "make each box opacity and color also tuneable"). [section] BoxColorR/G/B/A; the
+// defaults are the colours the boxes always had. The settings window shows them as one
+// colour row with opacity.
+namespace
+{
+    struct BoxEntry { const char* section; Config::BoxStyle style; const char* prefix = "BoxColor"; };
+    BoxEntry g_boxStyles[] = {
+        { "Benchmark",    { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "BrakeTemps",   { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "Conditions",   { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "EngineTemps",  { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "FfbLevel",     { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "FuelSave",     { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "GForce",       { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "SessionMults", { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "WearSpread",   { 0.08f, 0.08f, 0.08f, 0.6f } },
+        { "TyreSave",     { 0.08f, 0.08f, 0.08f, 0.55f } },
+        { "LastLap",      { 0.05f, 0.05f, 0.05f, 0.75f } },
+        { "DllCost",      { 0.08f, 0.08f, 0.08f, 0.6f } },
+        // Had the standings' / delta bar's background (2026-12-19).
+        { "RelativeTiming", { 0.08f, 0.08f, 0.08f, 0.6f }, "GapBoxBackgroundColor" },
+        { "LapDelta",     { 0.08f, 0.08f, 0.08f, 0.6f }, "BestBackgroundColor" },
+    };
+}
+
+const Config::BoxStyle& Config::Box(const char* section, const char* prefix)
+{
+    for (const BoxEntry& e : g_boxStyles)
+        if (strcmp(e.section, section) == 0 && strcmp(e.prefix, prefix) == 0) return e.style;
+    return g_boxStyles[0].style;
+}
+
 void Config::Load()
 {
     std::vector<SeenKey> seenKeys;          // see AddMissingKeys
@@ -2252,6 +2285,7 @@ void Config::Load()
     if (tm.deltaSectorCount > TrackMapConfig::kMaxDeltaSectors) tm.deltaSectorCount = TrackMapConfig::kMaxDeltaSectors;
     tm.deltaAheadStrength = ReadFloat("TrackMap", "DeltaAheadStrength", tm.deltaAheadStrength);
     tm.showLabels = ReadBool("TrackMap", "ShowLabels", tm.showLabels);
+    tm.numbersInDots = ReadBool("TrackMap", "NumbersInDots", tm.numbersInDots);
     tm.playerOwnColor = ReadBool("TrackMap", "PlayerOwnColor", tm.playerOwnColor);
     tm.lateralEnabled = ReadBool("TrackMap", "LateralEnabled", tm.lateralEnabled);
     tm.lateralFlip = ReadBool("TrackMap", "LateralFlip", tm.lateralFlip);
@@ -2486,6 +2520,19 @@ void Config::Load()
     smc.centerXFraction = ReadFloat("SessionMults", "CenterXFraction", smc.centerXFraction);
     smc.centerYFraction = ReadFloat("SessionMults", "CenterYFraction", smc.centerYFraction);
     smc.scale = ReadFloat("SessionMults", "Scale", smc.scale);
+
+    for (BoxEntry& e : g_boxStyles)
+    {
+        Config::BoxStyle& b = e.style;
+        // Key names kept for the life of the DLL: the settings list keeps their pointers.
+        static std::string s_keys[64][4];
+        const size_t k = static_cast<size_t>(&e - g_boxStyles);
+        for (int c = 0; c < 4; ++c) s_keys[k][c] = std::string(e.prefix) + "RGBA"[c];
+        b.r = ReadFloatClamped(e.section, s_keys[k][0].c_str(), b.r, 0.0f, 1.0f);
+        b.g = ReadFloatClamped(e.section, s_keys[k][1].c_str(), b.g, 0.0f, 1.0f);
+        b.b = ReadFloatClamped(e.section, s_keys[k][2].c_str(), b.b, 0.0f, 1.0f);
+        b.a = ReadFloatClamped(e.section, s_keys[k][3].c_str(), b.a, 0.0f, 1.0f);
+    }
 
     LastLapConfig& llc = g_lastLapConfig;
     llc.enabled = ReadBool("LastLap", "Enabled", llc.enabled);

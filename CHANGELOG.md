@@ -1,5 +1,31 @@
 # Changelog
 
+## 26.12.19.3
+
+### Added
+- **Background colour and opacity for every box**: the boxes that had a fixed grey background (engine temps, brake
+  temps, FFB strength, G-force, fuel save, tyre wear target, tyre wear spread, track conditions, session multipliers,
+  benchmark, LAST LAP, DLL cost) now have `BoxColorR/G/B/A` in their INI section, also under *All settings* in the settings window. The gap box and the PB delta, which used the standings' and
+  the delta bar's background, have their own (`GapBoxBackgroundColor...`, `BestBackgroundColor...`).
+
+- **Track map**: `NumbersInDots=1` puts each car's position inside its dot: white with a black number, your own car
+  black with a white number.
+
+### Changed
+- **Tyre wear target**: the header no longer says TYRES and is never wider than the four tyre boxes below it.
+- **Fuel save**: *Fuel for last stop* is now called *Fuel to add* (it is the litres to put in, not the last stint's use).
+- **Fuel save box** is much narrower: the bar and table are as wide as the text needs (the bar had a fixed width that
+  stretched the table). *Stint target* shows the time without the laps, *Race left + 1 lap* the two times without
+  the laps.
+- **Track map**: the box takes the track's shape, so there are no empty bands above and below a wide circuit.
+
+### Fixed
+- **Settings window** did not open for small boxes such as the tyre wear spread, which are mostly corner squares: a
+  click on a corner square without dragging now opens it too.
+- **LAST LAP** came up at the start of a race with a rolling start (seen on an oval) and stayed for the whole race: the
+  countdown to the green flag was taken for the race clock. Nothing is checked now until the race is under way.
+- **Lap delta** showed wild numbers on the pace laps before the start. It stays empty until the green flag.
+
 ## 26.12.15.1
 
 ### Added

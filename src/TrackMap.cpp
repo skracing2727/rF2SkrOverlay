@@ -1713,16 +1713,15 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float shortHalf = margin + (halfSize - margin) * aspect;
         if (sx >= sz) halfH = shortHalf; else halfW = shortHalf;
     }
-    g_boxHalfH = halfSize;
+    g_boxHalfH = halfH;
 
-    // Registered at its biggest size (user, 2026-12-01): always the full
-    // square, so the box does not change size when the map loads; the map
-    // is fitted to the track's aspect inside it; the plate is the whole square
-    // (2026-12-14).
+    // The box is the map's own shape (user, 2026-12-17: "sometimes there is
+    // loads of padding above and below"), not the full square it was since
+    // 2026-12-01. Square until a map is loaded.
     const float regPad = cfg.bgEnabled ? cfg.bgPaddingPx * uiScale : 0.0f;   // plate padding is inside the box too
     Layout::Register("Track map", "TrackMap", "PosXFraction", "PosYFraction",
                      &g_trackMapConfig.posXFraction, &g_trackMapConfig.posYFraction,
-                     centerX, centerY, halfSize + regPad, halfSize + regPad,
+                     centerX, centerY, halfW + regPad, halfH + regPad,
                      &g_trackMapConfig.scale, "Scale");
 
     // Cars move at scoring rate but are interpolated at frame rate, so this
@@ -1735,7 +1734,7 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (cfg.bgEnabled)
     {
         const float pad = cfg.bgPaddingPx * uiScale;
-        renderer.AddFilledRoundedRect(centerX, centerY, halfSize + pad, halfSize + pad,
+        renderer.AddFilledRoundedRect(centerX, centerY, halfW + pad, halfH + pad,
                                       cfg.bgCornerRadiusPx * uiScale, 0.0f,
                                       cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
     }
@@ -2224,8 +2223,27 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             r = info->r; g = info->g; b = info->b;
         }
 
+        // Numbers mode (user, 2026-12-17): place number inside the dot; you
+        // black with a white number, everyone else white with a black one.
+        const int place = info ? info->place : 0;
+        const bool numbers = cfg.numbersInDots && place > 0;
+        if (numbers)
+        {
+            const float v = c.isPlayer ? 0.0f : 1.0f;
+            r = g = b = v;
+        }
+
         // A larger dot as well as its own colour: two independent cues.
-        const float thisDotR = c.isPlayer ? dotR * cfg.playerRadiusScale : dotR;
+        float thisDotR = c.isPlayer ? dotR * cfg.playerRadiusScale : dotR;
+        char num[8] = "";
+        float numPx = 0.0f;
+        if (numbers)
+        {
+            sprintf_s(num, "%d", place);
+            numPx = (std::max)(thisDotR * 1.25f, 9.0f * uiScale);
+            const float need = renderer.MeasureText(num, numPx) * 0.5f + numPx * 0.18f;   // room for 2 digits
+            if (need > thisDotR) thisDotR = need;
+        }
         // Pit-lane cars: dimmed, and no label, so they are not taken for
         // traffic and do not crowd out labels of cars on track (review F121).
         const bool dim = c.inPits && !c.isPlayer;
@@ -2233,6 +2251,11 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.AddFilledCircle(cxp, cyp, thisDotR + cfg.carOutlineWidthPx * uiScale,
                                  cfg.outlineR, cfg.outlineG, cfg.outlineB, a, 16);
         renderer.AddFilledCircle(cxp, cyp, thisDotR, r, g, b, a, 16);
+        if (numbers)
+        {
+            const float v = c.isPlayer ? 1.0f : 0.0f;
+            renderer.AddText(cxp, cyp - numPx * 0.5f, num, numPx, v, v, v, a, Renderer::HAlign::Center);
+        }
 
         if (!cfg.showLabels || dim)
             continue;

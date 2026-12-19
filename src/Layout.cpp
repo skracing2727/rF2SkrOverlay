@@ -86,6 +86,7 @@ namespace
     // move a few pixels on. Let go before that and it was a click, which opens
     // its settings (SettingsBox).
     float* g_pressId = nullptr;
+    float* g_handleClickId = nullptr;   // a corner/side handle pressed; a release without moving opens the settings
     float g_pressX = 0.0f, g_pressY = 0.0f;
     bool g_prevButtonDown = false;
 
@@ -591,6 +592,21 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
     // Handle size in pixels, matching what Draw paints.
     const float handlePx = 22.0f * (static_cast<float>(bbH) / 2160.0f);
 
+    // A small box is mostly handles (user, 2026-12-19: clicking the tyre wear
+    // spread opened nothing), so a click on a handle without moving opens the
+    // box's settings too.
+    if (g_handleClickId)
+    {
+        if (buttonDown && hypotf(cx - g_pressX, cy - g_pressY) >= 8.0f * (static_cast<float>(bbH) / 2160.0f))
+            g_handleClickId = nullptr;
+        else if (!buttonDown)
+        {
+            for (int i = 0; i < g_panelCount && haveCursor; ++i)
+                if (g_panels[i].xFraction == g_handleClickId) { SettingsBox::Open(g_panels[i].name, g_panels[i].section); break; }
+            g_handleClickId = nullptr;
+        }
+    }
+
     if (buttonDown && !g_prevButtonDown && !claimed)
     {
         // The close buttons first: they sit outside the boxes, over nothing
@@ -714,6 +730,9 @@ void Layout::Poll(HWND hwnd, int bbW, int bbH)
         }
         if (g_resizeScale || g_boxW || g_stretch)
         {
+            g_handleClickId = g_rsXF;
+            g_pressX = cx;
+            g_pressY = cy;
             g_prevButtonDown = buttonDown;
             return;
         }

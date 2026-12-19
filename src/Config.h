@@ -1921,6 +1921,8 @@ struct TrackMapConfig
     bool  lateralFlip = false;
 
     bool  showLabels = true;
+    // Place number inside each dot; you black/white, others white/black (user, 2026-12-17).
+    bool  numbersInDots = false;
     float labelHeightPx = 26.0f;
     // A label is dropped when its dot lands within this of one already
     // labelled, so a start-line pack does not become an unreadable stack.
@@ -2136,6 +2138,12 @@ namespace Config
     // Reads the INI next to the DLL, writing a default one first if it's
     // missing. Call once, from plugin Startup().
     void Load();
+    // Backing colour/opacity of a box with no Background* keys of its own
+    // ([section] BoxColorR/G/B/A).
+    struct BoxStyle { float r, g, b, a; };
+    // prefix: the keys' start, "BoxColor" -> BoxColorR/G/B/A; boxes that share an
+    // INI section with another box have their own (GapBoxBackgroundColor...).
+    const BoxStyle& Box(const char* section, const char* prefix = "BoxColor");
 
     // Queues one boolean key to be written back to the live INI -- used for
     // the persisted element visibility, so a toggle survives restarting the

@@ -148,7 +148,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * s, 0.0f, Config::Box("Conditions").r, Config::Box("Conditions").g, Config::Box("Conditions").b, Config::Box("Conditions").a);
 
     // Tyre call from average racing-line wetness against the crossover.
     const float cross = cfg.wetsAtWetness;

@@ -114,7 +114,7 @@ bool WearSpread::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * sc, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 8.0f * sc, 0.0f, Config::Box("WearSpread").r, Config::Box("WearSpread").g, Config::Box("WearSpread").b, Config::Box("WearSpread").a);
 
     const float left = cx - halfW + pad;
     const float right = cx + halfW - pad;

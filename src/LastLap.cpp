@@ -53,6 +53,16 @@ void LastLap::OnScoring(const ScoringInfoV01& info)
         return;
     }
 
+    // Before the green flag (grid, formation, countdown) mEndET is the end of
+    // that countdown, not of the race: on 2026-12-15 (EchoPark, 90-lap race,
+    // rolling start) "time up" fired at the start, and LAST LAP showed for the
+    // whole race. Nothing counts until the race is under way.
+    if (info.mGamePhase < 5)
+    {
+        if (g_onLastLap || s_leaderLapsAtTimeUp >= 0) Clear();
+        return;
+    }
+
     const bool hasLapLimit = info.mMaxLaps > 0 && info.mMaxLaps < 100000;
     const bool hasTimeLimit = info.mEndET > 0.0 && info.mEndET < 1.0e8;
     const bool timeUp = hasTimeLimit && info.mCurrentET >= info.mEndET;
@@ -136,7 +146,7 @@ bool LastLap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const bool prevBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
-    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 10.0f * sc, 0.0f, 0.05f, 0.05f, 0.05f, 0.75f * a);
+    renderer.AddFilledRoundedRect(cx, cy, halfW, halfH, 10.0f * sc, 0.0f, Config::Box("LastLap").r, Config::Box("LastLap").g, Config::Box("LastLap").b, Config::Box("LastLap").a * a);
     // White flag on a pole.
     const float left = cx - halfW + pad;
     const float poleW = (std::max)(1.0f, flagW * 0.06f);

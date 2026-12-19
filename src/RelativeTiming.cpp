@@ -2445,7 +2445,10 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     if (cfg.bgEnabled)
     {
         renderer.AddFilledRoundedRect(regCenterX, regCenterY, regHalfW, regHalfH, bgCornerRadiusPx, 0.0f,
-                                      cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
+                                      gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").r : cfg.bgR,
+                                      gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").g : cfg.bgG,
+                                      gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").b : cfg.bgB,
+                                      gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").a : cfg.bgA);
     }
 
     const float leftX = centerX - contentW * 0.5f;

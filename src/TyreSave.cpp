@@ -553,9 +553,13 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
     // Registered as wide as the header too, so layout mode covers it (F27).
-    const float headHalfW = renderer.MeasureText("TYRES  target 88% wear  |  set 888:88 of 888:88", headPx) * 0.5f + 2.0f * inset;
+    // The header is no wider than the four boxes (user, 2026-12-19: "the text
+    // at the top of the box is way wider than the boxes below"): smaller
+    // letters where it would be. No "TYRES" in it any more.
     const float gridHalfW = 2.0f * boxHalfW + gap * 0.5f;
-    const float totalHalfW = headHalfW > gridHalfW ? headHalfW : gridHalfW;
+    const float headFullW = renderer.MeasureText("Target 88% wear  |  888:88 / 888:88", headPx) + 4.0f * inset;
+    const float headDrawPx = headPx * (std::min)(1.0f, 2.0f * gridHalfW / headFullW);
+    const float totalHalfW = gridHalfW;
     const float totalHalfH = 2.0f * boxHalfH + gap * 0.5f + (headPx + gap) * 0.5f + inset;
     Layout::Register("Tyre wear target", "TyreSave", "CenterXFraction", "CenterYFraction",
                      &cfg.centerXFraction, &cfg.centerYFraction,
@@ -565,7 +569,7 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.SetTextBackground(false);
     // One shaded plate behind the whole box, header included, so no text is
     // ever outside a shaded area (user, 2026-12-01).
-    renderer.AddFilledRoundedRect(cx, cy, totalHalfW, totalHalfH, 8.0f * s, 0.0f, 0.08f, 0.08f, 0.08f, 0.55f);
+    renderer.AddFilledRoundedRect(cx, cy, totalHalfW, totalHalfH, 8.0f * s, 0.0f, Config::Box("TyreSave").r, Config::Box("TyreSave").g, Config::Box("TyreSave").b, Config::Box("TyreSave").a);
 
     // Header: target and how far into the set's time.
     const float top = cy - totalHalfH + inset;
@@ -575,8 +579,8 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         for (int w = 0; w < 4; ++w) if (s_setSeconds[w] > setNow) setNow = s_setSeconds[w];
         const int a = static_cast<int>(setNow), b = static_cast<int>(cfg.targetMinutes * 60.0f + 0.5f);
         char head[96];
-        sprintf_s(head, "TYRES  target %.0f%% wear  |  set %d:%02d of %d:%02d", cfg.targetWearPercent, a / 60, a % 60, b / 60, b % 60);
-        renderer.AddText(cx, top, head, headPx, 0.9f, 0.9f, 0.9f, 1.0f, Renderer::HAlign::Center);
+        sprintf_s(head, "Target %.0f%% wear  |  %d:%02d / %d:%02d", cfg.targetWearPercent, a / 60, a % 60, b / 60, b % 60);
+        renderer.AddText(cx, top + (headPx - headDrawPx) * 0.5f, head, headDrawPx, 0.9f, 0.9f, 0.9f, 1.0f, Renderer::HAlign::Center);
     }
 
     // Live tint, smoothed like the fuel bar.

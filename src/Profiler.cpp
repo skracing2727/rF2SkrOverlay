@@ -367,7 +367,8 @@ void Profiler::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.SetTextBackground(false);
 
     renderer.AddFilledRoundedRect(left + panelW * 0.5f, top + panelH * 0.5f, panelW * 0.5f, panelH * 0.5f,
-                                  6.0f * uiScale, 0.0f, 0.08f, 0.08f, 0.08f, 0.6f);
+                                  6.0f * uiScale, 0.0f, Config::Box("DllCost").r, Config::Box("DllCost").g,
+                                  Config::Box("DllCost").b, Config::Box("DllCost").a);
 
     char header[128];
     if (!g_shown.valid)
