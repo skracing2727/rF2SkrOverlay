@@ -136,39 +136,34 @@ struct ShortcutConfig
     // GetAsyncKeyState for it entirely, so an unassigned element simply
     // cannot be triggered by a keypress until you give it one in the INI.
     //
-    // Built in, only List, LayoutMode and MasterToggle have a key: everything
-    // else is reachable FROM the list (open it, click the row). Every other
-    // element still has its own key SLOT here -- assign one in the INI (a
-    // letter, a digit, or "F1".."F12") and it works exactly the same.
-    // Beware: these values only count for a key the INI does not have. The
-    // INI written on a first start (kDefaultIni in Config.cpp) gives most
-    // elements a key of their own (Radar=F1 ...), so a new install has more
-    // keys than this list says (review F324, never settled).
-    int radar = 0;
-    int pedalTrace = 0;
-    int perf = 0;                // frametime / FPS stats
-    int gear = 0;                // gear + speed
-    int lapDelta = 0;            // SB (session-best) delta row
-    int bestDelta = 0;           // PB (all-time) delta row
-    int miniSector = 0;          // delta-speed strip
-    int relativeTiming = 0;
-    int fuelTyre = 0;            // not used: was the switch for the three boxes below together
-    int brakeCue = 0;            // brake cue info AND its beep, together
-    int drs = 0;                 // DRS beep AND the on-screen "OPEN DRS"/"DRS ENGAGED" sign, together
+    // Everything can also be reached FROM the list (open it, click the row).
+    // These values count for a key the INI does not have; they are the same as
+    // in the INI written on a first start (kDefaultIni in Config.cpp, review
+    // F324). A key set to Unassigned in the INI stays unassigned.
+    int radar = VK_F1;
+    int pedalTrace = VK_F2;
+    int perf = VK_F3;                // frametime / FPS stats
+    int gear = VK_F4;                // gear + speed
+    int lapDelta = VK_F5;            // SB (session-best) delta row
+    int bestDelta = VK_F6;           // PB (all-time) delta row
+    int miniSector = VK_F7;          // delta-speed strip
+    int relativeTiming = VK_F8;
+    int brakeCue = VK_F11;            // brake cue info AND its beep, together
+    int drs = 'D';                 // DRS beep AND the on-screen "OPEN DRS"/"DRS ENGAGED" sign, together
     // List and LayoutMode are the two most important bindings -- everything
     // else can be rediscovered from the on-screen list, but you need one of
     // these two to get there in the first place -- so they sit first, on 1
     // and 2, rather than wherever they landed alphabetically.
     int list = '1';              // show the shortcut list
     int layoutMode = '2';        // drag-to-position mode on/off
-    int clock = 0;
-    int sideBar = 0;             // side proximity bars, independent of the radar itself
+    int clock = '3';
+    int sideBar = 'S';             // side proximity bars, independent of the radar itself
     // Independent toggles for the fuel, tyres and brake bias boxes.
-    int fuelPanel = 0;
-    int tyresPanel = 0;
-    int brakeBiasPanel = 0;
-    int tyreLockup = 0;          // 4-corner brake lockup box, next to the speedo
-    int shiftStats = 0;          // "how am I actually shifting" readout below the dashboard
+    int fuelPanel = 'N';
+    int tyresPanel = 'Y';
+    int brakeBiasPanel = 'K';
+    int tyreLockup = 'L';          // 4-corner brake lockup box, next to the speedo
+    int shiftStats = 'V';          // "how am I actually shifting" readout below the dashboard
     int tyreTemps = 0;           // per-corner tyre temperature box (camber check)
     int ffbGraph = 0;            // FFB frequency spectrum panel
     int trackMap = 0;            // overhead track map
@@ -180,8 +175,8 @@ struct ShortcutConfig
     // about wanting the overlay at all.
     int masterToggle = 'H';
 
-    int resetSessionBest = 0;    // Zero the session best -- in-memory, no confirm
-    int resetPersonalBest = 0;   // WIPE the saved PB -- destructive, press twice
+    int resetSessionBest = '5';    // Zero the session best -- in-memory, no confirm
+    int resetPersonalBest = '6';   // WIPE the saved PB -- destructive, press twice
 
     // Initial visibility, PERSISTED: whenever a hotkey toggles an element the
     // matching key is written straight back to the INI, so the last state
@@ -705,7 +700,7 @@ struct FrameLatencyConfig
     // step + render CPU time + half a frame + Display Latency above) -- an
     // estimate; the wheel's own USB/HID latency is not included. See
     // InputLagEstimate.h for the full method and caveats.
-    bool showInputLagEstimate = false;
+    bool showInputLagEstimate = true;
     // Frame time in ms (1000/FPS), shown next to FPS when ShowFps is on.
     bool showFrameTime = true;
     // DXGI-reported present-to-display latency (exclusive fullscreen only).
@@ -1512,7 +1507,7 @@ struct RelativeTimingConfig
     // turning this on also widens telemetry to the whole field (see
     // WantsTelemetryUpdates in Plugin.cpp) -- there is no cheaper way to
     // know what the rest of the field is running.
-    bool showTyre = true;
+    bool showTyre = false;
     // Body damage icon per row (user, 2026-12-12): TinyPedal-style 3x3
     // grid of the 8 dent spots, grey/yellow/red. Also widens telemetry.
     bool showDamage = true;

@@ -27,6 +27,7 @@
 #include "Persist.h"
 #include "EcoThread.h"
 #include "Log.h"
+#include "PinModule.h"
 #include <Windows.h>
 #include <atomic>
 
@@ -120,7 +121,11 @@ namespace
             {
                 s_inAllPass.store(all);
                 // An exception must not leave the thread (std::terminate
-                // would take the game down); skip this pass instead (review F271).
+                // would take the game down); skip this pass instead (review
+                // F271). The pass guards each store itself, so one that fails
+                // does not cost the others their save. Whoever waits in
+                // FlushAllNow is let go either way: trying longer would only
+                // hold up the game.
                 try { s_pass(all); }
                 catch (...) { Log::Write("Persist: the save pass threw an exception -- skipped"); }
                 s_inAllPass.store(false);
@@ -183,11 +188,10 @@ void Persist::Stop()
         return;
     s_stop.store(true);
     Wake();
-    if (WaitForSingleObject(s_thread, kStopTimeoutMs) != WAIT_OBJECT_0)
+    if (!WaitOrPin(s_thread, kStopTimeoutMs, "Persist"))
     {
         // Still inside a pass: leave it be (closing its handle would not stop
         // it), and do not run another one here alongside it.
-        Log::Write("Persist: save thread still busy after %lu ms at shutdown", kStopTimeoutMs);
         s_thread = nullptr;
         return;
     }

@@ -19,13 +19,14 @@ namespace
 {
     // Layout, colors, and slip thresholds now live in g_pedalConfig
     // (Config.h/.cpp), loaded from the INI next to the DLL. Sample
-    // rate stays here since the history buffer's fixed size (PedalTrace.h) is
+    // limit stays here since the history buffer's fixed size (PedalTrace.h) is
     // tied to it at compile time.
 
-    // Sample at a fixed rate so the horizontal axis is real time regardless of
-    // how often the game happens to call the telemetry callback. Matched to a
-    // 144Hz screen. It is an upper limit only: at rF2's usual ~100 calls a
-    // second every call becomes a sample (see kHistory in PedalTrace.h).
+    // At most this many samples a second, matched to a 144Hz screen. At rF2's
+    // usual ~100 calls a second every call becomes one sample, so the real
+    // rate is measured and used for the time axis (SampleHz()). Filling up to
+    // an even 144 instead would add 1 or 2 samples a call in turns, and the
+    // line would scroll unevenly.
     const double kSampleIntervalSec = 1.0 / 144.0;
 }
 
@@ -233,9 +234,12 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
         // wrong for 59-94% of the braking time, this one for 21-66%, at the
         // price of catching 74% of real ABS instead of 100%. The per-car
         // "AbsTrace" switch turns it off.
-        // Known weak spot: a quick RELEASE of the pedal is not skipped. The
-        // pressure then falls faster than m_brakeLag does, which looks the
-        // same as ABS (seen in a log, 2026-12-29).
+        // When the pedal is let go the pressure falls WITH it, faster than
+        // m_brakeLag, so the pressure is compared with the lower of the two
+        // (2026-12-30; before, every release was marked). Checked on the
+        // user's recordings of nine cars: marks during a release went from
+        // 5-25% of the braking time to 0-4%, those with the pedal held (the
+        // real ABS) stayed as they were.
         const double raw = info.mUnfilteredBrake;
         double pres = 0.0;
         for (int w = 0; w < 4; ++w) pres += info.mWheel[w].mBrakePressure;
@@ -267,16 +271,17 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
             {
                 // Ratio for this pedal level: its own band, else the nearest
                 // band learned so far.
-                const int lagBin = (std::min)(kPresBins - 1, static_cast<int>(m_brakeLag * kPresBins));
+                const double level = (std::min)(raw, m_brakeLag);
+                const int lagBin = (std::min)(kPresBins - 1, static_cast<int>(level * kPresBins));
                 double ref = m_presRatio[lagBin];
                 for (int d = 1; ref <= 0.0 && d < kPresBins; ++d)
                 {
                     if (lagBin - d >= 0 && m_presRatio[lagBin - d] > 0.0) ref = m_presRatio[lagBin - d];
                     else if (lagBin + d < kPresBins && m_presRatio[lagBin + d] > 0.0) ref = m_presRatio[lagBin + d];
                 }
-                if (ref > 0.0 && m_brakeLag > 0.02)
+                if (ref > 0.0 && level > 0.02)
                 {
-                    const double q = pres / (ref * m_brakeLag);
+                    const double q = pres / (ref * level);
                     if (q < 1.0) actual = raw * q;
                     if (raw - actual < 0.01) actual = raw;
                     if (m_absLogCount < 6 && raw - actual > 0.15)
@@ -322,7 +327,7 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     }
     ++m_accCount;
 
-    // Commit at a fixed 144Hz rate regardless of how much faster the game
+    // Commit at most 144 times a second however much faster the game
     // actually calls this -- everything accumulated since the last commit
     // gets folded into one sample rather than discarded.
     bool shouldCommit = true;
@@ -330,6 +335,27 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     {
         const double dt = static_cast<double>(now.QuadPart - m_lastSample.QuadPart) / static_cast<double>(m_freq.QuadPart);
         shouldCommit = dt >= kSampleIntervalSec;
+
+        // The real sample rate, over 5 s of samples without a pause. Taken
+        // over only when it is clearly different, since a change rescales the
+        // whole line on screen.
+        if (shouldCommit && dt < 0.1)
+        {
+            m_rateSeconds += dt;
+            ++m_rateSamples;
+            if (m_rateSeconds >= 5.0)
+            {
+                const float hz = static_cast<float>(m_rateSamples / m_rateSeconds);
+                const float old = m_sampleHz.load(std::memory_order_relaxed);
+                if (hz >= 30.0f && fabsf(hz - old) > old * 0.06f)
+                {
+                    m_sampleHz.store((std::min)(hz, static_cast<float>(kMaxSampleHz)), std::memory_order_relaxed);
+                    Log::Write("PedalTrace: %.0f samples a second, used for the time axis (was %.0f)", hz, old);
+                }
+                m_rateSeconds = 0.0;
+                m_rateSamples = 0;
+            }
+        }
     }
 
     if (shouldCommit && m_accCount > 0)
@@ -537,7 +563,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         float win = cfg.windowSeconds;
         if (win < 3.0f) win = 3.0f;
         if (win > 20.0f) win = 20.0f;
-        const int want = static_cast<int>(win * PedalTraceStore::kSampleHz + 0.5f);
+        const int want = static_cast<int>(win * g_pedalTrace.SampleHz() + 0.5f);
         if (rawCount > want) rawCount = want;
     }
 
@@ -553,7 +579,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float plotW = screenWidth * cfg.widthFraction * cfg.scale;
         const float spacing = cfg.pointSpacingPx > 0.5f ? cfg.pointSpacingPx : 0.5f;
         const int maxPoints = (std::max)(2, static_cast<int>(plotW / spacing) + 1);
-        const int windowSamples = (std::max)(2, static_cast<int>((cfg.windowSeconds < 3.0f ? 3.0f : cfg.windowSeconds > 20.0f ? 20.0f : cfg.windowSeconds) * PedalTraceStore::kSampleHz + 0.5f));
+        const int windowSamples = (std::max)(2, static_cast<int>((cfg.windowSeconds < 3.0f ? 3.0f : cfg.windowSeconds > 20.0f ? 20.0f : cfg.windowSeconds) * g_pedalTrace.SampleHz() + 0.5f));
         stride = (std::max)(1, (windowSamples + maxPoints - 1) / maxPoints);
         // Raw sample i (0 = oldest held) is absolute number first + i, at
         // ring[ri]; 'phase' is (first + i + 1) % stride, kept by counting

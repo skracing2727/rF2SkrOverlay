@@ -4,6 +4,7 @@
 // answer, any thread reads it. The purpose and history are in RealtimeState.h.
 #include "RealtimeState.h"
 #include "EcoThread.h"
+#include "PinModule.h"
 #include <Windows.h>
 #include <cstring>
 #include <map>
@@ -325,8 +326,7 @@ void VehicleKey::Shutdown()
     if (HINTERNET s = g_session.exchange(nullptr))
         WinHttpCloseHandle(s);   // aborts a request in flight
     SetEvent(g_wake);
-    if (WaitForSingleObject(g_thread, 5000) != WAIT_OBJECT_0)
-        Log::Write("VehicleKey: REST worker did not stop in time");
+    WaitOrPin(g_thread, 5000, "VehicleKey");
     CloseHandle(g_thread);
     g_thread = nullptr;
 }

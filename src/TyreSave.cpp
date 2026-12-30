@@ -491,7 +491,7 @@ void TyreSave::Update()
         }
     }
 
-    if (fuel.inPits) s_lapClean = false;
+    if (fuel.inPits || fuel.raceStartLap) s_lapClean = false;
     if (!g_localPlayerDriving.load(std::memory_order_relaxed)) s_lapDriven = false;
     const int bin = static_cast<int>(lapFrac * kBins);
     if (bin > 0 && bin < kBins)

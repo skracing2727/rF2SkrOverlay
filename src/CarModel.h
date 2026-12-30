@@ -44,5 +44,6 @@ namespace CarModel
     // model. Fills 'out'.
     void Generic(int kind, float halfWidth, float halfLength, Shape& out);
 
+    void Init();       // plugin start: lets the worker run (again)
     void Shutdown();
 }

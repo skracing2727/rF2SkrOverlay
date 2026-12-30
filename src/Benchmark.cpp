@@ -11,6 +11,7 @@
 #include "GpuEngineUsage.h"
 #include "Shortcuts.h"
 #include "Log.h"
+#include "PinModule.h"
 #include "EcoThread.h"
 #include <windows.h>
 #include <d3d11.h>
@@ -438,13 +439,18 @@ namespace
     }
 }
 
+void Benchmark::Init()
+{
+    if (!g_pctThread) g_pctStop = false;
+}
+
 void Benchmark::Shutdown()
 {
     g_pctStop = true;
     if (g_pctWake) SetEvent(g_pctWake);
     if (g_pctThread)
     {
-        WaitForSingleObject(g_pctThread, 2000);
+        if (!WaitOrPin(g_pctThread, 2000, "Benchmark")) return;   // still in use: thread and event stay
         CloseHandle(g_pctThread);
         g_pctThread = nullptr;
     }

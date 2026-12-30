@@ -321,13 +321,21 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
         return;
     }
 
-    // Bank this tick's time against the segment we are in. Done before the
-    // crossing test, so the tick that carries us over a boundary counts
-    // toward the segment being left. At ~100 ticks a second that puts up to
-    // about 10 ms on the wrong side of the line. NOT negligible on a fast
-    // straight: worth around 8 km/h there, more than a real pace difference,
-    // so straights can show random red and green (review F106, still open).
+    // Bank this tick's time against the segment we are in. The tick that
+    // carries us over a boundary is split at the boundary: 'past' is the time
+    // driven beyond the start of the new segment and is handed to that one.
+    // Counted whole for the segment being left, it put up to 10 ms on the
+    // wrong side, worth about 8 km/h on a fast straight (review F106). What
+    // is left is the ~5 Hz correction of the distance, which can still move a
+    // boundary a little.
     m_segmentAccumTime += tickDt;
+    double past = 0.0;
+    if (m_forwardSpeed > 1.0)
+    {
+        past = (dist - seg * (m_trackLength / n)) / m_forwardSpeed;
+        if (past < 0.0) past = 0.0;
+        if (past > tickDt) past = tickDt;
+    }
 
     if (seg == m_currentSegment)
         return; // still inside the same mini-sector
@@ -350,7 +358,7 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
         // the row here, so the last mini-sector gets filled (review F108).
         if (m_currentSegment >= n - kBackwardResetSegments && seg < kBackwardResetSegments)
         {
-            FillCrossed(m_currentSegment, n - m_currentSegment, n, m_segmentAccumTime, dist, tickDt);
+            FillCrossed(m_currentSegment, n - m_currentSegment, n, m_segmentAccumTime - past, dist, tickDt);
             if (!m_lapChangePending)
                 m_wrapFinishedLap = true; // the lap number has not changed yet
             m_lapChangePending = false;
@@ -358,7 +366,7 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
             PublishState();
             // Segments 0..seg-1 passed within this one tick are not timed.
             m_currentSegment = seg;
-            m_segmentAccumTime = 0.0;
+            m_segmentAccumTime = past;
             m_segmentPartial = (seg != 0);
             return;
         }
@@ -380,9 +388,9 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
     if (m_currentSegment > n / 2)
         m_wrapFinishedLap = false; // stale: no lap change came after the wrap
 
-    FillCrossed(m_currentSegment, seg - m_currentSegment, n, m_segmentAccumTime, dist, tickDt);
+    FillCrossed(m_currentSegment, seg - m_currentSegment, n, m_segmentAccumTime - past, dist, tickDt);
     m_currentSegment = seg;
-    m_segmentAccumTime = 0.0;
+    m_segmentAccumTime = past;
 }
 
 void MiniSectorStore::FillCrossed(int from, int crossed, int n, double elapsed, double dist, double tickDt)

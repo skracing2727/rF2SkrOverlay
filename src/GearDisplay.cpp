@@ -170,29 +170,38 @@ namespace
         return kmh;
     }
 
+    // The three writers return false when the disk refused, so that the save
+    // is tried again at the next pass (three times, see FlushIfDirty). A path
+    // that is too long returns true: it would never fit.
+
     // kmh <= 0 removes the track's file (back to the learned limit).
-    void WritePitLaneLimitFile(const char* key, double kmh)
+    bool WritePitLaneLimitFile(const char* key, double kmh)
     {
         char path[MAX_PATH];
         if (!GetPitLaneLimitPath(key, path, sizeof(path), kmh > 0.0))
-            return;
+            return true;
         if (kmh <= 0.0)
         {
-            DeleteFileA(path);
+            if (!DeleteFileA(path) && GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND)
+            {
+                Log::Write("GearDisplay: could not delete %s", path);
+                return false;
+            }
             Log::Write("GearDisplay: pit lane limit for %s cleared", key);
-            return;
+            return true;
         }
         char tmp[StoreFile::kTmpPathSize];
         FILE* f = StoreFile::Begin(path, tmp, sizeof(tmp), "w");
         if (!f || (fprintf(f, "%.1f\n", kmh), !StoreFile::Commit(f, tmp, path)))
         {
             Log::Write("GearDisplay: failed to save pit lane limit to %s", path);
-            return;
+            return false;
         }
         Log::Write("GearDisplay: saved pit lane limit %.0f km/h to %s", kmh, path);
+        return true;
     }
 
-    void WritePitLimitFile(const char* key, double kmh)
+    bool WritePitLimitFile(const char* key, double kmh)
     {
         char dir[MAX_PATH];
         GetPitLimitDir(dir, sizeof(dir));
@@ -200,22 +209,23 @@ namespace
 
         char path[MAX_PATH];
         if (!MakeStorePath(path, sizeof(path), dir, key))
-            return;
+            return true;
 
         char tmp[StoreFile::kTmpPathSize];
         FILE* f = StoreFile::Begin(path, tmp, sizeof(tmp), "w");
         if (!f)
         {
             Log::Write("GearDisplay: failed to save pit limit to %s", path);
-            return;
+            return false;
         }
         fprintf(f, "%.2f\n", kmh);
         if (!StoreFile::Commit(f, tmp, path))
         {
             Log::Write("GearDisplay: failed to save pit limit to %s", path);
-            return;
+            return false;
         }
         Log::Write("GearDisplay: saved pit limit %.1f km/h to %s", kmh, path);
+        return true;
     }
 
     // Shift targets, one file per car (ShiftTargets\<class>__<car>.txt):
@@ -295,26 +305,28 @@ namespace
                    (target > 0.0 ? target : g_gearDisplayConfig.revLimiterRpmFraction) * 100.0);
     }
 
-    void WriteShiftTargetFile(const char* key, double target, const double corr[GearDisplayStore::State::kMaxGears])
+    bool WriteShiftTargetFile(const char* key, double target, const double corr[GearDisplayStore::State::kMaxGears])
     {
         char dir[MAX_PATH];
         GetShiftTargetDir(dir, sizeof(dir));
         CreateDirectoryA(dir, nullptr); // no-op (ERROR_ALREADY_EXISTS) if it's already there
         char path[MAX_PATH];
         if (!MakeStorePath(path, sizeof(path), dir, key))
-            return;
+            return true;
         char tmp[StoreFile::kTmpPathSize];
         FILE* f = StoreFile::Begin(path, tmp, sizeof(tmp), "w");
         if (!f)
         {
             Log::Write("GearDisplay: failed to save shift target to %s", path);
-            return;
+            return false;
         }
         fprintf(f, "%.4f\n", target);
         for (int g = 1; g < GearDisplayStore::State::kMaxGears; ++g)
             fprintf(f, "%.4f\n", corr[g]);
-        if (!StoreFile::Commit(f, tmp, path))
-            Log::Write("GearDisplay: failed to save shift target to %s", path);
+        if (StoreFile::Commit(f, tmp, path))
+            return true;
+        Log::Write("GearDisplay: failed to save shift target to %s", path);
+        return false;
     }
 }
 
@@ -1046,10 +1058,30 @@ void GearDisplayStore::FlushIfDirty()
     }
     LeaveCriticalSection(&m_lock);
 
+    // A failed write is queued again, a few times in a row only, and only if
+    // nothing newer is waiting. The slot still holds the same key and value:
+    // it changes only together with its dirty flag.
+    static int s_pitFails = 0, s_shiftFails = 0;
     if (savePit)
-        WritePitLimitFile(pitKey, pitKmh);
+    {
+        if (WritePitLimitFile(pitKey, pitKmh)) s_pitFails = 0;
+        else if (++s_pitFails <= 3)
+        {
+            EnterCriticalSection(&m_lock);
+            m_pitLimitDirty = true;
+            LeaveCriticalSection(&m_lock);
+        }
+    }
     if (saveShift)
-        WriteShiftTargetFile(shiftKey, shiftTarget, shiftCorr);
+    {
+        if (WriteShiftTargetFile(shiftKey, shiftTarget, shiftCorr)) s_shiftFails = 0;
+        else if (++s_shiftFails <= 3)
+        {
+            EnterCriticalSection(&m_lock);
+            m_shiftPointDirty = true;
+            LeaveCriticalSection(&m_lock);
+        }
+    }
 }
 
 void GearDisplayStore::FlushSettingsIfDirty()
@@ -1064,8 +1096,16 @@ void GearDisplayStore::FlushSettingsIfDirty()
     memcpy(key, m_laneSaveKey, sizeof(key));
     kmh = m_laneSaveKmh;
     LeaveCriticalSection(&m_lock);
-    if (save)
-        WritePitLaneLimitFile(key, kmh);
+    static int s_fails = 0;
+    if (!save)
+        return;
+    if (WritePitLaneLimitFile(key, kmh)) s_fails = 0;
+    else if (++s_fails <= 3)   // again next pass, as in FlushIfDirty
+    {
+        EnterCriticalSection(&m_lock);
+        m_laneLimitDirty = true;
+        LeaveCriticalSection(&m_lock);
+    }
 }
 
 void GearDisplayStore::SetPitLaneLimit(double kmh)

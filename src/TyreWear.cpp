@@ -44,6 +44,8 @@ void TyreWearStore::OnScoring(const ScoringInfoV01& info)
         if (info.mVehicle[i].mIsPlayer)
         {
             m_playerInPits.store(info.mVehicle[i].mInPits != 0, std::memory_order_relaxed);
+            m_raceStartLap.store(info.mSession >= 10 && info.mSession <= 13 && info.mVehicle[i].mTotalLaps < 1,
+                                 std::memory_order_relaxed);
             return;
         }
     }
@@ -141,6 +143,10 @@ void TyreWearStore::OnTelemetry(const TelemInfoV01& info)
         }
     }
     if (m_playerInPits.load(std::memory_order_relaxed))
+        m_lapTouchedPits = true;
+    // Nor a race's first lap, with the grid or all the pace laps in it. Not in
+    // its first second: scoring may still speak of the lap before then.
+    if (m_raceStartLap.load(std::memory_order_relaxed) && info.mElapsedTime - info.mLapStartET > 1.0)
         m_lapTouchedPits = true;
     // A lap partly driven by the AI or a team-mate is not learned from
     // either (review F167/F252); the readout itself still updates.

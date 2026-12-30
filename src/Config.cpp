@@ -62,10 +62,9 @@ namespace
 
     // Written verbatim if the INI doesn't exist yet, so there's a real,
     // commented starting point; AddMissingKeys then adds the settings this
-    // text leaves out. Some values here differ from the defaults in Config.h
-    // (shortcut keys, ShowTyre, ShowInputLagEstimate, ShowProcessRam,
-    // ShowVram), so a new install starts differently from an old INI that
-    // lacks those keys (review F324, never settled).
+    // text leaves out. Every value here must be the one Config.h gives for a
+    // missing key, or a new install would start differently from an INI that
+    // lacks the key (review F324; compared by script on 2026-12-30).
     const char* kDefaultIni =
 "; rF2SkrOverlayPublic settings.\n"
 "; Edit values and restart rFactor 2 (or re-tick the plugin in\n"
@@ -312,7 +311,7 @@ namespace
 "Enabled=1\n"
 "\n"
 "; Brake input above this counts as \"braking\" for recording a point --\n"
-"; deliberately high so only real braking points get recorded, not a light dab.\n"
+"; high enough that a light dab is not recorded.\n"
 "BrakeThreshold=0.2\n"
 "; Ignore a new point this close to the last one (0..1 brake input treated as\n"
 "; the same zone, e.g. pumping the brakes rather than a separate corner).\n"
@@ -385,8 +384,8 @@ namespace
 "; mode and clamped there to 0.5-2.5. Scales text, padding\n"
 "; and gaps together, in proportion.\n"
 "Scale=1.0\n"
-"; Two lap-long strips above the delta bar: the previous completed lap on\n"
-"; top, the lap in progress below it, filling in left-to-right as you drive.\n"
+"; A lap-long strip above the delta bar: the lap in progress, filling in\n"
+"; left-to-right as you drive.\n"
 "; Each mini-sector is coloured by how it compared to the reference lap --\n"
 "; green quicker, red slower -- so you can see WHERE the lap time went, not\n"
 "; just the running total. The per-segment deltas add up to the delta bar's\n"
@@ -987,7 +986,6 @@ namespace
 "BestDelta=F6\n"
 "MiniSector=F7\n"
 "RelativeTiming=F8\n"
-"FuelTyre=F10\n"
 "BrakeCue=F11\n"
 "; DRS beep AND the on-screen \"OPEN DRS\"/\"DRS ENGAGED\" sign, together --\n"
 "; one switch for the whole feature.\n"
@@ -1002,16 +1000,12 @@ namespace
 "ShowOverlay=1\n"
 "Clock=3\n"
 "SideBar=S\n"
-"; Independent toggles for the three FuelTyre boxes -- FuelTyre above\n"
-"; remains a master switch for all three at once.\n"
+"; The fuel, tyre and brake bias boxes, each on its own.\n"
 "FuelPanel=N\n"
 "TyresPanel=Y\n"
 "BrakeBiasPanel=K\n"
 "TyreLockup=L\n"
 "ShiftStats=V\n"
-"Leaderboard=Unassigned\n"
-"ReplayHeader=Unassigned\n"
-"FocusDelta=Unassigned\n"
 "\n"
 "; Actions rather than toggles. ResetPersonalBest is destructive (it\n"
 "; deletes the saved best-lap file) so it must be pressed TWICE within\n"
@@ -1104,9 +1098,6 @@ namespace
 "ShowDrs=1\n"
 "ShowClock=1\n"
 "ShowSideBar=1\n"
-"ShowLeaderboard=1\n"
-"ShowReplayHeader=1\n"
-"ShowFocusDelta=1\n"
 "StartupHintSeconds=6.0\n"
 "\n"
 "[Layout]\n"
@@ -1130,7 +1121,7 @@ namespace
 "\n"
 "[Performance]\n"
 "; One shared cadence for the perf overlay's own text refresh, the GPU\n"
-"; busy-time PDH poll, and the CPU-load CSV recorder's sampling -- lower it\n"
+"; busy-time PDH poll -- lower it\n"
 "; to cut background measurement overhead, raise it for fresher readouts.\n"
 "; Clamped to 0.2-30.0. Does not affect on-screen smoothing/fades, which\n"
 "; are about how things look, not how much work gets done.\n"
@@ -1667,7 +1658,6 @@ void Config::Load()
     sc.lapDelta = ReadKey("Shortcuts", "LapDelta", sc.lapDelta);
     sc.miniSector = ReadKey("Shortcuts", "MiniSector", sc.miniSector);
     sc.relativeTiming = ReadKey("Shortcuts", "RelativeTiming", sc.relativeTiming);
-    sc.fuelTyre = ReadKey("Shortcuts", "FuelTyre", sc.fuelTyre);
     sc.brakeCue = ReadKey("Shortcuts", "BrakeCue", sc.brakeCue);
     sc.drs = ReadKey("Shortcuts", "Drs", sc.drs);
     sc.clock = ReadKey("Shortcuts", "Clock", sc.clock);

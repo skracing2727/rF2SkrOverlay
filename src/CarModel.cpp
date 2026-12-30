@@ -4,6 +4,7 @@
 #include "CarModel.h"
 #include "TrackAiw.h"
 #include "EcoThread.h"
+#include "PinModule.h"
 #include "Log.h"
 #include <Windows.h>
 #include <algorithm>
@@ -86,7 +87,8 @@ namespace
     std::vector<std::vector<Archive>> g_roots;   // per car folder under Installed\Vehicles
     std::vector<Veh> g_vehs;
     bool g_indexed = false;
-    std::map<std::string, std::pair<bool, Shape>> g_cache;   // "<root>|<gen>" -> shape
+    std::map<std::string, std::pair<bool, Shape>> g_cache;   // "<root>|<gen>|<GenString>" -> shape
+    ULONGLONG g_stamp = 0;                                   // CarFolderStamp when the index was made
 
     ULONGLONG FileTime(const WIN32_FIND_DATAW& fd)
     {
@@ -142,9 +144,42 @@ namespace
         FindClose(h);
     }
 
+    // Changes when a car or a car version is added, removed or updated: the
+    // write times of the car folders and their version folders. A few
+    // hundredths of a second for 114 cars, no archive is opened.
+    ULONGLONG CarFolderStamp()
+    {
+        std::wstring game;
+        if (!TrackAiw::GameFolder(game)) return 0;
+        const std::wstring vehicles = game + L"\\Installed\\Vehicles";
+        ULONGLONG stamp = 1;
+        WIN32_FIND_DATAW fd, vd;
+        HANDLE h = FindFirstFileW((vehicles + L"\\*").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) return 0;
+        do
+        {
+            const std::wstring name = fd.cFileName;
+            if (name == L"." || name == L".." || !(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+            stamp = stamp * 31 + FileTime(fd);
+            HANDLE v = FindFirstFileW((vehicles + L"\\" + name + L"\\*").c_str(), &vd);
+            if (v == INVALID_HANDLE_VALUE) continue;
+            do
+            {
+                if (vd.cFileName[0] != L'.' && (vd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) stamp = stamp * 31 + FileTime(vd);
+            } while (FindNextFileW(v, &vd));
+            FindClose(v);
+        } while (FindNextFileW(h, &fd) && !g_stop.load());
+        FindClose(h);
+        return stamp;
+    }
+
     void BuildIndex()
     {
         g_indexed = true;
+        g_stamp = CarFolderStamp();   // before reading: a car added meanwhile counts as new
+        g_roots.clear();
+        g_vehs.clear();
+        g_cache.clear();              // its keys hold folder numbers of the old index
         std::wstring game;
         if (!TrackAiw::GameFolder(game)) { Log::Write("CarModel: game folder not found"); return; }
         const ULONGLONG t0 = GetTickCount64();
@@ -543,12 +578,20 @@ namespace
     {
         if (!g_indexed) BuildIndex();
         const Veh* best = nullptr;
-        for (const Veh& v : g_vehs)
-            if (_stricmp(v.desc.c_str(), name) == 0 && (!best || v.time > best->time)) best = &v;
+        auto find = [&]()
+        {
+            best = nullptr;
+            for (const Veh& v : g_vehs)
+                if (_stricmp(v.desc.c_str(), name) == 0 && (!best || v.time > best->time)) best = &v;
+        };
+        find();
+        // Unknown: downloaded since the index was made? Only read again if
+        // the folders did change, so a grid of unknown cars costs little.
+        if (!best && CarFolderStamp() != g_stamp) { BuildIndex(); find(); }
         if (!best) { Log::Write("CarModel: no .veh with Description \"%s\"", name); return false; }
         char key[16];
         sprintf_s(key, "%zu|", best->root);
-        const std::string k = std::string(key) + best->gen;
+        const std::string k = std::string(key) + best->gen + "|" + best->genString;
         auto it = g_cache.find(k);
         if (it == g_cache.end())
         {
@@ -642,12 +685,19 @@ void CarModel::Generic(int kind, float halfWidth, float halfLength, Shape& out)
     out.fromVertices = false;
 }
 
+void CarModel::Init()
+{
+    if (g_thread) return;   // the old worker never ended: no second one beside it
+    g_stop.store(false);
+    g_running.store(false);
+}
+
 void CarModel::Shutdown()
 {
     g_stop.store(true);
     if (g_thread)
     {
-        WaitForSingleObject(g_thread, 3000);
+        if (!WaitOrPin(g_thread, 3000, "CarModel")) return;
         CloseHandle(g_thread);
         g_thread = nullptr;
     }

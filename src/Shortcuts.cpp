@@ -118,6 +118,7 @@ namespace
     // an encoder's click pulse -- and hands over the counted clicks.
     HANDLE g_joyThread = nullptr;
     std::atomic<bool> g_joyStop{ false };
+    std::atomic<bool> g_joyTried{ false };   // the input thread was started, or failed to (once per plugin start)
     // Track map colour mode buttons (TrackMapConfig::deltaPrevButton /
     // deltaNextButton): +1 per next press, -1 per previous, applied in Poll.
     std::atomic<int> g_mapModeSteps{ 0 };
@@ -2017,6 +2018,29 @@ namespace
         return static_cast<float>(1.0 - (elapsed - g_popupSeconds) / kFadeSeconds);
     }
 
+    // The sliders in the list save their value when the mouse button comes up,
+    // here and not where the row is drawn: during the drag the row can scroll
+    // out of view or the list can close, and the value was then never saved.
+    // (The "cars shown" slider saves at each step.) Called every frame.
+    void FinishSliderDrags()
+    {
+        if (!(g_carsSliderDragging
+              || g_coverGreyDragging
+              || g_beepDropDragging
+              || g_coverAlphaDragging
+              || g_mapSectorsDragging
+              || g_mapRotDragging))
+            return;
+        if (g_listOpen && (GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+            return;
+        if (g_coverGreyDragging) Config::WriteFloat("CoverBox", "Grey", g_coverBoxConfig.grey);
+        if (g_beepDropDragging) Config::WriteFloat("BrakeCue", "MinSpeedDropKmh", g_brakeCueConfig.minSpeedDropKmh);
+        if (g_coverAlphaDragging) Config::WriteFloat("CoverBox", "Alpha", g_coverBoxConfig.a);
+        if (g_mapSectorsDragging) Config::WriteFloat("TrackMap", "DeltaSectorCount", static_cast<float>(g_trackMapConfig.deltaSectorCount));
+        if (g_mapRotDragging) TrackMap::SetRotationDegrees(TrackMap::RotationDegrees(), true);
+        g_carsSliderDragging = g_coverGreyDragging = g_beepDropDragging = g_coverAlphaDragging = g_mapSectorsDragging = g_mapRotDragging = false;
+    }
+
     void SyncFromConfig()
     {
         const ShortcutConfig& cfg = g_shortcutConfig;
@@ -2329,6 +2353,7 @@ void Shortcuts::Poll()
     // Before the enabled check, so Toggled() reads the INI's on/off
     // states with shortcuts disabled too (review F199).
     SyncFromConfig();
+    FinishSliderDrags();
     if (!cfg.enabled)
         return;
 
@@ -2348,10 +2373,8 @@ void Shortcuts::Poll()
     // once, wheel buttons set or not (it only opens DirectInput once one is);
     // should it fail to start, the same work runs here instead, so the
     // shortcuts keep working (the wheel buttons alone are then not read).
-    static bool s_threadTried = false;
-    if (!s_threadTried)
+    if (!g_joyTried.exchange(true))
     {
-        s_threadTried = true;
         g_joyStop.store(false);
         g_joyThread = CreateThread(nullptr, 0, JoyThreadProc, nullptr, 0, nullptr);
         // NOT in efficiency mode (2026-11-24): rotary encoders send button
@@ -2792,6 +2815,11 @@ void Shortcuts::Poll()
     // from the input thread; only without one are they sent from here.
     if (!g_joyThread)
         PumpKeyPresses();
+}
+
+void Shortcuts::Init()
+{
+    if (!g_joyThread) g_joyTried.store(false);
 }
 
 void Shortcuts::Shutdown()
@@ -3671,11 +3699,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_coverGreyDragging = true;
-                    if (!clickNow && g_coverGreyDragging)
-                    {
-                        g_coverGreyDragging = false;
-                        Config::WriteFloat("CoverBox", "Grey", grey);
-                    }
                     if (g_coverGreyDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);
@@ -3715,11 +3738,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_beepDropDragging = true;
-                    if (!clickNow && g_beepDropDragging)
-                    {
-                        g_beepDropDragging = false;
-                        Config::WriteFloat("BrakeCue", "MinSpeedDropKmh", bcc.minSpeedDropKmh);
-                    }
                     if (g_beepDropDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);
@@ -3756,11 +3774,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_coverAlphaDragging = true;
-                    if (!clickNow && g_coverAlphaDragging)
-                    {
-                        g_coverAlphaDragging = false;
-                        Config::WriteFloat("CoverBox", "Alpha", alpha);
-                    }
                     if (g_coverAlphaDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);
@@ -3801,11 +3814,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_mapSectorsDragging = true;
-                    if (!clickNow && g_mapSectorsDragging)
-                    {
-                        g_mapSectorsDragging = false;
-                        Config::WriteFloat("TrackMap", "DeltaSectorCount", static_cast<float>(tmc.deltaSectorCount));
-                    }
                     if (g_mapSectorsDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);
@@ -3843,11 +3851,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_mapRotDragging = true;
-                    if (!clickNow && g_mapRotDragging)
-                    {
-                        g_mapRotDragging = false;
-                        TrackMap::SetRotationDegrees(TrackMap::RotationDegrees(), true);
-                    }
                     if (g_mapRotDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);
@@ -3890,8 +3893,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                         && cursorY >= trackY - knobR * 1.6f && cursorY <= trackY + knobR * 1.6f;
                     if (clickEdge && nearSlider)
                         g_carsSliderDragging = true;
-                    if (!clickNow)
-                        g_carsSliderDragging = false;
                     if (g_carsSliderDragging && haveCursor)
                     {
                         float f = (cursorX - trackLeft) / (trackRight - trackLeft);

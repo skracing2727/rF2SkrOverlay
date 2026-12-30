@@ -1373,6 +1373,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
                     const Row keep = newState.rows[i];
                     for (int k = i; k > 0; --k) newState.rows[k] = newState.rows[k - 1];
                     newState.rows[0] = keep;
+                    newState.rows[0].pinned = true;
                     break;
                 }
             if (li >= 0 && !listedAhead)
@@ -1388,6 +1389,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
                 if (newState.rowCount >= RelativeTimingStore::kMaxRows) --newState.rowCount;   // full: the farthest row gives way
                 for (int i = newState.rowCount; i > 0; --i) newState.rows[i] = newState.rows[i - 1];
                 newState.rows[0] = lr;
+                newState.rows[0].pinned = true;
                 ++newState.rowCount;
             }
         }
@@ -1818,15 +1820,21 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                                     (std::max)(2, static_cast<int>(g_relativeTimingConfig.visibleCars + 0.5f)));
     while (!gapBox && state.rowCount > keepRows)
     {
+        // The extra "+1L" rows (places order) are at the end. They and the
+        // pinned leader stay; the car farthest from you in the longer side of
+        // the table goes. Only with nobody else left does an extra row go,
+        // and the leader last. You are never dropped.
+        int listed = state.rowCount;
+        while (listed > 1 && state.rows[listed - 1].trackRelative) --listed;
         int me = 0;
-        for (int i = 0; i < state.rowCount; ++i)
+        for (int i = 0; i < listed; ++i)
             if (state.rows[i].isPlayer) { me = i; break; }
-        // Drop from the longer side; the pinned leader (P1) on top stays. In
-        // places order the "+1L" extras sit at the end, so one of those is
-        // often what goes, not the car farthest from you.
-        int drop = state.rowCount - 1;
-        if (me > state.rowCount - 1 - me)
-            drop = (state.rows[0].place == 1 && me > 1 && !state.rows[0].isPlayer) ? 1 : 0;
+        const int first = ((state.rows[0].pinned || state.rows[0].place == 1) && !state.rows[0].isPlayer) ? 1 : 0;
+        const int above = me - first, below = listed - 1 - me;
+        int drop = 0;
+        if (above > below) drop = first;
+        else if (below > 0) drop = listed - 1;
+        else if (listed < state.rowCount) drop = state.rowCount - 1;
         for (int k = drop; k + 1 < state.rowCount; ++k) state.rows[k] = state.rows[k + 1];
         --state.rowCount;
     }

@@ -63,13 +63,12 @@ namespace
 
     // A lap trace that was actually driven in one go (review F97): no
     // distance jump over 150 m between samples, time never going backwards,
-    // no implied speed over 100 m/s, and the last sample close to the lap
+    // no implied speed over 150 m/s, no step back in distance, and the last sample close to the lap
     // time. Catches laps patched together across a garage return/teleport.
     // The limits are far outside real driving: 150 m in one 0.2 s tick would
-    // be 2700 km/h (room for a few lost ticks), 100 m/s is 360 km/h. A car
-    // that really goes faster than 360 km/h would never get a reference.
-    // A step BACKWARDS in distance is let through (dd < 0): see the note at
-    // the file check in LoadBestLap.
+    // be 2700 km/h (room for a few lost ticks), 150 m/s is 540 km/h (it was
+    // 360, which the fastest oval and LMP1 cars can pass).
+    // LoadBestLap refuses a saved lap that steps back, so none may be saved.
     bool TraceConsistent(const std::vector<std::pair<double, double>>& trace, double lapTime)
     {
         if (trace.empty()) return false;
@@ -77,8 +76,8 @@ namespace
         {
             const double dd = trace[i].first - trace[i - 1].first;
             const double dt = trace[i].second - trace[i - 1].second;
-            if (dd > 150.0 || dt < 0.0) return false;
-            if (dt > 0.0 && dd / dt > 100.0) return false;
+            if (dd < 0.0 || dd > 150.0 || dt < 0.0) return false;
+            if (dt > 0.0 && dd / dt > 150.0) return false;
             if (dt <= 0.0 && dd > 25.0) return false;
         }
         const double tail = lapTime - trace.back().second;
@@ -225,7 +224,6 @@ void LapDeltaStore::Clear(bool keepSessionBest)
         m_lastKey = m_currentKey; // m_best still belongs to it (review F101)
     m_currentKey.clear();
     m_lastTotalLaps = -1;
-    m_lastLapDist = -1.0;
     m_lapValidityLatch = 2;  // a 0 from the in-lap must not carry over (F101)
     m_lapTainted = false;
     m_lastET = -1.0;
@@ -383,9 +381,8 @@ void LapDeltaStore::LoadBestLap(const char* vehicleName, const char* trackName, 
 
     // Sanity-check the file before trusting it (review F102): a bad header
     // used to give a 0.0 PB that no lap could ever beat.
-    // Known gap: this refuses a trace that steps back in distance, while
-    // TraceConsistent lets one be saved (car reversed, then drove on). Such a
-    // PB works until the next start and is then ignored.
+    // A trace that steps back in distance is one saved before 2026-12-30,
+    // when the car had rolled backwards; new ones cannot (see OnScoring).
     const char* bad = nullptr;
     if (!(lapTime > 5.0 && lapTime < 100000.0)) bad = "lap time out of range";
     else if (trace.size() < 20) bad = "too few points";
@@ -566,7 +563,6 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
         LoadBestLap(vehKey, info.mTrackName, info.mLapDist);
         m_currentTrace.clear();
         m_lastTotalLaps = player->mTotalLaps;
-        m_lastLapDist = player->mLapDist;
         m_lapValidityLatch = 2; // review F101
         m_lapTainted = true;    // joined mid-lap
         EnterCriticalSection(&m_lock);
@@ -760,15 +756,16 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
     // A trace only starts near the line, so a lap picked up mid-track (or
     // after a distance glitch) is never recorded (review F100/F97). Near is
     // 200 m, or a tenth of a track shorter than 2 km. A new point needs at
-    // least 0.5 m of progress, so a standing car adds none.
+    // least 0.5 m of progress beyond the last POINT, so a standing car adds
+    // none, and one that rolled back adds none until it is past that place
+    // again: the trace never steps back.
     const double startLimit = (std::min)(200.0, info.mLapDist > 1.0 ? info.mLapDist * 0.1 : 200.0);
     if (timeIntoLap >= 0.0 && timeIntoLap < 100000.0
         && ((m_currentTrace.empty() && player->mLapDist >= 0.0 && player->mLapDist <= startLimit)
-            || (!m_currentTrace.empty() && player->mLapDist > m_lastLapDist + 0.5)))
+            || (!m_currentTrace.empty() && player->mLapDist > m_currentTrace.back().first + 0.5)))
     {
         m_currentTrace.emplace_back(player->mLapDist, timeIntoLap);
     }
-    m_lastLapDist = player->mLapDist;
 
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);

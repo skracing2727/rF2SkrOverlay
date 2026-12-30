@@ -540,6 +540,8 @@ void FuelStore::OnTelemetry(const TelemInfoV01& info)
     m_state.paceLapSeconds = pace;
     m_state.rawLastLapSeconds = m_lastLapTimeSeconds;
     m_state.telemLapNumber = info.mLapNumber;
+    // The first second is left out: scoring still speaks of the lap before then.
+    m_state.raceStartLap = m_scoringRaceStartLap && info.mElapsedTime - info.mLapStartET > 1.0;
     m_state.timeLeftSeconds = (m_hasLearnedValue && m_learnedFuelPerLap > 0.01 && pace > 0.0)
         ? (info.mFuel / m_learnedFuelPerLap) * pace
         : -1.0;
@@ -898,6 +900,7 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
         myLapsLeft = 0.0; // flag taken: nothing more to cover
 
     m_state.isRaceSession = isRaceSession;
+    m_scoringRaceStartLap = isRaceSession && player->mTotalLaps < 1;
     m_state.isLapRace = useLaps;
     m_state.isTimedRace = useTime;
     m_state.lapsLeft = useLaps ? (std::max)(0.0, static_cast<double>(info.mMaxLaps) - static_cast<double>(player->mTotalLaps)) : -1.0;

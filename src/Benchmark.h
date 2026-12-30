@@ -38,6 +38,7 @@ namespace Benchmark
 {
     void OnTelemetry(const TelemInfoV01& info);   // telemetry thread, player car only
     void OnScoring(const ScoringInfoV01& info);   // scoring thread: player's lap distance, for the top axis
+    void Init();                                  // plugin start: lets the percentile worker run (again)
     void Shutdown();                              // stops the percentile worker (plugin shutdown)
     void Reset();                                 // new session (any thread)
 

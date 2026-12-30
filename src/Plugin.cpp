@@ -167,6 +167,19 @@ static const ScoringInfoV01& PlayerView(const ScoringInfoV01& info, ScoringInfoV
     return info;
 }
 
+// One store's save. An exception in it is logged and the other stores still get
+// saved: after EndSession's pass their data is cleared, so a skipped save would
+// be lost.
+template <typename F> static void SaveStep(const char* what, F save)
+{
+    try { save(); }
+    catch (...)
+    {
+        static int s_logged = 0;
+        if (++s_logged <= 20) Log::Write("Plugin: saving the %s failed with an exception", what);
+    }
+}
+
 // The save pass, run only on the Persist thread (see the disk rule in
 // Persist.cpp). Each FlushIfDirty is a cheap dirty check when nothing changed,
 // and copies its data under its own lock before writing, so the game and the
@@ -174,12 +187,12 @@ static const ScoringInfoV01& PlayerView(const ScoringInfoV01& info, ScoringInfoV
 static void PersistPass(bool all)
 {
     // Learned driving data: at the line, and out of the car.
-    g_gearDisplay.FlushIfDirty();
-    g_fuelStore.FlushIfDirty();
-    g_lapDelta.FlushIfDirty();
-    TrackMap::FlushIfDirty();
-    FuelSave::FlushIfDirty();
-    TyreSave::FlushIfDirty();
+    SaveStep("pit limits and shift points", [] { g_gearDisplay.FlushIfDirty(); });
+    SaveStep("fuel per lap", [] { g_fuelStore.FlushIfDirty(); });
+    SaveStep("best lap", [] { g_lapDelta.FlushIfDirty(); });
+    SaveStep("track map", [] { TrackMap::FlushIfDirty(); });
+    SaveStep("fuel profile", [] { FuelSave::FlushIfDirty(); });
+    SaveStep("tyre profile", [] { TyreSave::FlushIfDirty(); });
 
     // Faults caught since the last pass (reviews F263, F271).
     static long s_crtLogged = 0, s_cbLogged = 0;
@@ -202,10 +215,13 @@ static void PersistPass(bool all)
 
     // Out of the car only: settings, per-car layouts, and the log -- last, so
     // anything this pass itself logged goes out with it.
-    CarLayout::FlushIfDirty();
-    g_gearDisplay.FlushSettingsIfDirty();
-    if (!Config::FlushPendingWrites())
-        Log::Write("Plugin: one or more queued INI writes failed (read-only? UAC?)");
+    SaveStep("layouts", [] { CarLayout::FlushIfDirty(); });
+    SaveStep("pit lane limits", [] { g_gearDisplay.FlushSettingsIfDirty(); });
+    SaveStep("settings", []
+    {
+        if (!Config::FlushPendingWrites())
+            Log::Write("Plugin: one or more queued INI writes failed (read-only? UAC?)");
+    });
     Log::FlushBuffered();
 }
 
@@ -297,6 +313,12 @@ public:
         GpuEngineUsage::Init();
         PerfStats::StartPoller();
         g_ffbSpectrum.Init();
+        // Lift what Shutdown stopped, for a Startup without the DLL having
+        // been loaded anew. The others start again by themselves.
+        Benchmark::Init();
+        CarModel::Init();
+        Sound::Init();
+        Shortcuts::Init();
         // After every store's Init: the first pass (for the lines logged
         // above) must not find a store whose lock does not exist yet.
         Persist::Start(PersistPass, PersistLoadPass);

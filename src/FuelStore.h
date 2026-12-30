@@ -90,6 +90,10 @@ public:
         // time limit), which is not a race duration and shouldn't be treated
         // as one.
         bool isRaceSession = false;
+        // On the first lap of a race. It holds the grid or all the pace laps,
+        // so no fuel or tyre figure may be learned from it. Turns true about a
+        // second into that lap and false with telemLapNumber at the line.
+        bool raceStartLap = false;
         // The player's pit stops so far this session (mNumPitstops).
         int pitStopsDone = 0;
 
@@ -297,6 +301,7 @@ private:
     // on its own thread) and each cleared at its own lap boundary.
     bool m_telemLapTainted = false;
     bool m_scoringLapTainted = false;
+    bool m_scoringRaceStartLap = false;   // scoring's view of State::raceStartLap, up to 0.2 s behind
     bool m_havePrevFuel = false;
     double m_prevFuel = 0.0;
     bool m_pendingConsumedTainted = false;

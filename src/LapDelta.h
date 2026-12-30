@@ -165,7 +165,6 @@ private:
     std::string m_currentKey;  // sanitized "car__track", identifies which save file applies
     std::string m_legacyKey;   // sanitized "class__track" (pre-2026-11-24 files)
     short m_lastTotalLaps = -1;
-    double m_lastLapDist = -1.0;
     // Latch the MINIMUM mCountLapFlag seen across the current lap: one
     // "don't count" moment (a cut) rules the whole lap out. Reset to 2 at
     // each lap start, in Clear() and on a car/track change (review F101).

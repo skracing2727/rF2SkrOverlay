@@ -4,6 +4,7 @@
 // GPU, per-track settings, loading, and the public functions with Draw.
 #include "Conditions.h"
 #include "EcoThread.h"
+#include "PinModule.h"
 #include "TrackMap.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -2564,5 +2565,5 @@ void TrackMap::Shutdown()
 {
     // After the Present hook is removed, so Draw no longer touches the handle.
     if (g_mapJob.thread)
-        WaitForSingleObject(g_mapJob.thread, 3000);
+        WaitOrPin(g_mapJob.thread, 3000, "TrackMap");
 }

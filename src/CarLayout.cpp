@@ -5,6 +5,7 @@
 #include "CarLayout.h"
 #include "Layout.h"
 #include "EcoThread.h"
+#include "PinModule.h"
 #include "InternalsPlugin.hpp"
 #include "Config.h"
 #include "Shortcuts.h"
@@ -977,5 +978,5 @@ void CarLayout::Shutdown()
     // Called after the Present hook is removed, so Poll no longer touches
     // the handle; the worker saves its own sections, so just let it finish.
     if (g_job.thread)
-        WaitForSingleObject(g_job.thread, 3000);
+        WaitOrPin(g_job.thread, 3000, "CarLayout");
 }

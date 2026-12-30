@@ -560,7 +560,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             if (lapFrac < 0.5 || floor(fuel.currentLapFractional) != s_wholeAtEdge) s_awaitWrap = false;
             else lapFrac = 0.0;
         }
-        if (fuel.inPits) s_lapClean = false;
+        if (fuel.inPits || fuel.raceStartLap) s_lapClean = false;
         if (!g_localPlayerDriving.load(std::memory_order_relaxed)) s_lapDriven = false;
         const int bin = static_cast<int>(lapFrac * kBins);
         if (bin > 0 && bin < kBins && s_lapUsed[bin] < 0.0f)

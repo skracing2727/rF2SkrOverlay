@@ -51,6 +51,7 @@ void TyreTempStore::Clear()
     if (!m_ready) return;
     EnterCriticalSection(&m_lock);
     m_state = State{};
+    m_live = decltype(m_live){};
     LeaveCriticalSection(&m_lock);
 }
 

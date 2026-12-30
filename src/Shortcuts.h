@@ -68,6 +68,7 @@ namespace Shortcuts
     void Poll();
 
     // Plugin shutdown: stops the wheel-button thread before the DLL goes.
+    void Init();       // plugin start: the input thread is started (again) at the next Poll
     void Shutdown();
 
     bool Visible(Element e);

@@ -107,6 +107,7 @@ private:
     bool m_lapTouchedPits = false;
     // Written by OnScoring, read by OnTelemetry.
     std::atomic<bool> m_playerInPits{ false };
+    std::atomic<bool> m_raceStartLap{ false };   // first lap of a race: grid or pace laps in it
 public:
     // Any thread: the player's car is in the pit lane (scoring, ~5 Hz).
     bool PlayerInPits() const { return m_playerInPits.load(std::memory_order_relaxed); }

@@ -23,5 +23,6 @@ namespace Sound
     // itself if this was never called.
     void Prepare();
 
+    void Init();            // called from Plugin Startup: allows cues (again); starts nothing
     void Shutdown();        // called from Plugin Shutdown
 }

@@ -112,20 +112,26 @@ namespace
             }
             else if (type == 1)
             {
-                static Huff lc, dc; static bool made = false;
-                if (!made)
+                // Filled by the constructor: the track and the car reader
+                // threads both come here, and C++ lets only one of them
+                // build a static while the other waits.
+                struct Fixed
                 {
-                    short l[288];
-                    for (int s = 0; s < 144; ++s) l[s] = 8;
-                    for (int s = 144; s < 256; ++s) l[s] = 9;
-                    for (int s = 256; s < 280; ++s) l[s] = 7;
-                    for (int s = 280; s < 288; ++s) l[s] = 8;
-                    Build(lc, l, 288);
-                    for (int s = 0; s < 30; ++s) l[s] = 5;
-                    Build(dc, l, 30);
-                    made = true;
-                }
-                if (!Codes(b, out, lc, dc, limit)) return false;
+                    Huff lc, dc;
+                    Fixed()
+                    {
+                        short l[288];
+                        for (int s = 0; s < 144; ++s) l[s] = 8;
+                        for (int s = 144; s < 256; ++s) l[s] = 9;
+                        for (int s = 256; s < 280; ++s) l[s] = 7;
+                        for (int s = 280; s < 288; ++s) l[s] = 8;
+                        Build(lc, l, 288);
+                        for (int s = 0; s < 30; ++s) l[s] = 5;
+                        Build(dc, l, 30);
+                    }
+                };
+                static const Fixed fixed;
+                if (!Codes(b, out, fixed.lc, fixed.dc, limit)) return false;
             }
             else if (type == 2)
             {

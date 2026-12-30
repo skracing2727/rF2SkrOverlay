@@ -154,11 +154,21 @@ bool WearSpread::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     }
 
     // The worst tyre on its own scale, with this lap's wear so far.
-    // NOTE: haveLineFreeze never goes back to false after the first line, and
-    // unlike FuelTyrePanel this does not check lineCrossedAt, so with
-    // TyreFreezeAfterLineSeconds above 0 'live' is last lap's final value.
+    // Just after the line the finished lap's value is held for a few seconds
+    // (TyreFreezeAfterLineSeconds, as in FuelTyrePanel). haveLineFreeze stays
+    // true after the first line, so the time since the line decides.
+    bool frozen = false;
+    const float holdSeconds = g_fuelTyrePanelConfig.tyreFreezeAfterLineSeconds;
+    if (st.haveLineFreeze && holdSeconds > 0.0f && st.lineCrossedAt.QuadPart != 0)
+    {
+        LARGE_INTEGER freq, now;
+        QueryPerformanceFrequency(&freq);
+        QueryPerformanceCounter(&now);
+        const double since = static_cast<double>(now.QuadPart - st.lineCrossedAt.QuadPart) / static_cast<double>(freq.QuadPart);
+        frozen = since >= 0.0 && since < holdSeconds;
+    }
     const TyreWearStore::WearDistribution& d = st.distribution[worst];
-    const TyreWearStore::WheelState& live = st.haveLineFreeze ? st.frozenWheel[worst] : st.wheel[worst];
+    const TyreWearStore::WheelState& live = frozen ? st.frozenWheel[worst] : st.wheel[worst];
     sprintf_s(title, "Worst %s", kWheel[worst]);
     renderer.AddText(cx, y, title, textPx, 0.85f, 0.85f, 0.85f, 0.8f, Renderer::HAlign::Center);
     y += textPx + gap;

@@ -23,6 +23,7 @@
 #include "Benchmark.h"
 #include "Log.h"
 #include <d3d11.h>
+#include <atomic>
 #include <cstdio>
 
 #pragma comment(lib, "d3d11.lib")
@@ -34,6 +35,7 @@ typedef HRESULT(STDMETHODCALLTYPE* ResizeBuffersFn)(IDXGISwapChain*, UINT, UINT,
 static PresentFn s_originalPresent = nullptr;
 static ResizeBuffersFn s_originalResizeBuffers = nullptr;
 static void** s_vtable = nullptr;
+static std::atomic<bool> s_active{ false };   // between Install and Uninstall
 
 static HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT Flags)
 {
@@ -44,7 +46,8 @@ static HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* pSwapChain, UINT 
     // A test present shows nothing: drawing into it would blend the HUD a
     // second time onto the next real frame, and counting it would inflate the
     // FPS (review F337).
-    if (Flags & DXGI_PRESENT_TEST)
+    // Not active: after Uninstall another program's hook may still call this.
+    if ((Flags & DXGI_PRESENT_TEST) || !s_active.load(std::memory_order_relaxed))
         return s_originalPresent(pSwapChain, SyncInterval, Flags);
 
     Overlay::OnPresent(pSwapChain);
@@ -150,10 +153,31 @@ static void PatchVTableEntry(void** vtable, int index, void* newFn, void** outOr
     VirtualProtect(&vtable[index], sizeof(void*), oldProtect, &oldProtect);
 }
 
+// The two entries this plugin replaces, with their function and the saved one.
+struct HookSlot { int index; void* ours; void** original; };
+static const HookSlot kSlots[2] = {
+    { 8, reinterpret_cast<void*>(&HookedPresent), reinterpret_cast<void**>(&s_originalPresent) },
+    { 13, reinterpret_cast<void*>(&HookedResizeBuffers), reinterpret_cast<void**>(&s_originalResizeBuffers) },
+};
+
 bool Hook::Install()
 {
-    if (s_vtable)
+    if (s_active.load())
         return true; // already installed
+    if (s_vtable)
+    {
+        // Back after Uninstall (Shutdown, then Startup in the same process).
+        // Only where the saved function is in place again: where another
+        // program hooked on top, ours was left in and is still called.
+        for (const HookSlot& s : kSlots)
+        {
+            void* saved = nullptr;
+            if (s_vtable[s.index] == *s.original) PatchVTableEntry(s_vtable, s.index, s.ours, &saved);
+        }
+        s_active.store(true);
+        Log::Write("Hook::Install: hooked again");
+        return true;
+    }
 
     void** vtable = nullptr;
     if (!GetRealVTable(&vtable))
@@ -168,32 +192,36 @@ bool Hook::Install()
     // IDXGISwapChain vtable layout: 0-2 IUnknown, 3-6 IDXGIObject, 7 GetDevice,
     // 8 Present, 9 GetBuffer, 10 SetFullscreenState, 11 GetFullscreenState,
     // 12 GetDesc, 13 ResizeBuffers, ...
-    PatchVTableEntry(vtable, 8, reinterpret_cast<void*>(&HookedPresent), reinterpret_cast<void**>(&s_originalPresent));
-    PatchVTableEntry(vtable, 13, reinterpret_cast<void*>(&HookedResizeBuffers), reinterpret_cast<void**>(&s_originalResizeBuffers));
+    for (const HookSlot& s : kSlots)
+        PatchVTableEntry(vtable, s.index, s.ours, s.original);
+    s_active.store(true);
 
     Log::Write("Hook::Install: Present/ResizeBuffers hooked (orig Present=%p)", s_originalPresent);
     return true;
 }
 
-// Puts the saved pointers back. It does not wait for a Present that is running
-// right now, and s_vtable stays set, so Install() after this does nothing: the
-// hook goes in once per load of the DLL.
+// Puts the saved pointers back; Install() can hook again after it. It does not
+// wait for a Present that is running right now. An entry that no longer holds
+// our function was hooked by another program after us (ReShade, an overlay):
+// putting the old pointer back would switch that program off, so it is left,
+// ours only passes the call on, and the DLL stays loaded because it is still
+// called.
 void Hook::Uninstall()
 {
-    if (!s_vtable)
+    if (!s_active.exchange(false))
         return;
 
-    DWORD oldProtect;
-    if (s_originalPresent)
+    for (const HookSlot& s : kSlots)
     {
-        VirtualProtect(&s_vtable[8], sizeof(void*), PAGE_READWRITE, &oldProtect);
-        s_vtable[8] = reinterpret_cast<void*>(s_originalPresent);
-        VirtualProtect(&s_vtable[8], sizeof(void*), oldProtect, &oldProtect);
-    }
-    if (s_originalResizeBuffers)
-    {
-        VirtualProtect(&s_vtable[13], sizeof(void*), PAGE_READWRITE, &oldProtect);
-        s_vtable[13] = reinterpret_cast<void*>(s_originalResizeBuffers);
-        VirtualProtect(&s_vtable[13], sizeof(void*), oldProtect, &oldProtect);
+        if (s_vtable[s.index] == s.ours)
+        {
+            void* replaced = nullptr;
+            PatchVTableEntry(s_vtable, s.index, *s.original, &replaced);
+            continue;
+        }
+        HMODULE self = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                           reinterpret_cast<LPCWSTR>(&HookedPresent), &self);
+        Log::Write("Hook::Uninstall: entry %d was hooked by another program too -- left as it is, DLL pinned", s.index);
     }
 }

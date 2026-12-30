@@ -1,5 +1,6 @@
 #pragma once
 #include <Windows.h>
+#include <atomic>
 
 // Scrolling pedal trace: throttle and brake over time, plus wheel lockup and
 // wheel spin markers.
@@ -82,15 +83,15 @@ public:
     // (e.g. back at the menu).
     double SecondsSinceActive();
 
-    // History length = duration * sample rate. Sample rate is kSampleIntervalSec
-    // in PedalTrace.cpp (144 Hz). 2880 = 20 s, the longest [PedalTrace]
-    // WindowSeconds; the drawn window is the newest WindowSeconds of it.
-    // These are seconds only if telemetry comes at 144 Hz or more. rF2 sends
-    // about 100 a second while driving (logged 101 and 113), and a sample is
-    // only added when a call comes in, so the real span is about 1.4 times
-    // longer: "10 s" on screen is about 14 s.
+    // History length = 20 s, the longest [PedalTrace] WindowSeconds, at the
+    // highest sample rate (kSampleIntervalSec in PedalTrace.cpp).
     static const int kHistory = 2880;  // 20 seconds at 144Hz
-    static const int kSampleHz = 144;
+    static const int kMaxSampleHz = 144;
+
+    // Samples really added per second, for turning seconds into samples: one
+    // per telemetry call, which rF2 makes about 100 times a second while
+    // driving (logged 101 and 113). Measured; 100 until it is known.
+    float SampleHz() const { return m_sampleHz.load(std::memory_order_relaxed); }
 
 private:
     CRITICAL_SECTION m_lock;
@@ -102,6 +103,9 @@ private:
     long long m_total = 0; // samples ever committed (for stable thinning buckets)
 
     LARGE_INTEGER m_lastSample = {};
+    std::atomic<float> m_sampleHz{ 100.0f };   // see SampleHz()
+    double m_rateSeconds = 0.0;                 // the measurement under way
+    int m_rateSamples = 0;
     LARGE_INTEGER m_freq = {};
 
     // Updated in Update() whenever the car is moving OR a pedal is pressed;

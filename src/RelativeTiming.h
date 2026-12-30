@@ -65,6 +65,7 @@ public:
     {
         bool valid = false;
         bool isPlayer = false;
+        bool pinned = false;            // the (class) leader's row held on top: stays when rows are cut
         unsigned char place = 0;
         unsigned char classPlace = 0;   // shown instead of place with OwnClassOnly; 0 = show place
         // Slot ID, carried so this car can be looked up in stores keyed by

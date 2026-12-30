@@ -134,7 +134,14 @@ void BrakeTemps::Reset()
 
 void BrakeTemps::OnTelemetry(const TelemInfoV01& info)
 {
-    if (s_resetPending) { s_resetPending = false; StartLap(info.mLapNumber, info.mLapStartET); }
+    if (s_resetPending)
+    {
+        s_resetPending = false;
+        // Joined partway round: the start time is left unknown, so this lap is
+        // not shown as a whole one at the next line.
+        const bool fromStart = info.mElapsedTime - info.mLapStartET < 1.0;
+        StartLap(info.mLapNumber, fromStart ? info.mLapStartET : -1.0);
+    }
 
     float t[4];
     bool any = false;
@@ -152,8 +159,7 @@ void BrakeTemps::OnTelemetry(const TelemInfoV01& info)
     if (!logged && any) { logged = true; Log::Write("BrakeTemps: first telemetry FL %.0f FR %.0f RL %.0f RR %.0f", t[0], t[1], t[2], t[3]); }
 
     // Lap rollover: publish the finished lap's min/max if it was a real lap
-    // (its start time is known and it was over 20 s long). A lap joined
-    // halfway also passes: its start time is known, the first part not seen.
+    // (seen from its start and over 20 s long).
     if (info.mLapNumber != s_lapNumber)
     {
         const bool full = s_curAny && s_lapNumber >= 0 && s_lapStartET >= 0.0

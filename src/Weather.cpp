@@ -21,11 +21,10 @@
 namespace
 {
     // Circuits by a lower-case piece of rF2's track name -> real coordinates.
-    // First match wins, so more specific names come first. (Not fully true:
-    // "spa" is first and also matches inside "Spain", so a Spanish circuit
-    // with its country in the name gets Spa's weather unless set in the INI.)
-    // Add or override
-    // any track in the INI: [Conditions] CoordsLat_<track>= / CoordsLon_<track>=
+    // First match wins, so more specific names come first. "spa" only counts
+    // as a word of its own (see HasSpa), or a circuit with "Spain" in its
+    // name would get Spa's weather.
+    // Add or override any track in the INI: [Conditions] CoordsLat_<track>= / CoordsLon_<track>=
     // (track name with anything not a letter or digit as '_').
     struct Circuit { const char* key; double lat, lon; };
     const Circuit kCircuits[] = {
@@ -214,6 +213,16 @@ namespace
             sprintf_s(out + n, outSize - n, "_%06x", hash & 0xFFFFFFu);
     }
 
+    // "spa" with no letter around it: not "Spain", not "Sparkasse".
+    // "SpaFrancorchamps" is found by "francorchamps".
+    bool HasSpa(const char* low)
+    {
+        for (const char* p = strstr(low, "spa"); p; p = strstr(p + 1, "spa"))
+            if ((p == low || !isalpha(static_cast<unsigned char>(p[-1]))) && !isalpha(static_cast<unsigned char>(p[3])))
+                return true;
+        return false;
+    }
+
     bool Coords(const char* track, double& lat, double& lon)
     {
         char key[96];
@@ -227,7 +236,7 @@ namespace
         for (; track[i] && i + 1 < sizeof(low); ++i) low[i] = static_cast<char>(tolower(static_cast<unsigned char>(track[i])));
         low[i] = '\0';
         for (const Circuit& c : kCircuits)
-            if (strstr(low, c.key)) { lat = c.lat; lon = c.lon; return true; }
+            if (strcmp(c.key, "spa") == 0 ? HasSpa(low) : strstr(low, c.key) != nullptr) { lat = c.lat; lon = c.lon; return true; }
         return false;
     }
 
