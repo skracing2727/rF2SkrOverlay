@@ -33,12 +33,14 @@
 #include "TrackMap.h"
 #include "Profiler.h"
 #include "ProximityHue.h"
+#include "LayoutSpot.h"
 #include "RealtimeState.h"
 #include "InputLagEstimate.h"
 #include "Config.h"
 #include "Version.h"
 #include "UpdateCheck.h"
 #include "GForce.h"
+#include "ButtonLog.h"
 #include "LastLap.h"
 #include "SessionMults.h"
 #include "WearSpread.h"
@@ -1674,6 +1676,8 @@ namespace BoxStats
         SettingsBox::Poll(desc.OutputWindow, sw, sh);
         Layout::DrawBacking(g_renderer);
 
+        bool mapControls = false, sideBarControls = false;   // layout mode's own controls, drawn last
+
         // Master switch, checked once around the whole overlay rather than
         // per panel. Its own toast still draws (below) -- otherwise the key
         // that turned everything off could never be found again.
@@ -1693,11 +1697,14 @@ namespace BoxStats
                 if (Shortcuts::Visible(Shortcuts::Radar))
                     { DRAWN("Radar"); DrawRadar(sw, sh); }
                 if (Shortcuts::Visible(Shortcuts::SideBar))
-                    { DRAWN("Side bars"); g_proximityHue.Draw(g_renderer, sw, sh, desc.OutputWindow, FrameCars()); }
+                    { DRAWN("Side bars"); g_proximityHue.Draw(g_renderer, sw, sh, FrameCars()); sideBarControls = true; }
                 if (Shortcuts::Visible(Shortcuts::PedalTrace))
                     { DRAWN("Pedal trace"); PedalTrace::Draw(g_renderer, sw, sh); }
                 if (Shortcuts::Visible(Shortcuts::Gear))
                     { DRAWN("Gear + speed"); GearDisplay::Draw(g_renderer, sw, sh); }
+                // Tyre lockup and shift stats: own switches, not tied to Gear.
+                if (Shortcuts::Visible(Shortcuts::TyreLockup) || Shortcuts::Visible(Shortcuts::ShiftStats))
+                    { DRAWN("Tyre lockup + shift stats"); GearDisplay::DrawExtras(g_renderer, sw, sh); }
                 // Track alerts + PIT LIMIT reminder: own entry point, so they
                 // show with the Gear panel hidden (review F47).
                 { DRAWN("Track alerts"); GearDisplay::DrawAlerts(g_renderer, sw, sh); }
@@ -1718,7 +1725,7 @@ namespace BoxStats
                 {
                     DRAWN("Track map");
                     TrackMap::Draw(g_renderer, sw, sh);
-                    if (!Layout::Moving()) TrackMap::DrawLayoutControls(g_renderer, sw, sh, desc.OutputWindow);
+                    mapControls = true;
                 }
                 if (Shortcuts::Visible(Shortcuts::RelativeTiming))
                     { DRAWN("Relative"); RelativeTiming::Draw(g_renderer, sw, sh); }
@@ -1736,6 +1743,7 @@ namespace BoxStats
                 { DRAWN("Session multipliers"); SessionMults::Draw(g_renderer, sw, sh); }
                 { DRAWN("G-force"); GForce::Draw(g_renderer, sw, sh); }
                 { DRAWN("Last lap"); LastLap::Draw(g_renderer, sw, sh); }
+                { DRAWN("Button log"); ButtonLog::Draw(g_renderer, sw, sh); }
                 { DRAWN("Tyre wear spread"); WearSpread::Draw(g_renderer, sw, sh); }
                 if (Shortcuts::Visible(Shortcuts::BrakeCue))
                     { DRAWN("Brake cue"); BrakeCue::Draw(g_renderer, sw, sh); }
@@ -1771,8 +1779,18 @@ namespace BoxStats
             PROF("Layout");
             Layout::KeepOnScreen(sw, sh);
             Layout::TilePoll(sw, sh, g_inRealtime || Layout::Preview());
+            // Before Layout::Poll: a press on these is not a box drag.
+            TrackMap::PollLayoutControls(sw, sh, desc.OutputWindow);
+            g_proximityHue.PollLayoutControls(sw, sh, desc.OutputWindow);
             Layout::Poll(desc.OutputWindow, sw, sh);
             Layout::Draw(g_renderer, sw, sh, g_inRealtime);
+            // Over the boxes and their outlines, each in its own top layer.
+            // The side bars' second: it keeps clear of the map's.
+            if (!Layout::Moving())
+            {
+                if (mapControls) TrackMap::DrawLayoutControls(g_renderer, sw, sh);
+                if (sideBarControls) g_proximityHue.DrawLayoutControls(g_renderer, sw, sh);
+            }
         }
 
         // The knob bar, rotary lists and messages are temporary boxes: above
@@ -1784,6 +1802,7 @@ namespace BoxStats
             Layout::ContentScope content(g_renderer, BoxStats::kMax + 1);
             Shortcuts::Draw(g_renderer, sw, sh, desc.OutputWindow);
             Layout::SetOwnerTag(-1);
+            if (Layout::Active()) LayoutSpotNote();
         }
         { PROF("Settings window"); SettingsBox::Draw(g_renderer, sw, sh); }
         Layout::ApplyDragView(g_renderer, sw, sh);   // only while a box is being moved

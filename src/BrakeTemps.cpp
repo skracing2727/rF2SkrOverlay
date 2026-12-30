@@ -45,11 +45,12 @@ namespace
     const char* const kCarbonTop[] = { "ts050", "lmp1", "formula e", "formulae", "formula_e", "sc2018", "f1_20", "f1 20", nullptr };
     const char* const kCarbonSf[]  = { "superformula", "super formula", "indy", "ir18", "ir-18", "dallarair", nullptr };
     const char* const kRadical[]   = { "radical", "lmp3", "norma", "ligier", "jsp320", nullptr };
+    const char* const kCupra[]     = { "cupra", nullptr };   // before "cup", which it contains
     const char* const kCup[]       = { "cup", "gt4", nullptr };
     const char* const kGte[]       = { "gte", "rsr", "m8", nullptr };
     const char* const kGtx[]       = { "gtx", nullptr };
     const char* const kGt3[]       = { "gt3", nullptr };
-    const char* const kTouring[]   = { "btcc", "ngtc", "tcr", "civic", "i30", "corolla", "cupra", "levorg", nullptr };
+    const char* const kTouring[]   = { "btcc", "ngtc", "tcr", "civic", "i30", "corolla", "levorg", nullptr };
     const char* const kHistoric[]  = { "historic", "1976", "1977", "f1_76", "f1_77", "f1 76", "f1 77", "eve", nullptr };
     const char* const kJunior[]    = { "gp3", "f3", "formularenault", "formula renault", "fr35", "fr3.5", "tatuus",
                                        "usf", "formula ford", "formula_ford", "ft-50", "ft-60", "pm-18", nullptr };
@@ -57,6 +58,7 @@ namespace
         { kCarbonTop, { 350.0f, 400.0f, 900.0f, 1000.0f }, "carbon (LMP1/FE/F1)" },
         { kCarbonSf,  { 300.0f, 400.0f, 750.0f, 900.0f },  "carbon (SF/Indy)" },
         { kRadical,   { 200.0f, 250.0f, 550.0f, 650.0f },  "Radical/LMP3" },
+        { kCupra,     { 150.0f, 200.0f, 500.0f, 600.0f },  "touring" },
         { kCup,       { 200.0f, 250.0f, 550.0f, 650.0f },  "Porsche Cup/GT4" },
         { kGte,       { 250.0f, 300.0f, 600.0f, 700.0f },  "GTE" },
         { kGtx,       { 250.0f, 350.0f, 650.0f, 750.0f },  "Nissan GTX" },
@@ -239,6 +241,8 @@ bool BrakeTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const Band band = CurrentBand(cfg);
     const bool fahrenheit = !g_gearDisplayConfig.speedUnitsKmh;   // same units as the speed box
+    if (nCols > 0)
+        renderer.AddText(left, top + headPx * 1.1f, fahrenheit ? "F" : "C", headPx, dim, dim, dim, 1.0f, Renderer::HAlign::Left);
     const bool haveNow = s_haveNow.load();
     const bool haveLast = s_haveLast.load();
     for (int row = 0; row < 2; ++row)   // 0 = front, 1 = rear

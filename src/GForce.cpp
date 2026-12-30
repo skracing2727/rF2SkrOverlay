@@ -45,6 +45,8 @@ namespace
 
 void GForce::OnTelemetry(const TelemInfoV01& info)
 {
+    // One bad value would stay in the smoothed numbers for good.
+    if (!std::isfinite(info.mLocalAccel.x) || !std::isfinite(info.mLocalAccel.y) || !std::isfinite(info.mLocalAccel.z)) return;
     // rF2's acceleration jitters with every kerb and gear change: smoothed
     // over [GForce] SmoothMs (default 60 ms) so the dot moves rather than shakes.
     double dt = info.mDeltaTime;

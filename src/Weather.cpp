@@ -236,7 +236,7 @@ namespace
         if (!HttpGet(L"localhost", 5397, false, L"/rest/sessions/weather", body))
         {
             std::lock_guard<std::mutex> lk(s_mx);
-            s_gameValid = false;
+            if (s_gameValid) return false;   // keep the forecast we have; asked again in 30 s
             s_gameStatus = "game web API not reachable";
             return false;
         }
@@ -265,6 +265,7 @@ namespace
         static bool logged = false;
         if (!logged) { logged = true; Log::Write("Weather: game forecast (%s) %s, %u bytes", name, ok ? "read" : "not understood", static_cast<unsigned>(body.size())); }
         std::lock_guard<std::mutex> lk(s_mx);
+        if (!ok && s_gameValid) return false;   // as above
         s_gameValid = ok;
         s_gameStatus = ok ? "" : "no forecast from game";
         if (ok) for (int i = 0; i < 5; ++i) s_game[i] = nodes[i];

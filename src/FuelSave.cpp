@@ -589,7 +589,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // possible label + value from '8'-digit templates, not live text.
     float resLabelW = 0.0f, resValueW = 0.0f;
     for (const char* t : { "Stint remain", "Fuel lasts", "Fuel to target", "Pit stops remain",
-                           "Fuel per stop", "Fuel to add", "Fuel start / now", "Stint target", "To race end", "Race left + 1 lap" })
+                           "Fuel per stop", "Fuel to add", "Fuel start / now", "Stint target", "To race end", "Race left + 1 lap",
+                           "Lasts (last lap)", "Need (last lap)" })
         resLabelW = (std::max)(resLabelW, renderer.MeasureText(t, infoPx));
     for (const char* t : { "888.8 L / 888.8 L", "888:88, 88.88 L/lap", "888:88 (888.8 laps)", "888:88 + 8:88",
                            "888.8 L, 888.8 spare", "888.8 L, 888.8 short", "8 (required)", "888.8 L each",
@@ -602,7 +603,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float rowStep = infoPx * 1.2f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
-    const float green[3] = { 0.35f, 0.9f, 0.4f }, red[3] = { 1.0f, 0.35f, 0.3f }, white[3] = { 0.9f, 0.9f, 0.9f };
+    // Static: s_txt below keeps pointers to these from one frame to the next.
+    static const float green[3] = { 0.35f, 0.9f, 0.4f }, red[3] = { 1.0f, 0.35f, 0.3f }, white[3] = { 0.9f, 0.9f, 0.9f };
     const float amber[3] = { 1.0f, 0.75f, 0.15f };
 
     const double lapTime = paceLap();
@@ -795,11 +797,14 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     //                                      covers "Stint left", red if not
     //   Fuel to target 42.3 L, 4.3 short   litres to reach the stint target at
     //                                      last lap's use (+ reserve); red if short
+    // These two read "Lasts (last lap)" and "Need (last lap)" while they go by
+    // the last lap; the stops below go by the learned average.
     //   Pit stops left 2                   races: stops still needed
     //   Fuel for last stop  38.4 L         races: litres at the final stop
     // Drawn with or without a target (review F338), so the race rows stay
     // up in the pit lane and after the stint time has run out.
-    const double rate = (s_lastLapUsed > 0.05) ? s_lastLapUsed : fuel.fuelPerLap;
+    const bool byLastLap = s_lastLapUsed > 0.05;
+    const double rate = byLastLap ? s_lastLapUsed : fuel.fuelPerLap;
     double lapsTarget = -1.0, leftSec = -1.0, lapsLeft = -1.0, lastsSec = -1.0, lastsLaps = -1.0;
     if (lapTime > 5.0) lapsTarget = stintTargetSec / lapTime;
     if (fuel.valid && stintSec() >= 0.0 && !stintLearning)
@@ -901,6 +906,10 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const double shortL = fuel.fuelNeededForSession + reserve - fuel.fuelLoad;
         const double cap = TankCapacity(fuel);
         finishOk = shortL <= 0.0;
+        // The litres to add are never less than the shortfall shown above
+        // (last lap's use); the number of stops stays on the average, so one
+        // light or heavy lap does not change it.
+        double addL = (s_toRaceEnd && needKnown) ? (std::max)(shortL, -spareL) : shortL;
         const int fuelStops = finishOk ? 0 : (cap > 1.0 ? static_cast<int>(ceil(shortL / cap - 1e-6)) : -1);
         const int stops = (std::max)(fuelStops, reqLeft);
         if (fuelStops >= 0 && stops > 0)
@@ -908,8 +917,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             perStop = true;
             if (reqLeft > fuelStops) sprintf_s(v5, "%d (required)", stops);
             else sprintf_s(v5, "%d", stops);
-            if (finishOk) strcpy_s(v6, "0 L, just stop");
-            else sprintf_s(v6, "%.1f L each", shortL / stops);
+            if (cap > 1.0) addL = (std::min)(addL, stops * cap);
+            if (addL <= 0.0) strcpy_s(v6, "0 L, just stop");
+            else sprintf_s(v6, "%.1f L each", addL / stops);
         }
         else if (finishOk)
         {
@@ -926,7 +936,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             // Tank size unknown: the whole shortfall.
             strcpy_s(v5, "--");
-            sprintf_s(v6, "add %.1f L in all", shortL);
+            sprintf_s(v6, "add %.1f L in all", addL);
         }
     }
     else
@@ -939,7 +949,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // The table's numbers refresh 5x a second (user, 2026-11-24): readable
     // instead of twitching at the box's 25 Hz rebuild, which stays for the
     // bar above. Layout mode always shows the live values.
-    static struct { char v[kRows][64]; const float* col[kRows]; bool perStop; bool toRaceEnd; bool plusLap; bool valid; ULONGLONG ms; } s_txt = {};
+    static struct { char v[kRows][64]; const float* col[kRows]; bool byLastLap; bool perStop; bool toRaceEnd; bool plusLap; bool valid; ULONGLONG ms; } s_txt = {};
     {
         const ULONGLONG nowMs = GetTickCount64();
         if (!s_txt.valid || nowMs - s_txt.ms >= 200 || Layout::Active())
@@ -953,9 +963,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             for (int row = 0; row < kRows; ++row)
             {
                 strcpy_s(s_txt.v[row], vNow[row]);
-                // The colour arrays are locals; keep which one, not the pointer.
-                s_txt.col[row] = cNow[row] == green ? nullptr : (cNow[row] == red ? red : white);
+                s_txt.col[row] = cNow[row];
             }
+            s_txt.byLastLap = byLastLap;
             s_txt.perStop = perStop;
             s_txt.toRaceEnd = s_toRaceEnd;
             s_txt.plusLap = raceRow && plusLap;
@@ -963,13 +973,12 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             s_txt.ms = nowMs;
         }
     }
-    const char* labels[kRows] = { s_txt.plusLap ? "Race left + 1 lap" : (s_txt.toRaceEnd ? "Race left" : "Stint remain"), "Fuel lasts", "Fuel to target", "Pit stops remain",
+    const char* labels[kRows] = { s_txt.plusLap ? "Race left + 1 lap" : (s_txt.toRaceEnd ? "Race left" : "Stint remain"),
+                                  s_txt.byLastLap ? "Lasts (last lap)" : "Fuel lasts", s_txt.byLastLap ? "Need (last lap)" : "Fuel to target", "Pit stops remain",
                                   s_txt.perStop ? "Fuel per stop" : "Fuel to add", "Fuel start / now",
                                   s_txt.toRaceEnd ? "To race end" : "Stint target" };
     const char* values[kRows] = { s_txt.v[0], s_txt.v[1], s_txt.v[2], s_txt.v[3], s_txt.v[4], s_txt.v[5], s_txt.v[6] };
-    const float* cols[kRows];
-    for (int row = 0; row < kRows; ++row)
-        cols[row] = s_txt.col[row] == nullptr ? green : (s_txt.col[row] == red ? red : white);
+    const float* const* cols = s_txt.col;
 
     const float top = cy + barHalfH + gap;
     // The shaded part is always the whole box (user, 2026-12-14).

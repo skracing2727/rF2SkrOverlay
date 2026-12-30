@@ -1,3 +1,4 @@
+#include "CarLayout.h"
 #include "Shortcuts.h"
 #include "TrackAiw.h"
 #include "EcoThread.h"
@@ -16,6 +17,7 @@
 #include "TrackMap.h"
 #include "RealtimeState.h"
 #include "GearDisplay.h"
+#include "ButtonLog.h"
 #include <Windows.h>
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
@@ -149,7 +151,7 @@ namespace
     // The order both the mouse list and the centre rotary go through, in
     // groups. >= 0 and < ElementCount: a panel; >= 1000: an extra on/off row
     // (custom row id = code - 1000; 26 = reset timing tower, an action;
-    // 35 = G-force circle, 36 = tyre wear spread, 37 = session multipliers);
+    // 35 = G-force circle, 36 = tyre wear spread, 37 = session multipliers, 46 = button log);
     // < 0: a group heading (-1 - index into kGroupName), shown in the mouse
     // list and skipped by the rotary.
     const char* const kGroupName[] = { "DRIVING", "TIMING", "FUEL, TYRES & BRAKES", "CAR & FFB", "TRACK & WEATHER", "SCREEN" };
@@ -161,18 +163,33 @@ namespace
     const int kListOrder[] = {
         kCloseEntry,
         -1, Shortcuts::Radar, Shortcuts::SideBar, Shortcuts::Gear, Shortcuts::ShiftStats, Shortcuts::TyreLockup,
-            Shortcuts::Drs, Shortcuts::BrakeCue, Shortcuts::PedalTrace, 1045,
+            Shortcuts::Drs, Shortcuts::BrakeCue, Shortcuts::PedalTrace, 1045, 1046,
         -2, Shortcuts::LapDelta, Shortcuts::BestDelta, Shortcuts::MiniSector, Shortcuts::RelativeTiming,
             1028, 1027, 1041, 1042, 1025, 1026,
         -3, Shortcuts::FuelPanel, 1019, Shortcuts::TyresPanel, 1020, Shortcuts::TyreTemps, Shortcuts::BrakeBiasPanel,
             1031, 1032, 1033, 1034, 1037, 1036,
         -4, 1021, 1022, 1044, Shortcuts::FfbGraph, 1035,
         -5, Shortcuts::TrackMap, 1023, 1024,
-        -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029,
+        -6, Shortcuts::Clock, Shortcuts::CoverBoxes, Shortcuts::Perf, 1030, Shortcuts::DllCost, 1029, 1047,
     };
     const int kListOrderCount = static_cast<int>(sizeof(kListOrder) / sizeof(kListOrder[0]));
     const int kResetTowerCode = 1026;
+    // An action too: opens the HUD layouts window (reset to tiled, or use a saved layout).
+    const int kLayoutsCode = 1047;
     const int kUpdateCheckCode = 1029;
+    // What the mouse list adds to an entry that is off: options are "off",
+    // boxes are "hidden".
+    const char* OffSuffix(int code)
+    {
+        switch (code)
+        {
+        case 1024: case 1025: case 1027: case kUpdateCheckCode: case 1032: case 1033: case 1034:
+        case 1041: case 1042: case 1044: case 1045:
+            return "   (off)";
+        default:
+            return "   (hidden)";
+        }
+    }
     // Rotary position: an index into kListOrder, always on an entry (never a heading).
     int g_elemIndex = 2;  // kListOrder[2] = Radar: [0] is Escape, [1] a heading (2026-11-24 review F196)
 
@@ -532,7 +549,7 @@ namespace
                     LkDelta, LkBestDelta, LkStrip, LkTiming, LkGapBox, LkCarNum, LkPitLaps, LkResetTower,
                     LkFuel, LkFuelSave, LkTyres, LkTyreWear, LkTyreTemps, LkBias, LkEngineTemps,
                     LkFfbLevel, LkFfbGraph, LkTrackMap, LkConditions, LkWeather, LkClock, LkCover,
-                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkMults, LkGForce, LkWearSpread, LkOther };
+                    LkPerf, LkBenchmark, LkDllCost, LkUpdate, LkMults, LkGForce, LkWearSpread, LkButtonLog, LkLayouts, LkOther };
 
     int ListKindFor(int code)
     {
@@ -555,6 +572,8 @@ namespace
         case 1028: return LkGapBox;     case 1030: return LkBenchmark;  case kUpdateCheckCode: return LkUpdate;
         case 1044: return LkFfbLevel;   case 1035: return LkGForce;     case 1036: return LkWearSpread;  case 1037: return LkMults;
         case 1045: return LkPedal;
+        case 1046: return LkButtonLog;
+        case 1047: return LkLayouts;
         case 1041: case 1042: return LkCarNum;
         default: return LkOther;
         }
@@ -598,6 +617,7 @@ namespace
         case LkMults: return "Session multipliers";
         case LkGForce: return "G-force";
         case LkWearSpread: return "Tyre wear spread";
+        case LkButtonLog: return "Button log";
         default: return nullptr;   // no box of its own (update check)
         }
     }
@@ -663,6 +683,8 @@ namespace
                            for (int i = -1; i <= 1; ++i) { line(-0.55f, i * 0.3f, -0.9f, i * 0.3f); line(0.55f, i * 0.3f, 0.9f, i * 0.3f); } break;
         case LkGForce:     ring(0, 0, 0.9f); ring(0, 0, 0.45f); dot(0.3f, -0.35f, 0.22f); break;
         case LkWearSpread: line(-0.85f, 0, 0.85f, 0); frame(0, 0, 0.4f, 0.4f); line(0.05f, -0.4f, 0.05f, 0.4f); break;
+        case LkLayouts:   frame(-0.45f, -0.45f, 0.35f, 0.35f); frame(0.45f, -0.45f, 0.35f, 0.35f); frame(-0.45f, 0.45f, 0.35f, 0.35f); frame(0.45f, 0.45f, 0.35f, 0.35f); break;
+        case LkButtonLog: ring(-0.5f, 0, 0.35f); line(0.05f, -0.5f, 0.85f, -0.5f); line(0.05f, 0, 0.85f, 0); line(0.05f, 0.5f, 0.85f, 0.5f); break;
         default:           dot(0, 0, 0.3f); break;
         }
     }
@@ -804,7 +826,8 @@ namespace
     // the system has seen the key (SimHub, Discord, ...), and a slow one
     // held the render thread up for milliseconds.
     enum { kKeyFov, kKeyMixture, kKeyTc, kKeyTcCut, kKeyTcSlip, kKeyHeadlights, kKeyFrontArb, kKeyRearArb, kKeyAbs, kKeyBias, kKeySeatX, kKeySeatY, kKeyEscape, kKeyCount };
-    struct KeyPress { int which; bool up; int scan = 0; };   // scan > 0: send this DIK code instead (Toggle Cursor tap)
+    // scan > 0: send this DIK code instead (Toggle Cursor tap, quick chat); chat: a quick-chat message.
+    struct KeyPress { int which; bool up; int scan = 0; bool chat = false; };
     // Filled by Poll (render thread), emptied by PumpKeyPresses (input
     // thread). The lock is only held to add or take an entry.
     SRWLOCK g_keyQueueLock = SRWLOCK_INIT;
@@ -818,6 +841,7 @@ namespace
     // keys just after, since a numpad send key reads back as Insert/Home/...
     // with NumLock off (review F190).
     std::atomic<ULONGLONG> g_lastSendMs{ 0 };
+    std::atomic<ULONGLONG> g_chatSentMs{ 0 };  // "Sent" flash: set once a quick-chat key really went out
     // rF2's Toggle Cursor key, to be tapped once (down and up together) for
     // turning layout mode on; -1 = nothing to send. Not part of the timed
     // queue -- it never was -- so it goes out at once.
@@ -935,6 +959,15 @@ namespace
         return SendInput(1, &in, sizeof(in));
     }
 
+    // rF2 is the program in front (any of its windows).
+    bool GameInFront()
+    {
+        DWORD pid = 0;
+        const HWND fg = GetForegroundWindow();
+        if (fg) GetWindowThreadProcessId(fg, &pid);
+        return pid == GetCurrentProcessId();
+    }
+
     // Input thread, every pass (or Poll, if that thread could not start).
     void PumpKeyPresses()
     {
@@ -968,18 +1001,13 @@ namespace
         // Only into rF2 itself: with another program in front (Discord on a
         // second screen) the keys would be typed there. Dropped, not kept, so
         // a burst does not go out on alt-tab back (review F189/F200).
+        if (!GameInFront())
         {
-            DWORD pid = 0;
-            const HWND fg = GetForegroundWindow();
-            if (fg) GetWindowThreadProcessId(fg, &pid);
-            if (pid != GetCurrentProcessId())
-            {
-                AcquireSRWLockExclusive(&g_keyQueueLock);
-                g_keyQueue.clear();
-                ReleaseSRWLockExclusive(&g_keyQueueLock);
-                g_escapeTap.store(false);
-                return;
-            }
+            AcquireSRWLockExclusive(&g_keyQueueLock);
+            g_keyQueue.clear();
+            ReleaseSRWLockExclusive(&g_keyQueueLock);
+            g_escapeTap.store(false);
+            return;
         }
         if (g_escapeTap.exchange(false))
         {
@@ -1003,8 +1031,12 @@ namespace
         if (dik <= 0 || dik > 0xFF) return;   // unbound: the press is dropped (and not counted)
         g_heldScan = static_cast<WORD>(dik);
         g_lastSendMs.store(nowMs);
-        if (SendScan(g_heldScan, false) == 1 && kp.scan <= 0 && kp.which >= 0 && kp.which < kKeyCount)
-            g_keyNetSteps[kp.which].fetch_add(kp.up ? 1 : -1);
+        if (SendScan(g_heldScan, false) == 1)
+        {
+            if (kp.chat) g_chatSentMs.store(nowMs);
+            else if (kp.scan <= 0 && kp.which >= 0 && kp.which < kKeyCount)
+                g_keyNetSteps[kp.which].fetch_add(kp.up ? 1 : -1);
+        }
         s_pressedAt = nowMs;
     }
 
@@ -1185,7 +1217,6 @@ namespace
     int g_chatCount = 0;
     std::atomic<int> g_chatSel{ 0 };
     std::atomic<ULONGLONG> g_chatMs{ 0 };      // last stick use; 0 = closed
-    std::atomic<ULONGLONG> g_chatSentMs{ 0 };  // "Sent" flash
     const ULONGLONG kChatHoldMs = 4000;
 
     // --- Stick menus (2026-12-12). Flick right for the next list, left for the
@@ -1324,6 +1355,7 @@ namespace
             std::string j;
             if (w.path[0] && ReadFileText(w.path, j))
             {
+                ButtonLog::OnControllerJson(j);
                 for (int i = 0; i < kKeyCount; ++i)
                     for (int d = 0; d < 2; ++d)
                     {
@@ -1339,7 +1371,7 @@ namespace
         ReleaseSRWLockExclusive(&g_cursorKeyLock);
     }
 
-    // An element's Ctrl+Shift key (virtual-key code; <= 0 = unassigned).
+    // An element's hotkey (virtual-key code, see kCtrlOnly; <= 0 = unassigned).
     int ElementKey(const ShortcutConfig& cfg, int e)
     {
         switch (e)
@@ -1425,11 +1457,14 @@ namespace
         if (GetTickCount64() - lastPollMs > 250)
             return;
         const ShortcutConfig& cfg = g_shortcutConfig;
-        // Ctrl AND Shift, deliberately: Ctrl+<letter> alone collides with plenty
-        // of the sim's own bindings, and Shift alone is a common in-car control.
+        // Keys typed into another program are not counted; the "was" states
+        // still follow them, so a key held across alt-tab is not a press.
+        const bool inFront = GameInFront();
+        // Ctrl AND Shift by default, deliberately: Ctrl+<letter> alone collides with
+        // plenty of the sim's own bindings, and Shift alone is a common in-car control.
+        // A key written "Ctrl+X" in the INI (kCtrlOnly) is Ctrl without Shift.
         const bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
         const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
-        const bool modifiers = ctrl && shift;
         for (int h = 0; h < kHotCount; ++h)
         {
             // For A-Z the virtual-key code IS the uppercase ASCII value, which is
@@ -1437,8 +1472,12 @@ namespace
             // (see ShortcutConfig) -- GetAsyncKeyState takes 1-254, so this is
             // skipped entirely rather than passing 0 to it.
             const int key = HotKey(cfg, h);
-            const bool down = key > 0 && modifiers && (GetAsyncKeyState(key) & 0x8000) != 0;
-            if (down && !ks.hotWas[h])
+            const bool ctrlOnly = (key & ShortcutConfig::kCtrlOnly) != 0;
+            const bool down = key > 0 && ctrl && (shift || ctrlOnly)
+                && (GetAsyncKeyState(key & ~ShortcutConfig::kCtrlOnly) & 0x8000) != 0;
+            // Shift is checked at the press only, so letting go of Shift first
+            // after Ctrl+Shift+X does not fire Ctrl+X.
+            if (down && !ks.hotWas[h] && inFront && !(ctrlOnly && shift))
                 g_hotPresses[h].fetch_add(1);
             ks.hotWas[h] = down;
         }
@@ -1455,7 +1494,7 @@ namespace
         for (int k = 0; k < 6; ++k)
         {
             const bool down = (GetAsyncKeyState(keys[k]) & 0x8000) != 0;
-            if (down && !ks.padWas[k] && !justSent)
+            if (down && !ks.padWas[k] && !justSent && inFront)
             {
                 const int dir = (k % 2 == 0) ? 1 : -1;   // even = up
                 if (g_shortcutConfig.mozaKsWheel)   // the same keys stand in for the KS's three rotaries
@@ -1470,7 +1509,7 @@ namespace
         // testing on the keyboard. Same down-edge rule as the keys above.
         {
             const bool down = (GetAsyncKeyState(VK_RETURN) & 0x8000) != 0;
-            if (down && !ks.enterWas && !justSent)
+            if (down && !ks.enterWas && !justSent && inFront)
                 g_elemToggles.fetch_add(1);
             ks.enterWas = down;
         }
@@ -1508,6 +1547,11 @@ namespace
         IDirectInputDevice8W* dev[16] = {};
         GUID guid[16] = {};
         int buttonCount[16] = {};       // buttons each device says it has
+        // Last read of each device's buttons, for the button log's new-press
+        // test; primed = read once since it was opened (held buttons at open
+        // are not presses).
+        unsigned char prev[16][128] = {};
+        bool primed[16] = {};
         int count = 0;
         int mostCount = 0;              // most devices open at once so far
         bool scanned = false;           // the first look has been done
@@ -1537,6 +1581,7 @@ namespace
         // never taken for one that is missing a configured button.
         st.buttonCount[st.count] = SUCCEEDED(d->GetCapabilities(&caps)) ? static_cast<int>(caps.dwButtons) : 128;
         d->Acquire();
+        st.primed[st.count] = false;
         st.guid[st.count] = inst->guidInstance;
         st.dev[st.count++] = d;
         return DIENUM_CONTINUE;
@@ -1551,6 +1596,8 @@ namespace
         st.dev[i] = st.dev[st.count];
         st.guid[i] = st.guid[st.count];
         st.buttonCount[i] = st.buttonCount[st.count];
+        memcpy(st.prev[i], st.prev[st.count], sizeof(st.prev[i]));
+        st.primed[i] = st.primed[st.count];
         st.dev[st.count] = nullptr;
     }
 
@@ -1572,7 +1619,8 @@ namespace
     // device failed, so with 0 controllers found at startup (a log of
     // 2026-11-23) the wheel buttons stayed dead the whole session. A device
     // that works is never touched by a later look.
-    void ReadWheelButtons(DiState& st, int maxBtn, unsigned char* buttons)
+    // report: new presses go to the button log (ButtonLog.h).
+    void ReadWheelButtons(DiState& st, int maxBtn, unsigned char* buttons, bool report)
     {
         if (maxBtn <= 0)
             return;
@@ -1649,7 +1697,14 @@ namespace
                 continue;   // slot i now holds the last device, not yet read
             }
             for (int b = 0; b < 128; ++b)
-                buttons[b] |= (js.rgbButtons[b] & 0x80) ? 1 : 0;
+            {
+                const unsigned char down = (js.rgbButtons[b] & 0x80) ? 1 : 0;
+                buttons[b] |= down;
+                if (report && st.primed[i] && down && !st.prev[i][b])
+                    ButtonLog::OnPress(st.guid[i], b + 1);
+                st.prev[i][b] = down;
+            }
+            st.primed[i] = true;
             ++i;
         }
     }
@@ -1743,7 +1798,10 @@ namespace
             // they do not all go out at once on return (review F200). The
             // "was" states still follow the buttons.
             const bool live = GetTickCount64() - g_lastPollMs.load(std::memory_order_relaxed) <= 250;
-            ReadWheelButtons(st, hudOn ? MaxWheelButton() : 0, buttons);
+            // The button log reads every button of every controller, so
+            // DirectInput runs for it even with no wheel button set.
+            ReadWheelButtons(st, hudOn ? (std::max)(MaxWheelButton(), ButtonLog::Wanted() ? 1 : 0) : 0, buttons,
+                             live && ButtonLog::Wanted() && g_inRealtime.load(std::memory_order_relaxed));
             escapePair.Update(buttons, live);
 
             // Each watched button and where its press goes.
@@ -1781,7 +1839,9 @@ namespace
                 const bool chDn = ButtonDown(buttons, sc.chatDownButton);
                 const bool chSend = ButtonDown(buttons, sc.chatSendButton);
                 ULONGLONG opened = g_chatMs.load();
-                if (opened && nowMs - opened > kChatHoldMs) { g_chatMs.store(0); opened = 0; }
+                // Only in the car: Poll drops queued keys anywhere else.
+                const bool inCar = g_inRealtime.load(std::memory_order_relaxed);
+                if (opened && (!inCar || nowMs - opened > kChatHoldMs)) { g_chatMs.store(0); opened = 0; }
                 // A stick menu has the stick while it is open; left/right open
                 // one, also over the messages. Held up/down repeats in a menu
                 // (the function list is long).
@@ -1801,7 +1861,7 @@ namespace
                     if (live) AssignInput(move, side, press, nowMs);
                     g_chatMs.store(0);
                 }
-                else if (live && ((chUp && !chUpWas) || (chDn && !chDnWas)))
+                else if (live && inCar && ((chUp && !chUpWas) || (chDn && !chDnWas)))
                 {
                     if (!opened)
                     {
@@ -1828,9 +1888,9 @@ namespace
                         AcquireSRWLockExclusive(&g_keyQueueLock);
                         KeyPress t = { kKeyCount, false };
                         t.scan = scan;
+                        t.chat = true;
                         g_keyQueue.push_back(t);
                         ReleaseSRWLockExclusive(&g_keyQueueLock);
-                        g_chatSentMs.store(nowMs);
                     }
                     g_chatMs.store(0);
                 }
@@ -1890,6 +1950,35 @@ namespace
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         return static_cast<double>(now.QuadPart - then.QuadPart) / static_cast<double>(g_freq.QuadPart);
+    }
+
+    // Breaks a message into at most kMessageLines lines no wider than maxW, at
+    // spaces (inside a word only when that word alone is too long). Returns the
+    // number of lines, 0 = it needs more.
+    const int kMessageLines = 3;
+    int WrapMessage(const Renderer& rd, const char* text, float maxW, float px, char (&lines)[kMessageLines][sizeof(g_toastText)])
+    {
+        int n = 0;
+        while (*text == ' ') ++text;
+        while (*text)
+        {
+            if (n == kMessageLines) return 0;
+            char* line = lines[n++];
+            size_t len = 0, brk = 0;
+            while (text[len] && len + 1 < sizeof(lines[0]))
+            {
+                line[len] = text[len];
+                line[len + 1] = 0;
+                if (len > 0 && rd.MeasureText(line, px) > maxW) break;
+                ++len;
+                if (!text[len] || text[len] == ' ') brk = len;
+            }
+            if (brk == 0) brk = len;
+            line[brk] = 0;
+            text += brk;
+            while (*text == ' ') ++text;
+        }
+        return n;
     }
 
     void ShowPopup(Popup kind, double holdSeconds)
@@ -2013,6 +2102,8 @@ namespace
         case 42: return "Other classes in off-white";
         case 44: return "  FFB strength: vertical, with spread";
         case 45: return "  ABS in pedal trace (this car)";
+        case 46: return "Button log (wheel presses)";
+        case 47: return "HUD layouts (reset to tiled / use saved)";
         default: return "Reset timing tower (gaps return after one lap)";
         }
     }
@@ -2043,6 +2134,7 @@ namespace
         case 42: return g_relativeTimingConfig.dimOtherClasses;
         case 44: return g_ffbLevelConfig.vertical;
         case 45: return g_pedalConfig.absTrace != 0;
+        case 46: return g_buttonLogConfig.enabled;
         default: return true;
         }
     }
@@ -2131,6 +2223,13 @@ namespace
         case 45:
             g_pedalConfig.absTrace = g_pedalConfig.absTrace ? 0 : 1;   // saved with the car's layout
             break;
+        case 46:
+            g_buttonLogConfig.enabled = !g_buttonLogConfig.enabled;
+            Config::WriteBool("ButtonLog", "Enabled", g_buttonLogConfig.enabled);
+            break;
+        case 47:
+            CarLayout::RequestChooser();   // opened on the render thread
+            break;
         case 44:
             g_ffbLevelConfig.vertical = !g_ffbLevelConfig.vertical;
             Config::WriteBool("FfbLevel", "Vertical", g_ffbLevelConfig.vertical);
@@ -2173,7 +2272,7 @@ namespace
             { "Fuel save", nullptr, 1019 }, { "Tyre wear target", nullptr, 1020 }, { "Engine temps", nullptr, 1021 },
             { "FFB strength", nullptr, 1022 }, { "Track conditions", nullptr, 1023 }, { "Gap box", nullptr, 1028 },
             { "Benchmark", nullptr, 1030 }, { "Brake temps", nullptr, 1031 },
-            { "G-force", nullptr, 1035 }, { "Tyre wear spread", nullptr, 1036 }, { "Session multipliers", nullptr, 1037 },
+            { "G-force", nullptr, 1035 }, { "Tyre wear spread", nullptr, 1036 }, { "Session multipliers", nullptr, 1037 }, { "Button log", nullptr, 1046 },
         };
         for (const auto& m : kMap)
         {
@@ -2206,7 +2305,7 @@ void Shortcuts::ShowAllPanels()
             && !ListEntryOn(code))
             ToggleListEntry(code);
     // The boxes kept outside the element list (not the column options).
-    static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036, 1037 };
+    static const int kExtra[] = { 1019, 1020, 1021, 1022, 1023, 1028, 1030, 1031, 1035, 1036, 1037, 1046 };
     for (int c : kExtra)
         if (!ListEntryOn(c))
             ToggleListEntry(c);
@@ -2322,10 +2421,9 @@ void Shortcuts::Poll()
             g_lapDelta.DescribePersonalBest(what, sizeof(what));
             g_pbArmed = true;
             QueryPerformanceCounter(&g_pbArmTime);
-            char kn[16];
-            Config::KeyName(cfg.resetPersonalBest, kn, sizeof(kn));
-            sprintf_s(g_toastText, "Delete personal best (%s)? Press Ctrl+Shift+%s again",
-                      what, kn);
+            char kn[24];
+            Config::ShortcutText(cfg.resetPersonalBest, kn, sizeof(kn));
+            sprintf_s(g_toastText, "Delete personal best (%s)? Press %s again", what, kn);
             ShowPopup(Popup::Toast, cfg.resetConfirmSeconds);
         }
     }
@@ -2333,8 +2431,8 @@ void Shortcuts::Poll()
     if (g_pbArmed && SecondsSince(g_pbArmTime) > cfg.resetConfirmSeconds)
         g_pbArmed = false;
 
-    // Layout mode: drag panels with the mouse. Announced with a toast as well
-    // as Layout's own banner, because it changes what a mouse click does.
+    // Layout mode: drag panels with the mouse. Layout's own banner announces
+    // it, so no message here; one still showing is cleared off the banner.
     for (int n = TakePresses(kHotLayout); n > 0; --n)
     {
         Layout::Toggle();
@@ -2352,10 +2450,7 @@ void Shortcuts::Poll()
                 // by the input thread (see PumpKeyPresses).
                 if (!Layout::IsCursorVisible() && cursorKey.haveScan)
                     g_tapScan.store(cursorKey.scanCode);
-
-                sprintf_s(g_toastText, "Layout mode ON -- enable the mouse cursor to drag (Toggle Cursor: %s)",
-                          cursorKey.name);
-                ShowPopup(Popup::Toast, 4.0);
+                g_popup = Popup::None;
             }
             else
             {
@@ -2816,11 +2911,10 @@ void Shortcuts::NoteRealtime(bool inRealtime)
     if (PopupAlpha() > 0.0f && g_popup != Popup::Hint)
         return;
 
-    char listKey[16], layoutKey[16];
-    Config::KeyName(g_shortcutConfig.list, listKey, sizeof(listKey));
-    Config::KeyName(g_shortcutConfig.layoutMode, layoutKey, sizeof(layoutKey));
-    sprintf_s(g_toastText, "Ctrl+Shift+%s for shortcuts, Ctrl+Shift+%s to edit layout",
-              listKey, layoutKey);
+    char listKey[24], layoutKey[24];
+    Config::ShortcutText(g_shortcutConfig.list, listKey, sizeof(listKey));
+    Config::ShortcutText(g_shortcutConfig.layoutMode, layoutKey, sizeof(layoutKey));
+    sprintf_s(g_toastText, "%s for shortcuts, %s to edit layout", listKey, layoutKey);
     ShowPopup(Popup::Hint, g_shortcutConfig.startupHintSeconds);
     g_hintShownThisSession = true;
 }
@@ -2873,15 +2967,15 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         const float infoPx = textPx * 0.85f;
         const int kMaxLines = ElementCount + 80;
         char lines[kMaxLines][96];         // info rows only: full text
-        char keyPart[kMaxLines][24];       // hotkey rows: "Ctrl+Shift+X"
+        char keyPart[kMaxLines][24];       // hotkey rows: "Ctrl+Shift+X", empty = no key
         char labelPart[kMaxLines][80];     // hotkey rows: the label after the key column
         int rowElementIndex[kMaxLines];   // -1 = not a toggleable element row
         bool rowIsInfo[kMaxLines];        // dimmer, smaller -- not a hotkey at all
         int rowCustom[kMaxLines];         // -1, or a menu-setting row id (see addSettingRow)
         int rowGroup[kMaxLines];          // -1, or index into kGroupName (heading + its rows)
         int rowKind[kMaxLines];           // -1, or a ListKind (entry rows in a group)
-        bool hiddenSuffixRow[kMaxLines];  // element rows that can show "   (hidden)"
-        for (int i = 0; i < kMaxLines; ++i) { rowCustom[i] = -1; rowGroup[i] = -1; rowKind[i] = -1; hiddenSuffixRow[i] = false; }
+        const char* offSuffix[kMaxLines]; // rows that show this after the label while off (nullptr = none)
+        for (int i = 0; i < kMaxLines; ++i) { rowCustom[i] = -1; rowGroup[i] = -1; rowKind[i] = -1; offSuffix[i] = nullptr; }
         int n = 0;
         float widest = renderer.MeasureText("Overlay shortcuts", titlePx) + titlePx * 1.5f + sizeBoxesW;
         // The key text varies in width ("1" vs "Ctrl+Shift+F1"), so the
@@ -2915,21 +3009,20 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             if (w > widest) widest = w;
             ++n;
         };
-        // key <= 0 means unassigned (see ShortcutConfig) -- shown as a bare
-        // "Unassigned" rather than the nonsensical "Ctrl+Shift+Unassigned".
-        auto addActionRow = [&](int key, const char* label)
+        // key <= 0 means unassigned (see ShortcutConfig). A row that can be
+        // clicked leaves the key column empty then; the actions, which only
+        // have a key, say "Unassigned" (addAction).
+        auto addActionRow = [&](int key, const char* label, const char* noKey = "")
         {
             if (n >= kMaxLines)
                 return;
             if (key <= 0)
             {
-                strcpy_s(keyPart[n], "Unassigned");
+                strcpy_s(keyPart[n], noKey);
             }
             else
             {
-                char kn[16];
-                Config::KeyName(key, kn, sizeof(kn));
-                sprintf_s(keyPart[n], "Ctrl+Shift+%s", kn);
+                Config::ShortcutText(key, keyPart[n], sizeof(keyPart[n]));
             }
             strcpy_s(labelPart[n], label);
             rowElementIndex[n] = -1;
@@ -2940,7 +3033,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         };
         auto addAction = [&](int key, const char* label)
         {
-            addActionRow(key, label);
+            addActionRow(key, label, "Unassigned");
         };
         auto addElement = [&](int elemIndex)
         {
@@ -2955,9 +3048,9 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             if (n > before)
                 rowElementIndex[n - 1] = elemIndex;
             // Registered at its biggest size (user, 2026-12-01): reserve the
-            // "(hidden)" suffix width whether or not it is shown now.
+            // suffix's width whether or not it is shown now.
             if (n > before)
-                hiddenSuffixRow[n - 1] = true;
+                offSuffix[n - 1] = OffSuffix(elemIndex);
         };
 
         // How to actually USE the list -- not hotkeys, so they carry no key
@@ -2998,10 +3091,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             const int before = n;
             addActionRow(0, label);
             if (n > before)
-            {
-                strcpy_s(keyPart[n - 1], "Click");
                 rowCustom[n - 1] = id;
-            }
         };
 
         // Every panel and on/off option, in groups (kListOrder, shared with
@@ -3021,11 +3111,11 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                       g_coverBoxConfig.count < CoverBoxConfig::kMaxBoxes ? "click to add one" : "the most there can be");
             const int before = n;
             addActionRow(0, coverLine);
-            if (n > before) { strcpy_s(keyPart[n - 1], "Click"); rowCustom[n - 1] = 16; }
+            if (n > before) rowCustom[n - 1] = 16;
             strcpy_s(coverRemoveLine, "  Remove the last cover box");
             const int beforeRemove = n;
             addActionRow(0, coverRemoveLine);
-            if (n > beforeRemove) { strcpy_s(keyPart[n - 1], "Click"); rowCustom[n - 1] = 90; }
+            if (n > beforeRemove) rowCustom[n - 1] = 90;
             coverGreyRow = n;
             sprintf_s(coverGreyLabel, "  Cover box shade (%d%% white)",
                       static_cast<int>(g_coverBoxConfig.grey * 100.0f + 0.5f));
@@ -3046,10 +3136,12 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             {
                 const int id = code - 1000;
                 char line[80];
-                if (code == kResetTowerCode) sprintf_s(line, ">> %s", ListEntryLabel(code));
-                else sprintf_s(line, "%s%s", ListEntryLabel(code),
-                               ListEntryOn(code) ? "" : (code == kUpdateCheckCode ? "   (off)" : "   (hidden)"));
+                const bool action = code == kResetTowerCode || code == kLayoutsCode;
+                if (action) sprintf_s(line, ">> %s", ListEntryLabel(code));
+                else sprintf_s(line, "%s%s", ListEntryLabel(code), ListEntryOn(code) ? "" : OffSuffix(code));
                 addSettingRow(id, line);
+                if (n > before && !action)
+                    offSuffix[n - 1] = OffSuffix(code);
             }
             // Tag the row(s) just added with their group and, for entries,
             // what they show (icon, screen-map box).
@@ -3122,8 +3214,10 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 addInfo(mapRotLabel);
                 sprintf_s(mapLine, "  [%c] Track map mirrored", TrackMap::Mirrored() ? 'x' : ' ');
                 addSettingRow(14, mapLine);
-                addSettingRow(15, TrackMap::Rerecording() ? ">> Re-recording map on the next clean lap (click to cancel)"
-                                                          : ">> Re-record this track map");
+                // Not for a map from the track's own AI file: that file wins again next session.
+                if (!TrackMap::FromTrackFile())
+                    addSettingRow(15, TrackMap::Rerecording() ? ">> Re-recording map on the next clean lap (click to cancel)"
+                                                              : ">> Re-record this track map");
             }
         }
 
@@ -3172,8 +3266,8 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         {
             if (rowIsInfo[i]) continue;
             float w = labelColumnX + tmplW(labelPart[i], textPx);
-            if (hiddenSuffixRow[i] && !strstr(labelPart[i], "(hidden)"))
-                w += renderer.MeasureText("   (hidden)", textPx);
+            if (offSuffix[i] && !strstr(labelPart[i], offSuffix[i]))
+                w += renderer.MeasureText(offSuffix[i], textPx);
             if (w > widest) widest = w;
         }
         // Rows that cycle through named options: reserve the longest option.
@@ -3932,7 +4026,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 Config::WriteBool("DllCost", "ShowBoxStats", g_dllCostConfig.showBoxStats);
                 break;
             case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 27: case 28: case 29:
-            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 41: case 42: case 44: case 45:
+            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 41: case 42: case 44: case 45: case 46:
                 ToggleListEntry(1000 + rowCustom[hoveredRow]);
                 break;
             case 26:
@@ -3940,19 +4034,16 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 strcpy_s(g_toastText, "Timing tower reset");
                 ShowPopup(Popup::Toast, 1.5);
                 break;
+            case 47:
+                ToggleListEntry(kLayoutsCode);
+                break;
             }
             QueryPerformanceCounter(&g_listTime);
         }
         else if (clickEdge && hoveredRow >= 0)
         {
-            const int code = rowElementIndex[hoveredRow];
-            ToggleListEntry(code);
-            if (g_popup != Popup::Warning)
-            {
-                sprintf_s(g_toastText, "%s %s", ListEntryLabel(code),
-                          code == kUpdateCheckCode ? (ListEntryOn(code) ? "on" : "off") : (ListEntryOn(code) ? "shown" : "hidden"));
-                ShowPopup(Popup::Toast, 1.5);
-            }
+            // No message: the row itself shows on / off.
+            ToggleListEntry(rowElementIndex[hoveredRow]);
             // Unlike a hotkey, clicking does NOT close the list: the whole
             // point is turning several things on and off in a row. The idle
             // timer is restarted instead, so it stays up while being used.
@@ -4035,34 +4126,53 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
 
     // --- Transient message (toggle confirmation, startup hint, INI warning)
     const float alpha = PopupAlpha();
-    if (alpha > 0.0f)
+    // In layout mode its place is registered (not drawn) even with no message
+    // showing, so it can be dragged and resized.
+    if (alpha > 0.0f || (Layout::Active() && cfg.enabled && cfg.showOverlay))
     {
         renderer.BeginTopLayer(); // review F148
         const float msgScale = uiScale * cfg.messageScale;
-        const float textPx = (g_popup == Popup::Warning ? 38.0f : 44.0f) * msgScale;
+        const bool warn = (g_popup == Popup::Warning);
+        const float fullPx = 44.0f * msgScale;
+        const float textPx = warn ? 38.0f * msgScale : fullPx;
         const float padding = 20.0f * msgScale;
         const float centerX = screenWidth * cfg.messageCenterXFraction;
         const float centerY = screenHeight * cfg.messageCenterYFraction;
         // Registered at its biggest size (user, 2026-12-01): a fixed 40-character
-        // template width; a longer message is drawn smaller to fit inside it,
-        // the background is always the whole width (2026-12-14).
-        const float maxTextW = renderer.MeasureText("Layout mode ON -- enable the mouse cursor", textPx);
-        const float fullTextW = renderer.MeasureText(g_toastText, textPx);
-        const float fitPx = fullTextW > maxTextW ? textPx * (maxTextW / fullTextW) : textPx;
-        const float regHalfW = maxTextW * 0.5f + padding;
-        const float halfW = regHalfW;
-        const float halfH = textPx * 0.5f + padding;
+        // template width and three lines of the smaller text. A longer message is
+        // drawn smaller, down to 70 %, then in up to three lines. The background
+        // is always the whole width (2026-12-14), as tall as the lines need.
+        const float kMinFit = 0.7f, kLinePitch = 1.15f;
+        const float maxTextW = renderer.MeasureText("Layout mode ON -- enable the mouse cursor", fullPx);
+        const float halfW = maxTextW * 0.5f + padding;
+        const float regHalfH = fullPx * kMinFit * (1.0f + (kMessageLines - 1) * kLinePitch) * 0.5f + padding;
 
         Layout::Register("Messages", "Shortcuts", "MessageCenterXFraction", "MessageCenterYFraction",
                          &g_shortcutConfig.messageCenterXFraction, &g_shortcutConfig.messageCenterYFraction,
-                         centerX, centerY, regHalfW, halfH,
+                         centerX, centerY, halfW, regHalfH,
                          &g_shortcutConfig.messageScale, "MessageScale");
 
-        const bool warn = (g_popup == Popup::Warning);
-        renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, 10.0f * msgScale, 0.0f,
-                                      warn ? 0.35f : 0.08f, warn ? 0.06f : 0.08f, warn ? 0.06f : 0.08f, 0.6f * alpha);
-        renderer.AddText(centerX, centerY - fitPx * 0.5f, g_toastText, fitPx,
-                         1.0f, warn ? 0.7f : 1.0f, warn ? 0.4f : 1.0f, alpha, Renderer::HAlign::Center);
+        if (alpha > 0.0f)
+        {
+            char lines[kMessageLines][sizeof(g_toastText)];
+            const float textW = renderer.MeasureText(g_toastText, textPx);
+            const float fit = textW > maxTextW ? maxTextW / textW : 1.0f;
+            float px = textPx * fit;
+            int lineCount = 0;
+            if (fit < kMinFit)
+                for (float f = kMinFit; f > fit && lineCount == 0; f *= 0.92f)
+                {
+                    lineCount = WrapMessage(renderer, g_toastText, maxTextW, textPx * f, lines);
+                    if (lineCount) px = textPx * f;
+                }
+            if (lineCount == 0) { strcpy_s(lines[0], g_toastText); lineCount = 1; }
+            const float halfH = px * (1.0f + (lineCount - 1) * kLinePitch) * 0.5f + (lineCount == 1 ? (textPx - px) * 0.5f : 0.0f) + padding;
+            renderer.AddFilledRoundedRect(centerX, centerY, halfW, halfH, 10.0f * msgScale, 0.0f,
+                                          warn ? 0.35f : 0.08f, warn ? 0.06f : 0.08f, warn ? 0.06f : 0.08f, 0.6f * alpha);
+            for (int i = 0; i < lineCount; ++i)
+                renderer.AddText(centerX, centerY + px * ((i - (lineCount - 1) * 0.5f) * kLinePitch - 0.5f), lines[i], px,
+                                 1.0f, warn ? 0.7f : 1.0f, warn ? 0.4f : 1.0f, alpha, Renderer::HAlign::Center);
+        }
     }
 
     // --- Rotary setting box. For 10 s after the centre rotary / on-off
@@ -4082,7 +4192,8 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     // on/off list on the right (DrawScrollList: fixed width, numbered).
     // Not with the overlay switched off or shortcuts disabled (review F207).
     // Always on screen only when knob wheel buttons are set; otherwise for a
-    // few seconds after a knob key is used (Micha / user, 2026-12-01).
+    // few seconds after a knob key is used (Micha / user, 2026-12-01). Not
+    // kept up while the shortcut list is open: it would cover its bottom rows.
     const ShortcutConfig wheel = WheelConfig();
     const bool ksMode = wheel.mozaKsWheel;
     const bool assigning = AssignOpen();
@@ -4092,7 +4203,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     const bool knobRecentlyUsed = (g_knobUseTime.QuadPart != 0 && SecondsSince(g_knobUseTime) <= 5.0)
                                || (g_elemSelTime.QuadPart != 0 && SecondsSince(g_elemSelTime) <= 10.5);
     if (cfg.enabled && cfg.showOverlay && (cfg.showKnobBox || assigning) && g_inRealtime.load(std::memory_order_relaxed)
-        && (knobButtonsSet || knobRecentlyUsed || assigning || Layout::Active()))
+        && ((knobButtonsSet && !g_listOpen) || knobRecentlyUsed || assigning || Layout::Active()))
     {
         renderer.BeginTopLayer(); // review F148
         const float s = uiScale * cfg.knobBoxScale;
@@ -4269,11 +4380,14 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             strcpy_s(elemCaption, kNoWheelHint);
             strcpy_s(knobCaption, kNoWheelHint);
         }
+        const bool picking = assigning && g_asgStage.load() == kMenuFunctions;
+        const bool onOffShown = elemView > 0.0f && !(oneBox && picking);
         // The right box shows either the on/off list or the right knob's list:
         // both use the size of the bigger one, so it never changes size when
         // they swap (user, 2026-12-01).
         float rightNameW = 0.0f;
         int rightRows = 0;
+        if (onOffShown || picking || arranging || nb > 0.0f)   // only while a list is drawn
         {
             char nm[160];
             int n = 0;
@@ -4295,8 +4409,6 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         }
         // The six wheel menus share one box (user, 2026-12-14): the on/off list,
         // then the function list of each control, with a strip of tiles on top.
-        const bool picking = assigning && g_asgStage.load() == kMenuFunctions;
-        const bool onOffShown = elemView > 0.0f && !(oneBox && picking);
         if (onOffShown || (arranging && !oneBox))
         {
             // Entries only (headings skipped), in list order.
@@ -4312,6 +4424,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                                val[0] = '\0';
                                if (idx == kCloseEntry) { strcpy_s(name, 128, "<< ESC  (close chat / back to garage)"); r = g = b = 0.9f; return; }
                                if (idx == kResetTowerCode) { strcpy_s(name, 128, ListEntryLabel(idx)); strcpy_s(val, 64, "press to reset"); r = g = b = 0.9f; return; }
+                               if (idx == kLayoutsCode) { strcpy_s(name, 128, ListEntryLabel(idx)); strcpy_s(val, 64, "press to open"); r = g = b = 0.9f; return; }
                                const bool on = ListEntryOn(idx);
                                strcpy_s(name, 128, ListEntryLabel(idx));
                                strcpy_s(val, 64, on ? "ON" : "OFF");

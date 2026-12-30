@@ -43,6 +43,7 @@ BenchmarkConfig g_benchmarkConfig;
 FfbLevelConfig g_ffbLevelConfig;
 GForceConfig g_gForceConfig;
 LastLapConfig g_lastLapConfig;
+ButtonLogConfig g_buttonLogConfig;
 SessionMultsConfig g_sessionMultsConfig;
 WearSpreadConfig g_wearSpreadConfig;
 ConditionsConfig g_conditionsConfig;
@@ -960,6 +961,7 @@ namespace
 "[Shortcuts]\n"
 "; Per-element visibility toggles, each Ctrl+Shift+<key>. A key is either\n"
 "; a single character (letter or digit, case does not matter) or F1..F12.\n"
+"; Written as Ctrl+<key> (e.g. Ctrl+X) it is pressed with Ctrl alone, no Shift.\n"
 "; Ctrl+Shift+<List> shows the whole list on screen, and the same hint is\n"
 "; advertised briefly whenever you start driving. With the list open and\n"
 "; the mouse cursor visible you can also just CLICK a row to toggle it.\n"
@@ -1284,7 +1286,8 @@ namespace
     // GetAsyncKeyState wants. For A-Z and 0-9 the code IS the uppercase
     // ASCII value, so those round-trip as a single character. Function keys
     // have no printable character at all, so they are written in the INI as
-    // "F1".."F12" and translated here.
+    // "F1".."F12" and translated here. "Ctrl+X" = Ctrl without Shift
+    // (ShortcutConfig::kCtrlOnly added to the code).
     int ReadKey(const char* section, const char* key, int def)
     {
         char defStr[16];
@@ -1301,6 +1304,22 @@ namespace
         while (*end) ++end;
         while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r')) *--end = 0;
 
+        // "Ctrl+X": Ctrl alone. "Ctrl+Shift+X" is the same as a bare "X".
+        int flag = 0;
+        auto prefix = [&](const char* word)
+        {
+            const size_t len = strlen(word);
+            if (_strnicmp(start, word, len) != 0) return false;
+            char* p = start + len;
+            while (*p == ' ' || *p == '\t') ++p;
+            if (*p != '+') return false;
+            for (++p; *p == ' ' || *p == '\t'; ++p) {}
+            start = p;
+            return true;
+        };
+        if (prefix("Ctrl") && !prefix("Shift"))
+            flag = ShortcutConfig::kCtrlOnly;
+
         // Explicit "unassigned" markers, checked as a FULL match rather than
         // by first character: the fallback below takes just start[0] for
         // anything else (so "r", "R" and even "Radar" all resolve to 'R'),
@@ -1315,7 +1334,7 @@ namespace
         {
             const int n = atoi(start + 1);
             if (n >= 1 && n <= 12)
-                return VK_F1 + (n - 1);
+                return (VK_F1 + (n - 1)) | flag;
             return def;
         }
 
@@ -1327,9 +1346,9 @@ namespace
             return def;
         }
         const char c = start[0];
-        if (c >= 'a' && c <= 'z') return c - 'a' + 'A';
-        if (c >= 'A' && c <= 'Z') return c;
-        if (c >= '0' && c <= '9') return c;   // VK codes for digits are their ASCII values
+        if (c >= 'a' && c <= 'z') return (c - 'a' + 'A') | flag;
+        if (c >= 'A' && c <= 'Z') return c | flag;
+        if (c >= '0' && c <= '9') return c | flag;   // VK codes for digits are their ASCII values
         return def;
     }
 }
@@ -1342,6 +1361,10 @@ namespace
     {
         struct Note { const char* section; const char* key; const char* text; };
         static const Note kNotes[] = {
+            { "ButtonLog", "MaxLines", "Button log: how many presses it lists at most (1-10)." },
+            { "ButtonLog", "VisibleSeconds", "Button log: seconds each line stays after its last press, then it fades (0.5-30)." },
+            { "ButtonLog", "IgnoreShifts", "Button log: 1 = leave out the buttons bound to shift up / down." },
+            { "ButtonLog", "IgnoreButtons", "Button log: wheel button numbers never listed, e.g. 12, 13." },
             { "GForce", "ShowRingLabels", "1 = the g value on each ring of the G-force circle, 0 = plain rings." },
             { "GForce", "TrailSeconds", "How long the G-force dot's trail takes to fade, seconds (0.5-10)." },
             { "Radar", "UseCarModel", "1 = each car's real size from its own 3D model where the game files allow." },
@@ -1525,6 +1548,7 @@ namespace
         { "WearSpread",   { 0.08f, 0.08f, 0.08f, 0.6f } },
         { "TyreSave",     { 0.08f, 0.08f, 0.08f, 0.55f } },
         { "LastLap",      { 0.05f, 0.05f, 0.05f, 0.75f } },
+        { "ButtonLog",    { 0.08f, 0.08f, 0.08f, 0.6f } },
         { "DllCost",      { 0.08f, 0.08f, 0.08f, 0.6f } },
         // Had the standings' / delta bar's background (2026-12-19).
         { "RelativeTiming", { 0.08f, 0.08f, 0.08f, 0.6f }, "GapBoxBackgroundColor" },
@@ -2542,6 +2566,17 @@ void Config::Load()
     llc.centerYFraction = ReadFloat("LastLap", "CenterYFraction", llc.centerYFraction);
     llc.scale = ReadFloat("LastLap", "Scale", llc.scale);
 
+    ButtonLogConfig& blc = g_buttonLogConfig;
+    blc.enabled = ReadBool("ButtonLog", "Enabled", blc.enabled);
+    blc.maxLines = ReadInt("ButtonLog", "MaxLines", blc.maxLines);
+    blc.maxLines = blc.maxLines < 1 ? 1 : (blc.maxLines > 10 ? 10 : blc.maxLines);
+    blc.visibleSeconds = ReadFloatClamped("ButtonLog", "VisibleSeconds", blc.visibleSeconds, 0.5f, 30.0f);
+    blc.ignoreShifts = ReadBool("ButtonLog", "IgnoreShifts", blc.ignoreShifts);
+    ReadString("ButtonLog", "IgnoreButtons", blc.ignoreButtons, sizeof(blc.ignoreButtons));
+    blc.centerXFraction = ReadFloat("ButtonLog", "CenterXFraction", blc.centerXFraction);
+    blc.centerYFraction = ReadFloat("ButtonLog", "CenterYFraction", blc.centerYFraction);
+    blc.scale = ReadFloat("ButtonLog", "Scale", blc.scale);
+
     GForceConfig& gfc = g_gForceConfig;
     gfc.enabled = ReadBool("GForce", "Enabled", gfc.enabled);
     gfc.centerXFraction = ReadFloat("GForce", "CenterXFraction", gfc.centerXFraction);
@@ -2739,6 +2774,13 @@ void Config::KeyName(int vk, char* out, size_t outSize)
         sprintf_s(out, outSize, "Unassigned");
         return;
     }
+    if (vk & ShortcutConfig::kCtrlOnly)
+    {
+        char key[16];
+        KeyName(vk & ~ShortcutConfig::kCtrlOnly, key, sizeof(key));
+        sprintf_s(out, outSize, "Ctrl+%s", key);
+        return;
+    }
     if (vk >= VK_F1 && vk <= VK_F12)
     {
         sprintf_s(out, outSize, "F%d", vk - VK_F1 + 1);
@@ -2751,6 +2793,14 @@ void Config::KeyName(int vk, char* out, size_t outSize)
         return;
     }
     sprintf_s(out, outSize, "?");
+}
+
+void Config::ShortcutText(int key, char* out, size_t n)
+{
+    char name[16];
+    KeyName(key, name, sizeof(name));
+    const bool whole = key <= 0 || (key & ShortcutConfig::kCtrlOnly);
+    sprintf_s(out, n, "%s%s", whole ? "" : "Ctrl+Shift+", name);
 }
 
 bool Config::WriteFloat(const char* section, const char* key, float value)

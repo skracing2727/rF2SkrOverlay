@@ -2,7 +2,7 @@
 #include <Windows.h>
 
 // Per-element visibility, driven by Ctrl+Shift+<letter> hotkeys whose letters
-// are all configurable in the INI ([Shortcuts]).
+// are all configurable in the INI ([Shortcuts]; "Ctrl+X" there = without Shift).
 //
 // This replaces the old Ctrl+Tab Gray-code cycle, which walked a fixed
 // sequence of combined states: with three toggles that was already eight

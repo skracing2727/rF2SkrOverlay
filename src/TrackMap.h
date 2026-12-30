@@ -47,11 +47,15 @@ namespace TrackMap
 
     void Draw(Renderer& renderer, int screenWidth, int screenHeight);
 
-    // The rotation slider and mirror button, drawn only in layout mode, under
-    // the map. Needs the swap chain's window to hit-test the cursor. Call
-    // AFTER Draw(), so the controls sit over the map's frame and act on the
-    // rectangle this frame actually used.
-    void DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd);
+    // The rotation slider and mirror button, only in layout mode, on a plate
+    // next to the map. Poll reads the mouse (it needs the swap chain's
+    // window) against the plate drawn in the last frame; call it every frame,
+    // before Layout::Poll. Draw goes after every panel and Layout::Draw: it
+    // starts a top layer of its own.
+    void PollLayoutControls(int screenWidth, int screenHeight, HWND hwnd);
+    void DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight);
+    // That plate, if it was drawn this frame.
+    bool LayoutControlsBox(float& cx, float& cy, float& halfW, float& halfH);
 
     // Writes a freshly recorded map to disk, if there is one waiting. Called
     // from the Persist thread only (at the line and out of the car, with the
@@ -76,7 +80,10 @@ namespace TrackMap
     // Re-record the loaded circuit's map from the next clean lap, replacing
     // a badly drawn one; the old map stays until the new one is in. Calling
     // it again while waiting cancels. A re-recorded map is saved as this
-    // plugin's own file, which takes priority over TinyPedal's.
+    // plugin's own file, which takes priority over TinyPedal's. Does nothing
+    // for a map from the track's own AI file, which is always read first.
     void ToggleRerecord();
     bool Rerecording();
+    // True when the map shown came from the track's own AI file.
+    bool FromTrackFile();
 }

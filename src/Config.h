@@ -109,7 +109,11 @@ struct ShortcutConfig
     float rotaryListScale = 1.0f;
     bool enabled = true;
 
-    // All bindings are Ctrl+Shift+<key>, stored as VIRTUAL-KEY CODES and
+    // Added to a key code for a key pressed with Ctrl alone, without Shift
+    // ("Ctrl+X" in the INI). Never set on an unassigned key (0).
+    static const int kCtrlOnly = 0x100;
+
+    // Bindings are Ctrl+Shift+<key> (or Ctrl+<key>, see kCtrlOnly), stored as VIRTUAL-KEY CODES and
     // written in the INI as "R", "5" or "F11" (see Config::ReadKey). 0 means
     // UNASSIGNED -- Config::KeyName prints that as "Unassigned" in the
     // on-screen list rather than a phantom key, and Shortcuts::Poll() skips
@@ -2089,6 +2093,19 @@ struct LastLapConfig
     float scale = 1.0f;
 };
 extern LastLapConfig g_lastLapConfig;
+// Button log -- see ButtonLog.h. INI [ButtonLog].
+struct ButtonLogConfig
+{
+    bool enabled = false;          // public: off until switched on
+    int maxLines = 3;               // lines shown at most (1-10)
+    float visibleSeconds = 3.0f;    // each line stays this long after its last press, then fades
+    bool ignoreShifts = true;       // leave out buttons bound to shift up / down
+    char ignoreButtons[128] = "";   // button numbers never listed, e.g. "12, 13"
+    float centerXFraction = 0.5f;
+    float centerYFraction = 0.70f;
+    float scale = 1.0f;
+};
+extern ButtonLogConfig g_buttonLogConfig;
 // Tyre wear spread (box plots of your own four tyres) -- see WearSpread.h.
 struct WearSpreadConfig
 {
@@ -2194,7 +2211,11 @@ namespace Config
     // Renders a virtual-key code the way the INI writes it and the on-screen
     // list shows it: "R", "5", "F11". Anything unrecognised comes back as
     // "?" rather than an unprintable byte.
+    // A Ctrl-only key (ShortcutConfig::kCtrlOnly) comes back as "Ctrl+X".
     void KeyName(int vk, char* out, size_t outSize);
+    // The whole key combination for on-screen text: "Ctrl+Shift+F5", "Ctrl+X",
+    // or "Unassigned".
+    void ShortcutText(int key, char* out, size_t n);
 
     // Reads rFactor 2's OWN "Toggle Cursor" control straight out of
     // Controller.JSON -- a file this plugin does not own and does not write

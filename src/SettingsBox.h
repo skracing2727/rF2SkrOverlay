@@ -1,5 +1,7 @@
 #pragma once
 #include <Windows.h>
+#include <string>
+#include <vector>
 
 class Renderer;
 
@@ -14,6 +16,11 @@ namespace SettingsBox
     // section. Does nothing if that panel has no settings.
     void Open(const char* panelName, const char* section);
     void Close();
+    // The same window as a plain list to pick from (the HUD layouts window):
+    // rows with action >= 0 get a "Use" button; a click closes the window and
+    // calls onClick(action). action < 0 is a heading.
+    struct ListItem { std::string label; int action; };
+    void OpenList(const char* title, const std::vector<ListItem>& items, void (*onClick)(int), const char* footer);
     bool IsOpenFor(const char* panelName);
 
     // Start of the frame, before any panel draws: reads the mouse and decides

@@ -28,6 +28,10 @@ namespace CarLayout
     // saves the old car's layout and applies the new one's.
     void Poll();
 
+    // Shortcut list, any thread: open the HUD layouts window (reset to
+    // tiled, or use a saved layout for this car) on the next Poll.
+    void RequestChooser();
+
     // Persist thread, out of the car only (the "all" pass, Persist.cpp):
     // saves the current car's layout if anything changed.
     void FlushIfDirty();

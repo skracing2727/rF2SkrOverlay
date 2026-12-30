@@ -65,10 +65,13 @@ namespace
     const short kDistBase[30] = { 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577 };
     const short kDistExtra[30] = { 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13 };
 
-    bool Codes(Bits& b, std::vector<unsigned char>& out, const Huff& lc, const Huff& dc)
+    // 'limit': the size the archive says the file has; a damaged stream that
+    // unpacks to more is dropped there instead of filling the memory.
+    bool Codes(Bits& b, std::vector<unsigned char>& out, const Huff& lc, const Huff& dc, size_t limit)
     {
         for (;;)
         {
+            if (out.size() > limit) return false;
             int sym = Decode(b, lc);
             if (sym < 0) return false;
             if (sym < 256) { out.push_back(static_cast<unsigned char>(sym)); continue; }
@@ -85,7 +88,7 @@ namespace
         }
     }
 
-    bool RawInflate(Bits& b, std::vector<unsigned char>& out)
+    bool RawInflate(Bits& b, std::vector<unsigned char>& out, size_t limit)
     {
         int last;
         do
@@ -119,7 +122,7 @@ namespace
                     Build(dc, l, 30);
                     made = true;
                 }
-                if (!Codes(b, out, lc, dc)) return false;
+                if (!Codes(b, out, lc, dc, limit)) return false;
             }
             else if (type == 2)
             {
@@ -145,9 +148,10 @@ namespace
                 }
                 if (len[256] == 0) return false;
                 if (!Build(lc, len, nlen) || !Build(dc, len + nlen, ndist)) return false;
-                if (!Codes(b, out, lc, dc)) return false;
+                if (!Codes(b, out, lc, dc, limit)) return false;
             }
             else return false;
+            if (out.size() > limit) return false;
         } while (!last);
         return true;
     }
@@ -239,6 +243,7 @@ namespace
     std::atomic<long> s_session{ -1 };
     SRWLOCK s_roadLock = SRWLOCK_INIT;
     std::shared_ptr<const TrackAiw::Road> s_road;
+    char s_track[64] = {};      // the track being driven (SetTrack), under s_roadLock
     std::vector<Layout> s_index;
     bool s_indexed = false;
     SRWLOCK s_lock = SRWLOCK_INIT;
@@ -452,7 +457,7 @@ bool TrackAiw::Inflate(const unsigned char* src, size_t n, std::vector<unsigned 
     if (n < 2 || (src[0] & 0x0F) != 8 || ((src[0] << 8) | src[1]) % 31 != 0 || (src[1] & 0x20)) return false;
     out.reserve(expected);
     Bits b{ src + 2, n - 2 };
-    return RawInflate(b, out) && (expected == 0 || out.size() == expected);
+    return RawInflate(b, out, expected ? expected : SIZE_MAX) && (expected == 0 || out.size() == expected);
 }
 
 bool TrackAiw::Load(const char* trackName, double gameLapDist, std::vector<Point>& out, int& s1, int& s2,
@@ -464,9 +469,17 @@ bool TrackAiw::Load(const char* trackName, double gameLapDist, std::vector<Point
     if (!trackName || !trackName[0]) return false;
     AcquireSRWLockExclusive(&s_lock);
     struct Unlock { ~Unlock() { ReleaseSRWLockExclusive(&s_lock); } } unlock;
-    if (!s_indexed)
+    // A track installed while the game runs (a server download) is not in
+    // the list made at the first track (Knockhill, 2026-12-19): a name not in
+    // it makes the folders be read again, once per name.
+    static std::string s_rescanned;
+    bool known = false;
+    for (const Layout& l : s_index) if (_stricmp(l.track.c_str(), trackName) == 0) { known = true; break; }
+    if (!s_indexed || (!known && _stricmp(s_rescanned.c_str(), trackName) != 0))
     {
+        if (s_indexed) s_rescanned = trackName;
         s_indexed = true;
+        s_index.clear();
         std::wstring dir;
         const ULONGLONG t0 = GetTickCount64();
         if (GameDir(dir)) Walk(dir + L"\\Installed\\Locations", 0);
@@ -488,6 +501,7 @@ bool TrackAiw::Load(const char* trackName, double gameLapDist, std::vector<Point
         std::vector<Point> pts, pit;
         std::vector<int> sector;
         auto road = std::make_shared<Road>();
+        strncpy_s(road->track, trackName, _TRUNCATE);
         road->normalPitKph = l.normalKph;
         road->racePitKph = l.raceKph;
         road->qualPitKph = l.qualKph;
@@ -530,6 +544,16 @@ void TrackAiw::SetSession(long session)
     s_session.store(session, std::memory_order_relaxed);
 }
 
+void TrackAiw::SetTrack(const char* trackName)
+{
+    char name[64];
+    strncpy_s(name, trackName ? trackName : "", _TRUNCATE);
+    if (strcmp(name, s_track) == 0) return;   // only this thread writes it
+    AcquireSRWLockExclusive(&s_roadLock);
+    strcpy_s(s_track, name);
+    ReleaseSRWLockExclusive(&s_roadLock);
+}
+
 double TrackAiw::PitLimitKmh()
 {
     const std::shared_ptr<const Road> r = CurrentRoad();
@@ -545,7 +569,8 @@ double TrackAiw::PitLimitKmh()
 std::shared_ptr<const TrackAiw::Road> TrackAiw::CurrentRoad()
 {
     AcquireSRWLockShared(&s_roadLock);
-    std::shared_ptr<const Road> r = s_road;
+    std::shared_ptr<const Road> r;
+    if (s_road && strcmp(s_road->track, s_track) == 0) r = s_road;
     ReleaseSRWLockShared(&s_roadLock);
     return r;
 }

@@ -125,6 +125,7 @@ void FuelStore::Clear()
         m_dirty = false;
     }
     m_state = State{};
+    m_state.sessionCount = ++m_sessionCount;
     m_lastLapNumber = -1;
     m_haveLapStartFuel = false;
     m_hasLearnedValue = false;
@@ -141,9 +142,8 @@ void FuelStore::Clear()
     m_leaderLapHistoryNext = 0;
     m_leaderAvgLapTime = -1.0;
     m_leaderLapTainted = false;
-    m_leaderBestLapTime = -1.0;
     m_leaderLapUnderYellow = false;
-    m_bestCleanLapSeconds = -1.0;
+    m_leaderClass[0] = '\0';
     m_lapUnderYellow = false;
     m_haveEndChoice = false;
     m_timeEndsFirst = false;
@@ -451,7 +451,6 @@ void FuelStore::OnTelemetry(const TelemInfoV01& info)
         m_savedPaceSeconds = loaded.lastLapTime;
         m_paceCount = 0;
         m_paceNext = 0;
-        m_bestCleanLapSeconds = -1.0;
         m_rejectCount = 0;
         strcpy_s(m_state.profilePath, profilePath);
         strcpy_s(m_state.legacyProfilePath, legacyProfilePath);
@@ -649,8 +648,6 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
             m_paceHistory[m_paceNext] = lastLap;
             m_paceNext = (m_paceNext + 1) % kPaceHistorySize;
             if (m_paceCount < kPaceHistorySize) ++m_paceCount;
-            if (m_bestCleanLapSeconds <= 0.0 || lastLap < m_bestCleanLapSeconds)
-                m_bestCleanLapSeconds = lastLap;
         }
 
         m_scoringLapTainted = false;
@@ -683,6 +680,20 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     if (leader)
     {
         const bool leaderInPits = leader->mInPits || leader->mInGarageStall;
+        // Another class in front (pit stops): its laps say nothing about the
+        // old leader's pace. Within a class the history carries on.
+        if (strncmp(leader->mVehicleClass, m_leaderClass, sizeof(m_leaderClass)) != 0)
+        {
+            if (m_leaderLastTotalLaps >= 0)
+            {
+                m_leaderLapHistoryCount = 0;
+                m_leaderLapHistoryNext = 0;
+                m_leaderAvgLapTime = -1.0;
+                m_leaderLastTotalLaps = leader->mTotalLaps;
+                m_leaderLapTainted = true;   // not seen from its start
+            }
+            memcpy(m_leaderClass, leader->mVehicleClass, sizeof(m_leaderClass));
+        }
         if (leaderInPits)
             m_leaderLapTainted = true;
         if (m_leaderLastTotalLaps < 0)
@@ -703,8 +714,6 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
                 for (int i = 0; i < m_leaderLapHistoryCount; ++i)
                     sum += m_leaderLapHistory[i];
                 m_leaderAvgLapTime = sum / m_leaderLapHistoryCount;
-                if (m_leaderBestLapTime <= 0.0 || lastLap < m_leaderBestLapTime)
-                    m_leaderBestLapTime = lastLap;
             }
             m_leaderLastTotalLaps = leader->mTotalLaps;
             m_leaderLapTainted = leaderInPits;
@@ -798,15 +807,20 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     // counted at your own clean-lap pace (reviews F7, F259, F311).
     const VehicleScoringInfoV01* endCar = (isRaceSession && leader) ? leader : player;
     const bool endCarIsMe = endCar == player;
-    // Laps still to run use the FASTEST clean lap, not the median (CrewChief
-    // review 2026-11-24, after its Fuel.cs): a faster lap means more laps fit
-    // in the time left, so the fuel estimate errs a lap high, never short.
-    // Falls back to the median pace until there is a clean lap. The leader
-    // likewise at its best clean lap; as a lapped car you still finish at
+    // Laps still to run use the FASTEST of the last 5 clean laps, not the
+    // median (CrewChief review 2026-11-24, after its Fuel.cs): a faster lap
+    // means more laps fit in the time left, so the fuel estimate errs a lap
+    // high, never short. Not the fastest of the session: after rain that kept
+    // planning for dry laps. Falls back to the median pace until there is a
+    // clean lap. The leader likewise; as a lapped car you still finish at
     // your own crossing after its flag, i.e. the slower of the two paces
     // decides your laps (CrewChief does the same).
-    const double myPace = (m_bestCleanLapSeconds > 0.0) ? m_bestCleanLapSeconds : PaceLocked();
-    const double leaderPace = (m_leaderBestLapTime > 0.0) ? m_leaderBestLapTime : m_leaderAvgLapTime;
+    const double myPace = (m_paceCount > 0) ? *std::min_element(m_paceHistory, m_paceHistory + m_paceCount) : PaceLocked();
+    double leaderPace = -1.0;
+    if (m_leaderLapHistoryCount > 0)
+        leaderPace = *std::min_element(m_leaderLapHistory, m_leaderLapHistory + m_leaderLapHistoryCount);
+    else if (leader && leader->mTotalLaps > 2)
+        leaderPace = leader->mBestLapTime;   // a leader of another class just took over
     const double endPace = (!endCarIsMe && leaderPace > 0.0) ? leaderPace : myPace;
     const double endProg = LapProgress(*endCar, trackLength);
     const bool endCarFinished = !endCarIsMe && endCar->mFinishStatus == 1;
@@ -837,12 +851,24 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     // the current lap.
     const double kEps = 1e-6;
     double myLapsLeft = -1.0;
+    double flagBeforeMyLine = -1.0;
     if (useLaps)
     {
         // Lapped cars finish when the leader does, not at mMaxLaps of their
         // own (review F259): you cover the leader's remaining distance (same
         // speed assumed), then run on to your next crossing.
-        const double endLapsLeft = endCarFinished ? 0.0 : (std::max)(0.0, info.mMaxLaps - endProg);
+        double endLapsLeft = endCarFinished ? 0.0 : (std::max)(0.0, info.mMaxLaps - endProg);
+        // A leader from a faster class covers them in less time than you do.
+        // Its average against your fastest lap, never less than the ratio the
+        // race has had so far (which has its pit stops in it), and half a lap
+        // on top for stops still to come: a lap high rather than short. Same
+        // class: one for one, a small gap must not take a lap off.
+        if (!endCarIsMe && m_leaderLapHistoryCount >= 3 && m_paceCount >= 2 && endProg > 0.0
+            && strncmp(endCar->mVehicleClass, player->mVehicleClass, sizeof(player->mVehicleClass)) != 0)
+        {
+            const double ratio = (std::max)(m_leaderAvgLapTime / myPace, myProg / endProg);
+            endLapsLeft = (std::min)(endLapsLeft, endLapsLeft * ratio + 0.5);
+        }
         myLapsLeft = (std::max)(0.0, ceil(myProg + endLapsLeft - kEps) - myProg);
     }
     else if (useTime && myPace > 0.0 && endPace > 0.0)
@@ -855,6 +881,9 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
             const double endInto = endProg - floor(endProg);
             const double endLaps = (std::max)(0.0, ceil(endInto + secondsLeft / endPace - kEps) - endInto);
             flagInSeconds = endLaps * endPace;
+            if (!endCarIsMe && secondsLeft <= 0.0 && m_leaderLapHistoryCount > 0
+                && !endCar->mInPits && !endCar->mInGarageStall)
+                flagBeforeMyLine = (1.0 - lapInto) * myPace - (1.0 - endInto) * m_leaderAvgLapTime;
         }
         myLapsLeft = (std::max)(0.0, ceil(lapInto + flagInSeconds / myPace - kEps) - lapInto);
     }
@@ -888,6 +917,7 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
         ? planLaps * m_learnedFuelPerLap
         : -1.0;
     m_state.raceLapsRemainingEstimate = myLapsLeft;
+    m_state.flagBeforeMyLineSeconds = flagBeforeMyLine;
 
     // Total laps you will run in the race: done + this lap's part + still
     // to come, all at your own pace (review F7) -- no longer the race time

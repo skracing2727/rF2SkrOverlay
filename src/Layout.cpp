@@ -54,10 +54,10 @@ namespace
         int screenW, screenH;
     };
 
-    // Generous: there are currently about two dozen draggable panels, cover
-    // boxes included. Overflowing this silently drops the extras rather than
+    // Generous: with everything on there are about 45 draggable panels, cover
+    // boxes included. Any over this are dropped (and logged) rather than
     // corrupting anything.
-    const int kMaxPanels = 40;
+    const int kMaxPanels = 64;
     Panel g_panels[kMaxPanels];
     int g_panelCount = 0;
 
@@ -243,6 +243,10 @@ static void CloseButton(const Panel& p, float pcx, float pcy, float handlePx, fl
     if (by - half < 0.0f) by = pcy - p.halfH + handlePx + half;   // box at the top of the screen: inside it
 }
 
+// The right end of a box's name when it is too long to sit beside the close
+// button: how far that is left of the box's right edge.
+static float NameEnd(float handlePx) { return handlePx * 3.1f; }
+
 void Layout::BeginFrame(int screenWidth, int screenHeight)
 {
     g_lastScreenW = screenWidth;
@@ -300,7 +304,7 @@ namespace
     {
         if (!IsDeltaBar(p) || !Shortcuts::Visible(Shortcuts::MiniSector)) return 0.0f;
         return p.halfH * 2.0f * ratio
-             + g_miniSectorConfig.gapAboveDeltaBarPx * (bbH / 2160.0f) * g_lapDeltaConfig.scale;
+             + g_miniSectorConfig.gapAboveDeltaBarPx * (bbH / 2160.0f) * g_lapDeltaConfig.scale * ratio;
     }
 
     // Moves a box that sticks out of the screen back against that edge; with
@@ -386,7 +390,12 @@ void Layout::Register(const char* name,
     if (!p)
     {
         if (g_panelCount >= kMaxPanels)
+        {
+            static bool s_logged = false;
+            if (!s_logged) Log::Write("Layout: no room for box '%s' (%d boxes already) -- it cannot be moved", name ? name : "?", kMaxPanels);
+            s_logged = true;
             return;
+        }
         p = &g_panels[g_panelCount++];
     }
 
@@ -522,6 +531,19 @@ bool Layout::NudgeFraction(float* fraction, const char* section, const char* key
 }
 
 namespace { bool g_pressClaimed = false; }
+
+void Layout::SwallowClick()
+{
+    g_prevButtonDown = true;           // a button still held is not a new press
+    g_pressId = nullptr;
+    g_handleClickId = nullptr;
+    g_dragX = nullptr;
+    g_dragY = nullptr;
+    g_resizeScale = nullptr;
+    g_boxW = nullptr;
+    g_boxH = nullptr;
+    g_stretch = nullptr;
+}
 
 void Layout::SetOwnerTag(int tag) { g_ownerTag = tag; }
 int Layout::OwnerTagOf(int index) { return (index >= 0 && index < g_panelCount) ? g_panels[index].ownerTag : -1; }
@@ -1062,11 +1084,24 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
 
         float nameY = cy - p.halfH - labelPx * 1.2f;
         if (nameY < 0.0f) nameY = cy - p.halfH + labelPx * 0.2f;
-        renderer.AddText(cx, nameY, p.name, labelPx,
+        float nameX = cx;
+        const bool closable = Shortcuts::CanClosePanel(p.name);
+        const float nameHalfW = renderer.MeasureText(p.name, labelPx) * 0.5f;
+        const float nameRight = cx + p.halfW - NameEnd(22.0f * uiScale);
+        if (closable && cx + nameHalfW > nameRight)
+        {
+            nameX = nameRight - nameHalfW;
+            if (nameX < nameHalfW)   // no room on the left either: under the box
+            {
+                nameX = (std::max)(cx, nameHalfW);
+                nameY = (std::min)(cy + p.halfH + 14.0f * uiScale, static_cast<float>(screenHeight) - labelPx * 1.3f);
+            }
+        }
+        renderer.AddText(nameX, nameY, p.name, labelPx,
                          r, g, b, 1.0f, Renderer::HAlign::Center);
 
         // Close button (switches the panel off).
-        if (Shortcuts::CanClosePanel(p.name))
+        if (closable)
         {
             float bx, by, half;
             CloseButton(p, cx, cy, 22.0f * uiScale, bx, by, half);
@@ -1148,10 +1183,10 @@ static void DrawBanner(Renderer& renderer, int screenWidth, int screenHeight, bo
     // used to say "Ctrl+Shift+5" unconditionally, which went stale the
     // first time that binding was ever changed in the INI (it did, when the
     // key moved to make room for List/LayoutMode at the front).
-    char layoutKeyName[16];
-    Config::KeyName(g_shortcutConfig.layoutMode, layoutKeyName, sizeof(layoutKeyName));
-    char banner[176];
-    sprintf_s(banner, "LAYOUT MODE -- drag a panel to move it, a corner square to resize, click it for its settings. Ctrl+Shift+%s to exit.",
+    char layoutKeyName[48];
+    Config::ShortcutText(g_shortcutConfig.layoutMode, layoutKeyName, sizeof(layoutKeyName));
+    char banner[208];
+    sprintf_s(banner, "LAYOUT MODE -- drag a panel to move it, a corner square to resize, click it for its settings. %s to exit.",
               layoutKeyName);
 
     // Read live rather than assumed: this used to hardcode "F9", which was
@@ -1328,24 +1363,39 @@ void Layout::ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight
 namespace
 {
     // New-car tiling (user, 2026-12-03; redone 2026-12-14, when boxes ended up
-    // on top of each other). Full passes: the first shrinks every box and
-    // places it at its predicted size, the next ones use the sizes the boxes
-    // then really have. After that, once a second, a box that only now shows
-    // up (or grew into another) is given a free spot of its own -- until the
-    // user moves something.
+    // on top of each other). Full passes: the first gives every box the same
+    // size, the largest at which they all fit, and places it at its predicted
+    // size; the next ones use the sizes the boxes then really have. After that,
+    // once a second, a box that only now shows up (or grew into another) is
+    // given a free spot of its own -- until the user moves something.
     struct TileRect { float l, t, r, b; };
     ULONGLONG g_tileAtMs = 0;       // next step, 0 = not tiling
     int g_tilePass = 0;             // 0..2 full passes, then watching
     bool g_tiled[kMaxPanels] = {};
     int g_tileMoves[kMaxPanels] = {};
     const int kTilePasses = 3;
+    const float kTileMaxScale = 1.0f, kTileStep = 0.1f;
+    float g_tileScale = kTileMaxScale;   // the size all boxes get; only goes down
+    // Boxes a loaded layout did not have (PlaceNew), until they are looked at.
+    struct NewBox { const float* x; ULONGLONG sinceMs, dueMs; };
+    std::vector<NewBox> g_newBoxes;
 
     // Temporary boxes (messages, knob, rotary lists, shortcut list) are not
-    // tiled; the pit limiter bar covers the gear box by itself.
+    // tiled, nor is the layout-mode banner (one place for all cars); the pit
+    // limiter bar covers the gear box by itself.
     bool Tileable(const Panel& p, int bbW, int bbH)
     {
         return p.screenW == bbW && p.screenH == bbH
-            && strcmp(p.section, "Shortcuts") != 0 && strcmp(p.section, "PitLimiter") != 0;
+            && strcmp(p.section, "Shortcuts") != 0 && strcmp(p.section, "PitLimiter") != 0
+            && p.yFraction != &g_layoutConfig.bannerPosYFraction;
+    }
+
+    // The knob strip stays on the screen, unlike the other "Shortcuts" boxes.
+    // Its place counts while the shortcut list is open too: it is only hidden then.
+    bool IsKnobStrip(const Panel& p, int bbW, int bbH)
+    {
+        return p.yFraction == &g_shortcutConfig.knobBoxCenterYFraction && p.screenW == bbW && p.screenH == bbH
+            && (PanelOn(p) || Shortcuts::ListOpen());
     }
 
     TileRect RectNow(const Panel& p, int bbW, int bbH)
@@ -1410,62 +1460,130 @@ namespace
         p.offsetY = cy - bbH * (*p.yFraction);
     }
 
-    void ShrinkScale(Panel& p)
+    void SetScale(Panel& p, float scale)
     {
-        if (!p.scale || *p.scale == kMinScale) return;
-        *p.scale = kMinScale;
-        Config::WriteFloat(p.scaleSection, p.scaleKey, kMinScale);
+        if (!p.scale || *p.scale == scale) return;
+        *p.scale = scale;
+        Config::WriteFloat(p.scaleSection, p.scaleKey, scale);
     }
 
-    float ShrinkRatio(const Panel& p) { return p.scale && *p.scale > 0.0f ? kMinScale / *p.scale : 1.0f; }
+    float ScaleRatio(const Panel& p, float scale) { return p.scale && *p.scale > 0.0f ? scale / *p.scale : 1.0f; }
 
     float TileGap(int bbH) { return 24.0f * (bbH / 2160.0f); }
+
+    // Room kept around a box of width w for its name and close button in layout
+    // mode: above it, and left of it where the name is wider than the box.
+    float LabelAbove(int bbH) { return 24.0f * (bbH / 2160.0f); }
+    float LabelLeft(const Panel& p, float w, int bbH)
+    {
+        if (!g_markRenderer || IsDeltaBar(p)) return 0.0f;
+        const float px = bbH / 2160.0f;
+        return (std::max)(0.0f, g_markRenderer->MeasureText(p.name, 26.0f * px) + NameEnd(22.0f * px) - w);
+    }
+    TileRect WithLabel(const Panel& p, TileRect r, int bbH)
+    {
+        r.l -= LabelLeft(p, r.r - r.l, bbH);
+        r.t -= LabelAbove(bbH);
+        return r;
+    }
+
+    // A free spot for one box, with room for its name if there is any.
+    bool FindBoxSpot(const Panel& p, const std::vector<TileRect>& used, float ratio, int bbW, int bbH, TileRect& out)
+    {
+        const float w = p.halfW * 2.0f * ratio, h = p.halfH * 2.0f * ratio + StripAbove(p, ratio, bbH), gap = TileGap(bbH);
+        if (!FindSpot(used, w + LabelLeft(p, w, bbH), h + LabelAbove(bbH), bbW, bbH, gap, out)
+            && !FindSpot(used, w, h, bbW, bbH, gap, out)) return false;
+        out.l = out.r - w;
+        out.t = out.b - h;
+        return true;
+    }
+
+    struct TileItem { int i; float w, h, ratio; TileRect at; bool placed; };
+
+    // Works out where every box goes at this size, moving nothing: rows, left
+    // to right, tallest first, under the delta bar. Returns how many have no
+    // place above 'bottom'. 'fillGaps': those may go in a gap left between the
+    // others. 'labels': with room for the names.
+    int PlanTiles(std::vector<TileItem>& items, float scale, bool labels, bool fillGaps, float bottom, int bbW, int bbH)
+    {
+        const float gap = TileGap(bbH), top = bbH * 0.07f, above = labels ? LabelAbove(bbH) : 0.0f;
+        for (TileItem& it : items)
+        {
+            const Panel& p = g_panels[it.i];
+            // Cover boxes keep their size (they have no scale), but get a place too.
+            it.ratio = ScaleRatio(p, scale);
+            it.w = p.halfW * 2.0f * it.ratio;
+            it.h = p.halfH * 2.0f * it.ratio + StripAbove(p, it.ratio, bbH);
+            it.placed = false;
+        }
+        std::sort(items.begin(), items.end(), [](const TileItem& a, const TileItem& b) { return a.h > b.h; });
+
+        std::vector<TileRect> used;
+        float x = gap, y = top, rowH = 0.0f;
+        for (TileItem& it : items)
+            if (IsDeltaBar(g_panels[it.i]))
+            {
+                it.at = TileRect{ (bbW - it.w) * 0.5f, top, (bbW + it.w) * 0.5f, top + it.h };
+                it.placed = true;
+                used.push_back(it.at);
+                y = it.at.b + gap;
+            }
+        int noRoom = 0;
+        for (TileItem& it : items)
+        {
+            if (it.placed) continue;
+            const float w = it.w + (labels ? LabelLeft(g_panels[it.i], it.w, bbH) : 0.0f), h = it.h + above;
+            if (x + w > bbW - gap && x > gap) { x = gap; y += rowH + gap; rowH = 0.0f; }
+            TileRect r{ x, y, x + w, y + h };
+            bool inRow = r.b <= bottom - gap && (fillGaps || !g_panels[it.i].scale || r.r <= bbW - gap);
+            for (const TileRect& u : used) if (inRow && Hits(r, u, 0.0f)) inRow = false;   // one that filled a gap
+            if (inRow) { x += w + gap; rowH = (std::max)(rowH, h); }
+            else if (!fillGaps || !FindSpot(used, w, h, bbW, bbH, gap, r)) { ++noRoom; continue; }
+            used.push_back(r);
+            it.at = TileRect{ r.r - it.w, r.b - it.h, r.r, r.b };
+            it.placed = true;
+        }
+        return noRoom;
+    }
 
     // All boxes that are on, tallest first. Returns how many there were.
     int TileAll(int bbW, int bbH)
     {
-        struct Item { int i; float w, h, ratio; };
-        std::vector<Item> items;
+        std::vector<TileItem> items;
+        float bottom = static_cast<float>(bbH);
         for (int i = 0; i < g_panelCount; ++i)
         {
             Panel& p = g_panels[i];
+            if (IsKnobStrip(p, bbW, bbH))
+            {
+                const float t = RectNow(p, bbW, bbH).t;   // the rows end above it
+                if (t > bbH * 0.5f) bottom = t;
+            }
             if (!Tileable(p, bbW, bbH) || !(PanelOn(p) || g_tiled[i])) continue;
             OwnPosition(p, bbW, bbH);
-            // Cover boxes keep their size (they have no scale), but get a place too.
-            const float ratio = ShrinkRatio(p);
-            items.push_back(Item{ i, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, ratio });
+            items.push_back(TileItem{ i });
         }
-        for (const Item& it : items) ShrinkScale(g_panels[it.i]);
-        for (Item& it : items) it.h += StripAbove(g_panels[it.i], it.ratio, bbH);
-        std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.h > b.h; });
-
-        const float gap = TileGap(bbH);
-        std::vector<TileRect> used;
-        for (const Item& it : items)
-            if (IsDeltaBar(g_panels[it.i]))
-            {
-                const float top = bbH * 0.07f;
-                used.push_back(TileRect{ (bbW - it.w) * 0.5f, top, (bbW + it.w) * 0.5f, top + it.h });
-                MoveTo(g_panels[it.i], used.back(), it.ratio, bbW, bbH);
-                g_tiled[it.i] = true;
-            }
-        // Rows, left to right, under the delta bar.
-        float x = gap, y = used.empty() ? bbH * 0.07f : used[0].b + gap, rowH = 0.0f;
-        int noRoom = 0;
-        for (const Item& it : items)
+        // The largest size at which they all fit. Never up again in a later
+        // pass: that one only corrects for sizes that were predicted wrong.
+        const float full = static_cast<float>(bbH);
+        int noRoom = PlanTiles(items, g_tileScale, true, false, bottom, bbW, bbH);
+        while (noRoom && g_tileScale > kMinScale)
         {
-            if (IsDeltaBar(g_panels[it.i])) continue;
-            if (x + it.w > bbW - gap && x > gap) { x = gap; y += rowH + gap; rowH = 0.0f; }
-            TileRect r{ x, y, x + it.w, y + it.h };
-            // Below the screen: any gap left between the others.
-            if (r.b > bbH - gap && !FindSpot(used, it.w, it.h, bbW, bbH, gap, r)) { ++noRoom; continue; }
-            if (r.t == y && r.l == x) { x += it.w + gap; rowH = (std::max)(rowH, it.h); }
-            used.push_back(r);
-            MoveTo(g_panels[it.i], r, it.ratio, bbW, bbH);
+            g_tileScale = (std::max)(kMinScale, g_tileScale - kTileStep);
+            noRoom = PlanTiles(items, g_tileScale, true, false, bottom, bbW, bbH);
+        }
+        if (noRoom) noRoom = PlanTiles(items, g_tileScale, true, true, full, bbW, bbH);
+        if (noRoom) noRoom = PlanTiles(items, g_tileScale, false, true, full, bbW, bbH);
+        for (const TileItem& it : items)
+        {
+            Panel& p = g_panels[it.i];
+            SetScale(p, g_tileScale);
+            if (!it.placed) continue;
+            MoveTo(p, it.at, it.ratio, bbW, bbH);
             g_tiled[it.i] = true;
         }
-        Log::Write("Layout: new-car layout, pass %d -- %d boxes at the smallest size, side by side%s", g_tilePass + 1,
-                   static_cast<int>(items.size()), noRoom ? " (no room for some)" : "");
+        Log::Write("Layout: new-car layout, pass %d -- %d boxes at size %.1f, side by side%s", g_tilePass + 1,
+                   static_cast<int>(items.size()), g_tileScale, noRoom ? " (no room for some)" : "");
         return static_cast<int>(items.size());
     }
 
@@ -1492,34 +1610,92 @@ namespace
         ++g_tileMoves[pick];
         Panel& p = g_panels[pick];
         OwnPosition(p, bbW, bbH);
-        const float ratio = ShrinkRatio(p);
-        ShrinkScale(p);
         std::vector<TileRect> used;
         for (int i = 0; i < g_panelCount; ++i)
-            if (i != pick && g_tiled[i] && Tileable(g_panels[i], bbW, bbH)) used.push_back(RectNow(g_panels[i], bbW, bbH));
-        TileRect r;
-        if (IsDeltaBar(p))
         {
-            // Centred only: the first free height.
-            const float w = p.halfW * 2.0f * ratio, h = p.halfH * 2.0f * ratio + StripAbove(p, ratio, bbH);
-            for (float y = bbH * 0.07f; y + h < bbH - gap; y += gap)
-            {
-                r = TileRect{ (bbW - w) * 0.5f, y, (bbW + w) * 0.5f, y + h };
-                bool free = true;
-                for (const TileRect& u : used) if (Hits(r, u, gap * 0.5f)) { free = false; break; }
-                if (free) { MoveTo(p, r, ratio, bbW, bbH); break; }
-            }
+            const Panel& q = g_panels[i];
+            if (i == pick) continue;
+            if ((g_tiled[i] && Tileable(q, bbW, bbH)) || IsKnobStrip(q, bbW, bbH))
+                used.push_back(WithLabel(q, RectNow(q, bbW, bbH), bbH));
         }
-        else if (FindSpot(used, p.halfW * 2.0f * ratio, p.halfH * 2.0f * ratio, bbW, bbH, gap, r))
-            MoveTo(p, r, ratio, bbW, bbH);
+        // Smaller than the others if that is the only way to fit it in.
+        float scale = g_tileScale, ratio = 1.0f;
+        TileRect r;
+        bool found = false;
+        for (;; scale = (std::max)(kMinScale, scale - kTileStep))
+        {
+            ratio = ScaleRatio(p, scale);
+            if (IsDeltaBar(p))
+            {
+                // Centred only: the first free height.
+                const float w = p.halfW * 2.0f * ratio, h = p.halfH * 2.0f * ratio + StripAbove(p, ratio, bbH);
+                for (float y = bbH * 0.07f; y + h < bbH - gap && !found; y += gap)
+                {
+                    r = TileRect{ (bbW - w) * 0.5f, y, (bbW + w) * 0.5f, y + h };
+                    found = true;
+                    for (const TileRect& u : used) if (Hits(r, u, gap * 0.5f)) { found = false; break; }
+                }
+            }
+            else
+                found = FindBoxSpot(p, used, ratio, bbW, bbH, r);
+            if (found || scale <= kMinScale || !p.scale) break;
+        }
+        SetScale(p, scale);
+        if (found) MoveTo(p, r, ratio, bbW, bbH);
         g_tiled[pick] = true;
     }
+
+    // One box a loaded layout did not have (PlaceNew): moved to a free spot if
+    // it is on top of another one, else left alone. All others stay put.
+    void PlaceNewStep(int bbW, int bbH)
+    {
+        const ULONGLONG now = GetTickCount64();
+        for (size_t k = 0; k < g_newBoxes.size(); ++k)
+        {
+            NewBox& n = g_newBoxes[k];
+            Panel* p = nullptr;
+            for (int i = 0; i < g_panelCount && !p; ++i)
+                if (g_panels[i].xFraction == n.x) p = &g_panels[i];
+            // Off, or not drawn since the layout was loaded: looked at once it is.
+            if (!p || p->screenW != bbW || p->screenH != bbH || !PanelOn(*p) || p->lastSeenMs <= n.sinceMs) { n.dueMs = 0; continue; }
+            // The boxes switched on with it get time to be drawn too.
+            if (!n.dueMs) n.dueMs = now + 1500;
+            if (now < n.dueMs) continue;
+            g_newBoxes.erase(g_newBoxes.begin() + k);
+            if (SettingsBox::IsOpenFor(p->name)) return;   // the user is setting it up
+
+            bool covered = false;
+            std::vector<TileRect> used;
+            for (int i = 0; i < g_panelCount; ++i)
+            {
+                const Panel& q = g_panels[i];
+                if (&q == p || !((PanelOn(q) && Tileable(q, bbW, bbH)) || IsKnobStrip(q, bbW, bbH))) continue;
+                // Boxes are put on a cover box on purpose.
+                if (!q.boxW && Hits(RectNow(*p, bbW, bbH), RectNow(q, bbW, bbH), -1.0f)) covered = true;
+                used.push_back(WithLabel(q, RectNow(q, bbW, bbH), bbH));
+            }
+            if (!covered) return;
+            OwnPosition(*p, bbW, bbH);
+            TileRect r;
+            const bool ok = *p->xFraction >= 0.0f && *p->yFraction >= 0.0f && FindBoxSpot(*p, used, 1.0f, bbW, bbH, r);
+            if (ok) MoveTo(*p, r, 1.0f, bbW, bbH);
+            Log::Write("Layout: new box '%s' was on top of another one -- %s", p->name, ok ? "moved to a free spot" : "no free spot, left there");
+            return;
+        }
+    }
+}
+
+void Layout::PlaceNew(const float* xFraction)
+{
+    g_newBoxes.push_back(NewBox{ xFraction, GetTickCount64(), 0 });
 }
 
 void Layout::RequestTile()
 {
     g_tileAtMs = GetTickCount64() + 2000;
     g_tilePass = 0;
+    g_tileScale = kTileMaxScale;
+    g_newBoxes.clear();
     for (int i = 0; i < kMaxPanels; ++i) { g_tiled[i] = false; g_tileMoves[i] = 0; }
     // Back over the gear box, wherever that goes.
     g_pitLimiterConfig.barXFraction = g_pitLimiterConfig.barYFraction = -1.0f;
@@ -1527,15 +1703,21 @@ void Layout::RequestTile()
     Config::WriteFloat("PitLimiter", "BarYFraction", -1.0f);
 }
 
-void Layout::StopTiling() { g_tileAtMs = 0; }
+void Layout::StopTiling() { g_tileAtMs = 0; g_newBoxes.clear(); }
 
 void Layout::TilePoll(int bbW, int bbH, bool boxesShown)
 {
-    if (!g_tileAtMs) return;
+    if (!g_tileAtMs && g_newBoxes.empty()) return;
     if (g_dragX || g_resizeScale || g_boxW || g_stretch)
     {
         // The user is arranging: theirs from here on.
+        g_newBoxes.clear();
         if (g_tilePass > 0) g_tileAtMs = 0;
+        return;
+    }
+    if (!g_tileAtMs)
+    {
+        if (boxesShown) PlaceNewStep(bbW, bbH);
         return;
     }
     const ULONGLONG now = GetTickCount64();

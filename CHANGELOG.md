@@ -1,5 +1,47 @@
 # Changelog
 
+## Next version
+
+### Added
+- **Button log** (off by default): a box listing the wheel buttons you just pressed and what rFactor 2 has on
+  each (*B48  Traction Control Up*, or *B17 pressed - not bound*), so an accidental TC or brake bias press does not
+  go unnoticed. Repeats count on one line (*x3*); `MaxLines`, `VisibleSeconds`, `IgnoreShifts` and `IgnoreButtons`
+  in `[ButtonLog]`.
+- **HUD layouts window** (shortcut list, SCREEN group): reset the layout to tiled (every box on, side by side), or
+  copy any saved layout onto the car you are in.
+
+### Changed
+- **Layouts per car**: an update keeps the layout you saved. The first time you drive a car after it, a message names
+  the boxes that are new. Every box's on/off is now per car, so trying a new car no longer brings hidden boxes back in your
+  other cars. *Use a saved layout* leaves your stint length and tyre targets alone.
+- **New car**: the boxes start at the largest size that fits instead of the smallest.
+- **Layout mode**: map rotation and the side bar sliders sit on small dark panels in a free spot; box names no longer cover
+  the close buttons; no second message over the banner; room for more boxes.
+- **Shortcut list**: the knob strip no longer covers it, options say *(off)*, rows without a hotkey have an empty key column.
+- **Hotkeys**: `Ctrl+X` in the INI means Ctrl without Shift. Keys only count while rFactor 2 is the window in front.
+- **Long messages** wrap onto two or three lines instead of shrinking.
+- **Fuel box**: *Laps Left at Line* is now *Fuel Laps at Line*. **Fuel save**: rows that go by your last lap say so.
+- **Brake temps** show whether they are in C or F.
+
+### Fixed
+- **Track map**: a map placed near a screen edge no longer moves after getting out and back into the car.
+- **Standings**: no more empty band at the bottom: the box is exactly *cars shown* rows tall; extra rows (cars on
+  another lap close on track) take the place of the farthest cars.
+- **Track map**: a track downloaded while rFactor 2 was running (from a server) got a recorded map instead of its
+  own layout until the game was restarted.
+- **Fuel to finish** counted too many laps in lap races led by a faster class, and in timed races that turned wet.
+- **Standings**: laps left were wrong for a lapped car.
+- **LAST LAP** did not show in timed races for lapped cars or slower classes.
+- **Fuel save**: the red of a shortage could turn white, and *Fuel per stop* could be less than the shortage above it.
+- **Fuel and tyre warnings** no longer repeat while you sit right on the limit.
+- **Tyres**: the time row counts to the same limit as the laps above it; *Remain --* with 100 laps or more left.
+- **Engine temps** could stay amber for a whole session after a cold start.
+- **Pit limit and radar road** could stay on the previous track's when the track map was hidden.
+- **Tyre lockup** and **Shift stats** disappeared when *Gear + speed* was hidden.
+- **Quick chat** said *Sent* when nothing had been sent.
+- **Brake temps**: the Cupra got the Porsche Cup colours. **Forecast**: one failed check wiped it. **G-force**: the last
+  stint's trail stayed. Re-recording is no longer offered for maps from the track's own files.
+
 ## 26.12.19.3
 
 ### Added

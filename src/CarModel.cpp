@@ -98,6 +98,8 @@ namespace
     {
         HANDLE f = OpenRead(path);
         if (f == INVALID_HANDLE_VALUE) return;
+        try   // a damaged archive is left out, the rest still get indexed
+        {
         Archive a{ path, {}, time };
         if (TrackAiw::ReadMasTable(f, a.files))
         {
@@ -112,6 +114,8 @@ namespace
             }
             g_roots[root].push_back(std::move(a));
         }
+        }
+        catch (...) { Log::Write("CarModel: could not read '%ls'", path.c_str()); }
         CloseHandle(f);
     }
 
@@ -551,7 +555,10 @@ namespace
             {
                 if (g_slots[i].state.load(std::memory_order_acquire) != kPending) continue;
                 did = true;
-                const bool ok = Resolve(g_slots[i].name, g_slots[i].shape);
+                // An exception must not leave the thread: it would end the game.
+                bool ok = false;
+                try { ok = Resolve(g_slots[i].name, g_slots[i].shape); }
+                catch (...) { Log::Write("CarModel: '%s' could not be read", g_slots[i].name); }
                 g_slots[i].state.store(ok ? kReady : kFailed, std::memory_order_release);
             }
             if (g_stop.load()) break;

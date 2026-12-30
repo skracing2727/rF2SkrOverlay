@@ -224,7 +224,8 @@ namespace
     // ------------------------------------------------------------- rows
     struct Row
     {
-        enum Kind { Header, Switch, Number, Colour } kind = Header;
+        enum Kind { Header, Switch, Number, Colour, Action } kind = Header;
+        int action = -1;             // Action rows: what the callback is given
         std::string label;
         const Setting* s[4] = {};
         bool main = false;
@@ -323,6 +324,8 @@ namespace
     bool g_all = false;              // "All settings" rather than the main ones
     bool g_canExpand = false;
     bool g_place = false;            // put it beside its box on the next Draw
+    void (*g_onAction)(int) = nullptr;   // list mode (OpenList): a row was clicked
+    std::string g_footer;            // list mode: the line under the rows
     float g_x = 0, g_y = 0, g_w = 0, g_h = 0;   // top-left and size, pixels
     float g_scroll = 0;              // pixels
     int g_hot = -1;                  // row a control of which is held
@@ -419,6 +422,8 @@ void SettingsBox::Open(const char* panelName, const char* section)
     if (!panelName || !section || IsOpenFor(panelName)) return;
     ReleaseHeld();
     g_rows.clear();
+    g_onAction = nullptr;
+    g_footer.clear();
     bool listed = false;
     for (const Source& s : kSources)
         if (strcmp(s.panel, panelName) == 0) { listed = true; AddRows(s); }
@@ -444,6 +449,32 @@ void SettingsBox::Close()
     g_open = g_mine = g_press = false;
     g_panel.clear();
     g_rows.clear();
+    g_onAction = nullptr;
+    g_footer.clear();
+}
+
+void SettingsBox::OpenList(const char* title, const std::vector<ListItem>& items, void (*onClick)(int), const char* footer)
+{
+    Close();
+    for (const ListItem& it : items)
+    {
+        Row r;
+        r.label = it.label;
+        r.kind = it.action < 0 ? Row::Header : Row::Action;
+        r.action = it.action;
+        r.main = true;
+        g_rows.push_back(r);
+    }
+    if (g_rows.empty() || !onClick) { Close(); return; }
+    g_onAction = onClick;
+    g_prevDown = true;   // the click that asked for the list must not pick a row
+    g_footer = footer ? footer : "";
+    g_canExpand = false;
+    g_all = true;
+    g_open = true;
+    g_panel = title;
+    g_place = true;
+    g_scroll = 0.0f;
 }
 
 bool SettingsBox::IsOpenFor(const char* panelName) { return g_open && panelName && g_panel == panelName; }
@@ -591,7 +622,24 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float cy = top + rowH * 0.5f;
         auto hold = [&](int part) { g_hot = static_cast<int>(i); g_hotPart = part; };
 
-        if (r.kind == Row::Switch)
+        if (r.kind == Row::Action)
+        {
+            const float bw = 150.0f * u, bh = 38.0f * u, bx = ctrlR - bw;
+            const bool over = hover == static_cast<int>(i);
+            rect(bx, cy - bh * 0.5f, bw, bh, over ? 0.20f : 0.16f, over ? 0.42f : 0.18f, over ? 0.75f : 0.22f, 1.0f, 6.0f * u);
+            text(bx + bw * 0.5f, top, rowH, "Use", textPx * 0.85f, 1.0f, Renderer::HAlign::Center);
+            if (g_press && in(rowL, top, rowR - rowL, rowH - 0.5f) && g_onAction)
+            {
+                void (*cb)(int) = g_onAction;
+                const int a = r.action;
+                renderer.SetTextBackground(hadPlate);
+                Close();
+                cb(a);
+                renderer.InvalidateCaches();
+                return;
+            }
+        }
+        else if (r.kind == Row::Switch)
         {
             const bool on = Get(*r.s[0]) != 0.0f;
             const float sw = 74.0f * u, sh = 34.0f * u, sx = ctrlR - sw;
@@ -715,7 +763,8 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float fy = viewTop + viewH + 8.0f * u;
     renderer.AddFilledRect(g_x + g_w * 0.5f, fy, g_w * 0.5f - pad, (std::max)(0.5f, 0.8f * u), 0.0f, 1, 1, 1, 0.25f);
     char l1[200] = "Changes show at once and are kept.", l2[200] = "";
-    if (hover >= 0)
+    if (g_onAction) strncpy_s(l1, g_footer.c_str(), _TRUNCATE);
+    if (hover >= 0 && g_rows[hover].kind != Row::Action)
     {
         const Row& r = g_rows[hover];
         const Setting& s = *r.s[0];

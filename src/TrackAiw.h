@@ -35,11 +35,14 @@ namespace TrackAiw
     // map's x,-z), for the radar: per waypoint the centre and both edges
     // (track limits, wp_width's road left/right; left = pos - perp * width,
     // as the AIW's own LEFT/RIGHT paths confirm). 'loop' closes on itself;
-    // 'pit' runs entry to exit. Null when the last Load() found none. Any
-    // thread; the object is never changed once published.
+    // 'pit' runs entry to exit. Null when the last Load() found none, or was
+    // for another track than the one driven now (SetTrack): with the map
+    // hidden nothing is loaded for a new track. Any thread; the object is
+    // never changed once published.
     struct RoadPoint { float x, z, lx, lz, rx, rz; };
     struct Road
     {
+        char track[64] = {};
         std::vector<RoadPoint> loop, pit;
         // The pit-lane speed limits in the layout's .gdb, km/h, 0 = not given:
         // NormalPitKPH, RacePitKPH, QualPitKPH (396 of the 482 installed .gdb
@@ -53,6 +56,7 @@ namespace TrackAiw
     // qualifying 5-8 QualPitKPH, else (or where those are missing)
     // NormalPitKPH. 0 = not known (no AIW layout loaded, or none in its .gdb).
     void SetSession(long session);
+    void SetTrack(const char* trackName);   // ScoringInfoV01::mTrackName, scoring thread
     double PitLimitKmh();
 
     // For tests: inflates a zlib stream; false if it is not valid.

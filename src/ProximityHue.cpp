@@ -3,6 +3,8 @@
 #include "CarState.h"
 #include "Config.h"
 #include "Layout.h"
+#include "LayoutSpot.h"
+#include "TrackMap.h"
 #include "Log.h"
 #include <cmath>
 #include <cstdio>
@@ -123,7 +125,7 @@ namespace
     }
 }
 
-void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd, const CarSnapshot& snap)
+void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, const CarSnapshot& snap)
 {
     const RadarConfig& cfg = g_radarConfig;
 
@@ -140,15 +142,11 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, H
 
     // No usable car data (not on track, between sessions). Drop everything so
     // the next session starts clean rather than resuming half-faded bars.
-    // Layout mode still gets its resize handle/slider -- arranging the HUD
-    // does not require anyone else to be on track.
     if (count == 0 || !hasPlayer || !player)
     {
         for (int i = 0; i < kMaxContributions; ++i)
             m_contributions[i] = Contribution();
         m_lastDrawTime.QuadPart = 0;
-        if (Layout::Active())
-            DrawLayoutControls(renderer, screenWidth, screenHeight, hwnd);
         return;
     }
 
@@ -490,220 +488,159 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, H
             }
         }
     }
-
-    if (Layout::Active())
-        DrawLayoutControls(renderer, screenWidth, screenHeight, hwnd);
-
 }
 
 namespace
 {
     float ClampF(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+    // The four sliders of the "Side bars" panel. All are ABSOLUTE: the knob's
+    // place on the track is the value, so it is always reachable.
+    struct BarSlider { const char* name; const char* key; float* value; float lo, hi; };
+    void BarSliders(RadarConfig& cfg, BarSlider (&out)[4])
+    {
+        // Bar width on screen is sideBarWidthFraction * sideBarScale * screenWidth,
+        // so the minimum scale is derived rather than a flat constant -- this way
+        // "5% of screen width" stays true as the actual floor regardless of
+        // whatever sideBarWidthFraction the INI's base width happens to be.
+        const float minScale = (cfg.sideBarWidthFraction > 0.0001f) ? (0.05f / cfg.sideBarWidthFraction) : 0.05f;
+        out[0] = { "Bar width", "SideBarScale", &cfg.sideBarScale, minScale, 3.0f };
+        out[1] = { "Bar opacity", "SideBarOpacityMultiplier", &cfg.sideBarOpacityMultiplier, 0.1f, 2.0f };
+        // INI maxima clamped so the ranges can never be empty or inverted (review F405).
+        out[2] = { "Too-close range", "SideBarTooCloseMeters", &cfg.sideBarTooCloseMeters,
+                   0.0f, (std::max)(cfg.sideBarTooCloseMetersMax, 0.5f) };
+        out[3] = { "Blink rate", "SideBarTooCloseFlashHz", &cfg.sideBarTooCloseFlashHz,
+                   1.0f, (std::max)(cfg.sideBarTooCloseFlashHzMax, 1.5f) };
+    }
+
+    // The panel's layout, in 2160p units from its top-left corner.
+    const float kPanelW = 460.0f, kPanelH = 396.0f;
+    const float kPadX = 28.0f, kTitleY = 18.0f, kRowY = 72.0f, kRowH = 78.0f, kTrackY = 50.0f, kKnobR = 12.0f;
 }
 
-// Two small controls, shown only in layout mode, sitting beside the RIGHT
-// bar at mid-screen height -- clear of every other panel's default position.
-// Both are ABSOLUTE sliders -- knob position directly encodes the value
-// along a fixed range -- rather than a relative "grab and drag from
-// wherever it started" gesture. The width control used to be a left/right
-// drag, but with the bars pinned to opposite screen edges, "drag toward the
-// middle to grow" only reads correctly from the right bar's side and
-// reads backwards from the left's. A VERTICAL up/down fader avoids that:
-// up = bigger reads the same regardless of which bar you're looking at,
-// and matches the opacity slider's own already-liked absolute-position feel.
-void ProximityHue::DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd)
+void ProximityHue::PollLayoutControls(int screenWidth, int screenHeight, HWND hwnd)
 {
-    RadarConfig& cfg = g_radarConfig;
-    const float uiScale = static_cast<float>(screenHeight) / 2160.0f;
-
-    // Fixed screen fraction, deliberately NOT anchored off the bar's own
-    // current edge (screenWidth - barW - ...): a bar dragged wide enough
-    // (SideBarScale can reach 3.0, wider than the screen) would drag its own
-    // controls off-screen with it -- exactly what happened before this was
-    // an absolute slider. A fixed spot is always reachable regardless of
-    // how large or small the bar currently is.
-    const float colX = screenWidth * 0.85f;
-    // Second column for the too-close threshold/rate sliders, clear of the
-    // width/opacity pair above.
-    const float colX2 = screenWidth * 0.72f;
-
-    const float widthTrackH = 180.0f * uiScale;
-    const float widthTrackW = 10.0f * uiScale;
-    const float widthTrackTopY = screenHeight * 0.5f - 140.0f * uiScale - widthTrackH * 0.5f;
-    const float widthTrackBotY = widthTrackTopY + widthTrackH;
-
-    const float opacityTrackW = 180.0f * uiScale;
-    const float opacityTrackH = 10.0f * uiScale;
-    const float opacityTrackX = colX - opacityTrackW * 0.5f;
-    const float opacityTrackY = screenHeight * 0.5f + 140.0f * uiScale;
-
-    // Same shapes as the width/opacity pair, mirrored into the second column.
-    const float closeTrackH = widthTrackH;
-    const float closeTrackW = widthTrackW;
-    const float closeTrackTopY = widthTrackTopY;
-    const float closeTrackBotY = widthTrackBotY;
-
-    const float hzTrackW = opacityTrackW;
-    const float hzTrackH = opacityTrackH;
-    const float hzTrackX = colX2 - hzTrackW * 0.5f;
-    const float hzTrackY = opacityTrackY;
-
-    const float knobR = 12.0f * uiScale;
-    const float labelPx = 36.0f * uiScale;
-    const float capPx = 28.0f * uiScale;
-
-    // Bar width on screen is sideBarWidthFraction * sideBarScale * screenWidth,
-    // so the minimum scale is derived rather than a flat constant -- this way
-    // "5% of screen width" stays true as the actual floor regardless of
-    // whatever sideBarWidthFraction the INI's base width happens to be.
-    const float kMinScale = (cfg.sideBarWidthFraction > 0.0001f) ? (0.05f / cfg.sideBarWidthFraction) : 0.05f;
-    const float kMaxScale = 3.0f;
-    const float kMinOpacity = 0.1f, kMaxOpacity = 2.0f;
-    // INI maxima clamped so the ranges can never be empty or inverted (review F405).
-    const float kMinCloseM = 0.0f, kMaxCloseM = (std::max)(cfg.sideBarTooCloseMetersMax, 0.5f);
-    const float kMinHz = 1.0f, kMaxHz = (std::max)(cfg.sideBarTooCloseFlashHzMax, kMinHz + 0.5f);
+    const bool active = Layout::Active();
+    const bool live = active && m_panelLive;
+    m_panelLive = false;   // until it is drawn again
 
     float cx = 0.0f, cy = 0.0f;
-    const bool haveCursor = Layout::CursorPosition(hwnd, screenWidth, screenHeight, cx, cy);
-    const bool buttonDown = haveCursor && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    const bool buttonDown = active && Layout::CursorPosition(hwnd, screenWidth, screenHeight, cx, cy)
+                         && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
     const bool clickEdge = buttonDown && !m_controlsPrevButtonDown;
-    const bool anyDragging = m_resizeDragging || m_sliderDragging || m_tooCloseMetersDragging || m_tooCloseHzDragging;
-
-    // --- Width slider (vertical): top of the track is the maximum size,
-    // bottom is the minimum.
-    const float widthFrac = ClampF((cfg.sideBarScale - kMinScale) / (kMaxScale - kMinScale), 0.0f, 1.0f);
-    const float widthKnobY = widthTrackBotY - widthFrac * widthTrackH;
-
-    if (clickEdge && !anyDragging &&
-        cx >= colX - knobR && cx <= colX + knobR &&
-        cy >= widthTrackTopY - knobR && cy <= widthTrackBotY + knobR)
-    {
-        m_resizeDragging = true;
-    }
-    if (m_resizeDragging && buttonDown)
-    {
-        const float t = ClampF((widthTrackBotY - cy) / widthTrackH, 0.0f, 1.0f);
-        cfg.sideBarScale = kMinScale + t * (kMaxScale - kMinScale);
-    }
-    else if (m_resizeDragging && !buttonDown)
-    {
-        m_resizeDragging = false;
-        if (!Config::WriteFloat("Radar", "SideBarScale", cfg.sideBarScale))
-            Log::Write("ProximityHue: failed to write [Radar] SideBarScale to the INI");
-    }
-
-    // --- Opacity slider (horizontal, unchanged).
-    const float opacityFrac = ClampF((cfg.sideBarOpacityMultiplier - kMinOpacity) / (kMaxOpacity - kMinOpacity), 0.0f, 1.0f);
-    const float opacityKnobX = opacityTrackX + opacityFrac * opacityTrackW;
-
-    if (clickEdge && !anyDragging &&
-        cx >= opacityTrackX - knobR && cx <= opacityTrackX + opacityTrackW + knobR &&
-        cy >= opacityTrackY - knobR * 1.5f && cy <= opacityTrackY + knobR * 1.5f)
-    {
-        m_sliderDragging = true;
-    }
-    if (m_sliderDragging && buttonDown)
-    {
-        const float t = ClampF((cx - opacityTrackX) / opacityTrackW, 0.0f, 1.0f);
-        cfg.sideBarOpacityMultiplier = kMinOpacity + t * (kMaxOpacity - kMinOpacity);
-    }
-    else if (m_sliderDragging && !buttonDown)
-    {
-        m_sliderDragging = false;
-        if (!Config::WriteFloat("Radar", "SideBarOpacityMultiplier", cfg.sideBarOpacityMultiplier))
-            Log::Write("ProximityHue: failed to write [Radar] SideBarOpacityMultiplier to the INI");
-    }
-
-    // --- Too-close threshold slider (vertical, second column): 0m at the
-    // bottom of the track, SideBarTooCloseMetersMax at the top.
-    const float closeFrac = ClampF((cfg.sideBarTooCloseMeters - kMinCloseM) / (kMaxCloseM - kMinCloseM), 0.0f, 1.0f);
-    const float closeKnobY = closeTrackBotY - closeFrac * closeTrackH;
-
-    if (clickEdge && !anyDragging &&
-        cx >= colX2 - knobR && cx <= colX2 + knobR &&
-        cy >= closeTrackTopY - knobR && cy <= closeTrackBotY + knobR)
-    {
-        m_tooCloseMetersDragging = true;
-    }
-    if (m_tooCloseMetersDragging && buttonDown)
-    {
-        const float t = ClampF((closeTrackBotY - cy) / closeTrackH, 0.0f, 1.0f);
-        cfg.sideBarTooCloseMeters = kMinCloseM + t * (kMaxCloseM - kMinCloseM);
-    }
-    else if (m_tooCloseMetersDragging && !buttonDown)
-    {
-        m_tooCloseMetersDragging = false;
-        if (!Config::WriteFloat("Radar", "SideBarTooCloseMeters", cfg.sideBarTooCloseMeters))
-            Log::Write("ProximityHue: failed to write [Radar] SideBarTooCloseMeters to the INI");
-    }
-
-    // --- Blink-rate slider (horizontal, second column): 1Hz at the left,
-    // SideBarTooCloseFlashHzMax at the right.
-    const float hzFrac = ClampF((cfg.sideBarTooCloseFlashHz - kMinHz) / (kMaxHz - kMinHz), 0.0f, 1.0f);
-    const float hzKnobX = hzTrackX + hzFrac * hzTrackW;
-
-    if (clickEdge && !anyDragging &&
-        cx >= hzTrackX - knobR && cx <= hzTrackX + hzTrackW + knobR &&
-        cy >= hzTrackY - knobR * 1.5f && cy <= hzTrackY + knobR * 1.5f)
-    {
-        m_tooCloseHzDragging = true;
-    }
-    if (m_tooCloseHzDragging && buttonDown)
-    {
-        const float t = ClampF((cx - hzTrackX) / hzTrackW, 0.0f, 1.0f);
-        cfg.sideBarTooCloseFlashHz = kMinHz + t * (kMaxHz - kMinHz);
-    }
-    else if (m_tooCloseHzDragging && !buttonDown)
-    {
-        m_tooCloseHzDragging = false;
-        if (!Config::WriteFloat("Radar", "SideBarTooCloseFlashHz", cfg.sideBarTooCloseFlashHz))
-            Log::Write("ProximityHue: failed to write [Radar] SideBarTooCloseFlashHz to the INI");
-    }
-
-    // A slider took this press: Layout must not also drag the panel under it (review F132).
-    if (buttonDown && (m_resizeDragging || m_sliderDragging || m_tooCloseMetersDragging || m_tooCloseHzDragging))
-        Layout::ClaimPress();
     m_controlsPrevButtonDown = buttonDown;
 
-    // --- Draw both, with a short instruction under each title so the
-    // gesture doesn't have to be guessed at, brighter while actively grabbed.
-    renderer.AddFilledRoundedRect(colX, (widthTrackTopY + widthTrackBotY) * 0.5f,
-                                  widthTrackW * 0.5f, widthTrackH * 0.5f, widthTrackW * 0.5f, 0.0f,
-                                  1.0f, 1.0f, 1.0f, 0.35f);
-    renderer.AddFilledCircle(colX, widthKnobY, knobR, 1.0f, 0.85f, 0.2f, m_resizeDragging ? 1.0f : 0.9f);
-    renderer.AddText(colX, widthTrackTopY - knobR - labelPx - capPx - 6.0f * uiScale, "Bar width", labelPx,
-                     1.0f, 1.0f, 1.0f, 0.85f, Renderer::HAlign::Center);
-    renderer.AddText(colX, widthTrackTopY - knobR - capPx - 2.0f * uiScale, "drag up/down", capPx,
-                     1.0f, 1.0f, 1.0f, 0.65f, Renderer::HAlign::Center);
+    BarSlider sliders[4];
+    BarSliders(g_radarConfig, sliders);
+    if (m_dragSlider >= 0 && (!buttonDown || !live))
+    {
+        // Saved once, on release.
+        const BarSlider& s = sliders[m_dragSlider];
+        m_dragSlider = -1;
+        if (!Config::WriteFloat("Radar", s.key, *s.value))
+            Log::Write("ProximityHue: failed to write [Radar] %s to the INI", s.key);
+    }
+    if (!live || !buttonDown)
+        return;
 
-    renderer.AddFilledRoundedRect(opacityTrackX + opacityTrackW * 0.5f, opacityTrackY,
-                                  opacityTrackW * 0.5f, opacityTrackH * 0.5f, opacityTrackH * 0.5f, 0.0f,
-                                  1.0f, 1.0f, 1.0f, 0.35f);
-    renderer.AddFilledCircle(opacityKnobX, opacityTrackY, knobR, 1.0f, 0.85f, 0.2f, m_sliderDragging ? 1.0f : 0.9f);
-    renderer.AddText(opacityTrackX, opacityTrackY - knobR - labelPx - capPx - 6.0f * uiScale, "Bar opacity", labelPx,
-                     1.0f, 1.0f, 1.0f, 0.85f);
-    renderer.AddText(opacityTrackX, opacityTrackY - knobR - capPx - 2.0f * uiScale, "drag left/right", capPx,
-                     1.0f, 1.0f, 1.0f, 0.65f);
+    const float ui = static_cast<float>(screenHeight) / 2160.0f;
+    const float x = (cx - m_panelCx) / ui + kPanelW * 0.5f;   // in the panel's own units
+    const float y = (cy - m_panelCy) / ui + kPanelH * 0.5f;
+    if (clickEdge && x >= 0.0f && x <= kPanelW && y >= 0.0f && y <= kPanelH)
+    {
+        // Anywhere on the panel: Layout must not also drag a box under it (review F132).
+        Layout::ClaimPress();
+        for (int i = 0; i < 4; ++i)
+            if (x >= kPadX - kKnobR && x <= kPanelW - kPadX + kKnobR
+                && fabsf(y - (kRowY + i * kRowH + kTrackY)) <= kKnobR * 1.5f)
+                m_dragSlider = i;
+    }
+    if (m_dragSlider >= 0)
+    {
+        const BarSlider& s = sliders[m_dragSlider];
+        *s.value = s.lo + ClampF((x - kPadX) / (kPanelW - 2.0f * kPadX), 0.0f, 1.0f) * (s.hi - s.lo);
+    }
+}
 
-    char closeCap[24], hzCap[24];
-    sprintf_s(closeCap, "%.1fm", cfg.sideBarTooCloseMeters);
-    sprintf_s(hzCap, "%.1fHz", cfg.sideBarTooCloseFlashHz);
+// Finds the panel a place: the free spot nearest its usual one (right of the
+// middle), else the spot that covers least. It keeps its place until a box
+// comes to lie under it.
+void ProximityHue::PlaceControls(int screenWidth, int screenHeight)
+{
+    const float ui = static_cast<float>(screenHeight) / 2160.0f;
+    const float halfW = kPanelW * 0.5f * ui, halfH = kPanelH * 0.5f * ui;
+    float mx = 0.0f, my = 0.0f, mw = 0.0f, mh = 0.0f;
+    const bool map = TrackMap::LayoutControlsBox(mx, my, mw, mh);
+    auto covered = [&](float x, float y)
+    {
+        float sum = LayoutOverlap(x, y, halfW, halfH, ui, nullptr);
+        if (map)
+        {
+            const float w = halfW + mw - fabsf(x - mx), h = halfH + mh - fabsf(y - my);
+            if (w > 0.0f && h > 0.0f) sum += w * h;
+        }
+        return sum;
+    };
 
-    renderer.AddFilledRoundedRect(colX2, (closeTrackTopY + closeTrackBotY) * 0.5f,
-                                  closeTrackW * 0.5f, closeTrackH * 0.5f, closeTrackW * 0.5f, 0.0f,
-                                  1.0f, 1.0f, 1.0f, 0.35f);
-    renderer.AddFilledCircle(colX2, closeKnobY, knobR, 1.0f, 0.85f, 0.2f, m_tooCloseMetersDragging ? 1.0f : 0.9f);
-    renderer.AddText(colX2, closeTrackTopY - knobR - labelPx - capPx - 6.0f * uiScale, "Too-close range", labelPx,
-                     1.0f, 1.0f, 1.0f, 0.85f, Renderer::HAlign::Center);
-    renderer.AddText(colX2, closeTrackTopY - knobR - capPx - 2.0f * uiScale, closeCap, capPx,
-                     1.0f, 1.0f, 1.0f, 0.65f, Renderer::HAlign::Center);
+    const bool placed = m_panelScreenW == screenWidth && m_panelScreenH == screenHeight;
+    const ULONGLONG now = GetTickCount64();
+    if (placed && (m_controlsPrevButtonDown || now - m_panelPlacedMs < 500 || covered(m_panelCx, m_panelCy) <= 0.0f))
+        return;
+    m_panelPlacedMs = now;
+    m_panelScreenW = screenWidth;
+    m_panelScreenH = screenHeight;
 
-    renderer.AddFilledRoundedRect(hzTrackX + hzTrackW * 0.5f, hzTrackY,
-                                  hzTrackW * 0.5f, hzTrackH * 0.5f, hzTrackH * 0.5f, 0.0f,
-                                  1.0f, 1.0f, 1.0f, 0.35f);
-    renderer.AddFilledCircle(hzKnobX, hzTrackY, knobR, 1.0f, 0.85f, 0.2f, m_tooCloseHzDragging ? 1.0f : 0.9f);
-    renderer.AddText(hzTrackX, hzTrackY - knobR - labelPx - capPx - 6.0f * uiScale, "Blink rate", labelPx,
-                     1.0f, 1.0f, 1.0f, 0.85f);
-    renderer.AddText(hzTrackX, hzTrackY - knobR - capPx - 2.0f * uiScale, hzCap, capPx,
-                     1.0f, 1.0f, 1.0f, 0.65f);
+    const float homeX = screenWidth * 0.785f, homeY = screenHeight * 0.5f;
+    m_panelCx = homeX;
+    m_panelCy = homeY;
+    float best = covered(homeX, homeY), bestDist = 0.0f;
+    if (best <= 0.0f)
+        return;
+    const float step = 60.0f * ui, edge = 8.0f * ui;
+    for (float y = halfH + edge; y <= screenHeight - halfH - edge; y += step)
+        for (float x = halfW + edge; x <= screenWidth - halfW - edge; x += step)
+        {
+            const float over = covered(x, y), dist = hypotf(x - homeX, y - homeY);
+            if (over < best || (over == best && dist < bestDist)) { best = over; bestDist = dist; m_panelCx = x; m_panelCy = y; }
+        }
+}
+
+void ProximityHue::DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight)
+{
+    if (!Layout::Active())
+        return;
+    PlaceControls(screenWidth, screenHeight);
+    m_panelLive = true;
+
+    RadarConfig& cfg = g_radarConfig;
+    BarSlider sliders[4];
+    BarSliders(cfg, sliders);
+    char values[4][16];
+    sprintf_s(values[0], "%.0f%%", ClampF(cfg.sideBarScale * cfg.sideBarWidthFraction, 0.0f, 9.0f) * 100.0f);   // of the screen's width
+    sprintf_s(values[1], "%.0f%%", ClampF(cfg.sideBarOpacityMultiplier, 0.0f, 99.0f) * 100.0f);
+    sprintf_s(values[2], "%.1f m", ClampF(cfg.sideBarTooCloseMeters, 0.0f, 999.0f));
+    sprintf_s(values[3], "%.1f Hz", ClampF(cfg.sideBarTooCloseFlashHz, 0.0f, 999.0f));
+
+    const float ui = static_cast<float>(screenHeight) / 2160.0f;
+    const float left = m_panelCx - kPanelW * 0.5f * ui, top = m_panelCy - kPanelH * 0.5f * ui;
+    const float x0 = left + kPadX * ui, x1 = left + (kPanelW - kPadX) * ui;
+    const float titlePx = 36.0f * ui, textPx = 30.0f * ui, knobR = kKnobR * ui;
+
+    renderer.BeginTopLayer();
+    const bool hadBg = renderer.TextBackgroundEnabled();
+    renderer.SetTextBackground(false);
+    renderer.AddFilledRoundedRect(m_panelCx, m_panelCy, kPanelW * 0.5f * ui, kPanelH * 0.5f * ui, 10.0f * ui, 0.0f,
+                                  0.05f, 0.06f, 0.08f, 0.92f);
+    renderer.AddText(m_panelCx, top + kTitleY * ui, "Side bars", titlePx, 1.0f, 0.85f, 0.2f, 1.0f, Renderer::HAlign::Center);
+    for (int i = 0; i < 4; ++i)
+    {
+        const BarSlider& s = sliders[i];
+        const float rowTop = top + (kRowY + i * kRowH) * ui, trackY = rowTop + kTrackY * ui;
+        renderer.AddText(x0, rowTop, s.name, textPx, 1.0f, 1.0f, 1.0f, 0.9f);
+        renderer.AddText(x1, rowTop, values[i], textPx, 1.0f, 1.0f, 1.0f, 0.9f, Renderer::HAlign::Right);
+        renderer.AddFilledRoundedRect((x0 + x1) * 0.5f, trackY, (x1 - x0) * 0.5f, 5.0f * ui, 5.0f * ui, 0.0f, 1.0f, 1.0f, 1.0f, 0.35f);
+        renderer.AddFilledCircle(x0 + ClampF((*s.value - s.lo) / (s.hi - s.lo), 0.0f, 1.0f) * (x1 - x0), trackY, knobR,
+                                 1.0f, 0.85f, 0.2f, m_dragSlider == i ? 1.0f : 0.9f);
+    }
+    renderer.SetTextBackground(hadBg);
 }

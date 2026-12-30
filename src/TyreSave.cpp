@@ -678,9 +678,9 @@ bool TyreSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 if (laps < 0.0) laps = 0.0;
                 if (laps >= 100.0) strcpy_s(wt.laps, "Remain 99+ laps");
                 else sprintf_s(wt.laps, "Remain %.0f laps", floor(laps));
-                if (s_pace > 5.0 && laps < 100.0)
+                if (s_pace > 5.0)
                 {
-                    const int m = static_cast<int>(floor(laps) * s_pace / 60.0);
+                    const int m = static_cast<int>((std::min)(floor(laps) * s_pace / 60.0, 99.0 * 60.0 + 59.0));
                     sprintf_s(wt.time, "Remain %dh %02dm", m / 60, m % 60);
                 }
             }

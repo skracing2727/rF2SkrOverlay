@@ -82,6 +82,7 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\Conditions.cpp ^
   ..\src\GForce.cpp ^
   ..\src\LastLap.cpp ^
+  ..\src\ButtonLog.cpp ^
   ..\src\LastFlyer.cpp ^
   ..\src\SessionMults.cpp ^
   ..\src\WearSpread.cpp ^

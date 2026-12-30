@@ -285,6 +285,9 @@ namespace GearDisplay
     // Draws the gear+speed panel and the pit-limiter box. Returns false if
     // nothing was drawn (no telemetry yet).
     bool Draw(Renderer& renderer, int screenWidth, int screenHeight);
+    // The tyre lockup and shift stats boxes, each behind its own switch, so
+    // they show with the Gear panel hidden. Returns false if nothing to draw.
+    bool DrawExtras(Renderer& renderer, int screenWidth, int screenHeight);
     // Track-alert lines and the PIT LIMIT reminder above the gear/speed
     // row. Separate from Draw so they show with the Gear panel hidden
     // (review F47). Returns false if nothing to draw.

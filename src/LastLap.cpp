@@ -1,4 +1,5 @@
 #include "LastLap.h"
+#include "FuelStore.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
 #include "Config.h"
@@ -15,6 +16,8 @@ namespace
     int s_leaderLaps = -1;
     bool s_leaderCrossedAfterTime = false;
     int s_leaderLapsAtTimeUp = -1;   // leader's laps done when the clock ran out
+    double s_flagFirstSince = -1.0;  // session time since when the leader is expected to finish before our next crossing
+    bool s_predicted = false;        // the notice is up on that expectation only
 
     // Shared with the render thread.
     std::atomic<bool> g_onLastLap{ false };
@@ -26,6 +29,8 @@ void LastLap::Clear()
     s_playerLaps = s_leaderLaps = -1;
     s_leaderCrossedAfterTime = false;
     s_leaderLapsAtTimeUp = -1;
+    s_flagFirstSince = -1.0;
+    s_predicted = false;
     g_onLastLap = false;
 }
 
@@ -82,6 +87,32 @@ void LastLap::OnScoring(const ScoringInfoV01& info)
     // crossing as the finish itself, so no notice came at all.
     if (timeUp && s_leaderLapsAtTimeUp < 0)
         s_leaderLapsAtTimeUp = leader->mTotalLaps;
+    // A lapped car never gets to that count. Its last lap is the one it is on
+    // when the leader takes the flag, or is clearly about to: 3 s or more
+    // before our next crossing (FuelStore), for 2 s running. If we do reach
+    // the line first after all, there is one more lap and the notice goes.
+    const bool leaderFinished = leader != player && leader->mFinishStatus == 1;
+    if (leaderFinished) s_predicted = false;
+    if (crossed)
+    {
+        if (s_predicted) g_onLastLap = false;
+        s_predicted = false;
+        s_flagFirstSince = -1.0;
+    }
+    if (timeUp && !g_onLastLap)
+    {
+        if (g_fuelStore.Read().flagBeforeMyLineSeconds < 3.0) s_flagFirstSince = -1.0;
+        else if (s_flagFirstSince < 0.0) s_flagFirstSince = info.mCurrentET;
+        const bool expected = s_flagFirstSince >= 0.0 && info.mCurrentET - s_flagFirstSince >= 2.0;
+        if (leaderFinished || expected)
+        {
+            Log::Write("LastLap: lapped, last lap (my laps %ld, leader laps %ld, leader finished %d, ET %.1f)",
+                       player->mTotalLaps, leader->mTotalLaps, leaderFinished ? 1 : 0, info.mCurrentET);
+            s_predicted = !leaderFinished;
+            g_startTick = GetTickCount64();
+            g_onLastLap = true;
+        }
+    }
     if (timeUp && !g_onLastLap && s_leaderLapsAtTimeUp >= 0 && player->mTotalLaps >= s_leaderLapsAtTimeUp)
     {
         Log::Write("LastLap: time up, last lap (my laps %ld, leader had %d at time-up, ET %.1f endET %.1f)",

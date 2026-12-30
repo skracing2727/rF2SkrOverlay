@@ -11,7 +11,9 @@ struct ScoringInfoV01;
 // Your last lap is the one you start once the race leader is on (or past) the
 // final lap: a lap limit's last lap, or, in a timed race, after the clock has
 // run out and the leader has crossed the line since. Lapped cars follow the
-// leader, since everyone finishes when the leader does.
+// leader, since everyone finishes when the leader does: in a timed race theirs
+// shows once the leader has finished, or is clearly going to before they next
+// reach the line.
 namespace LastLap
 {
     void OnScoring(const ScoringInfoV01& info);   // scoring thread

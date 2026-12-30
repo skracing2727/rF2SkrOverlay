@@ -38,6 +38,7 @@
 #include "TyreTemps.h"
 #include "AmdGpuPower.h"
 #include "Shortcuts.h"
+#include "SettingsBox.h"
 #include "UpdateCheck.h"
 #include "GForce.h"
 #include "LastLap.h"
@@ -311,6 +312,7 @@ public:
         Benchmark::Shutdown();
         Weather::Shutdown();
         Hook::Uninstall();
+        SettingsBox::Close();     // takes its mouse-wheel hook off
         // File-load workers still running must finish before the DLL can go.
         CarLayout::Shutdown();
         TrackMap::Shutdown();
@@ -410,6 +412,7 @@ public:
         // start drawing.
         Log::Write("SkrPlugin::EnterRealtime");
         g_setupInfo.ResetBaseline();
+        GForce::Clear();    // here too: ExitRealtime is not always sent
         Sound::Prepare();   // the game's audio is up by now (see Sound.h)
         g_inRealtime = true;
         Shortcuts::NoteInCar(true);
@@ -423,6 +426,7 @@ public:
         Shortcuts::NoteInCar(false);
         g_carState.Clear();
         g_pedalTrace.Clear();
+        GForce::Clear();
         // NOT a full Clear() for the brake cue: dropping to the monitor is
         // still the same session, and its reference is meant to be the
         // braking points from this session's BEST lap. A full clear here
@@ -498,6 +502,7 @@ public:
         { PROF("Weather"); Weather::OnScoring(info); }
         { PROF("Pit stints"); PitStint::OnScoring(info); }
         TrackAiw::SetSession(view.mSession);
+        TrackAiw::SetTrack(view.mTrackName);
         { PROF("Alerts"); PenaltyReplay::OnScoring(view); }
         // The view, so the position keeps moving while riding along (review F54).
         if (g_resetTimingRequested.exchange(false))

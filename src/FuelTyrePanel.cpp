@@ -50,6 +50,41 @@ namespace
         bool alert;
         RowStatus status = RowStatus::Plain;
     };
+
+    // The level a warning message was last shown for. A worse level shows at
+    // once; a better one is only taken over after it has held for a full lap,
+    // or when 'level' (fuel, tread) went up, so sitting right on the limit does
+    // not bring the same message back again and again.
+    struct AlertLatch
+    {
+        int tier = 0;
+        int heldWorst = 0;        // worst level since it got better
+        long betterLap = -1;      // lap it got better on, -1 = it has not
+        double low = 1.0e9;       // lowest 'level' since the last rise
+        bool rose = false;
+        int session = -1;
+
+        // True when the message is due.
+        bool Update(int now, long lap, double level, double riseStep, int sessionCount)
+        {
+            if (sessionCount != session) { *this = AlertLatch{}; session = sessionCount; }
+            if (level > low + riseStep) { rose = true; low = level; }
+            low = (std::min)(low, level);
+            if (now > tier)
+            {
+                tier = now;
+                betterLap = -1;
+                rose = false;
+                return true;
+            }
+            if (now == tier) { betterLap = -1; return false; }
+            if (rose) { tier = now; betterLap = -1; rose = false; return false; }
+            if (betterLap < 0 || lap < betterLap) { betterLap = lap; heldWorst = now; }
+            heldWorst = (std::max)(heldWorst, now);
+            if (lap >= betterLap + 2) { tier = heldWorst; betterLap = -1; }
+            return false;
+        }
+    };
 }
 
 namespace
@@ -251,7 +286,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             stint.alert = false;
 
             Row& left = fuelRows[fuelRowCount++];
-            strcpy_s(left.label, fuelLaps ? "Laps Left at Line" : "Fuel Remaining");
+            strcpy_s(left.label, fuelLaps ? "Fuel Laps at Line" : "Fuel Remaining");
             if (fuelLaps)
                 sprintf_s(left.value, "%.1f laps", lapsAtLine);
             else if (minsFromFuel >= 0.0 && lapsFromFuel >= 0.0)
@@ -276,7 +311,7 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             Row& load = fuelRows[fuelRowCount++];
             if (fuelLaps)
             {
-                strcpy_s(load.label, "Laps Left at Line");
+                strcpy_s(load.label, "Fuel Laps at Line");
                 sprintf_s(load.value, "%.1f laps", lapsAtLine);
             }
             else
@@ -356,21 +391,19 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             // One-off popup on WORSENING transitions only (not every frame
             // while the state holds, and not on improving moves -- finally
             // topping up fuel shouldn't page you). Static, so it survives
-            // across frames; each session/car starts fresh via s_lastFuelTier
-            // never having seen a Marginal/Short reading yet.
+            // across frames; it starts fresh each session.
             {
-                static int s_lastFuelTier = 0; // 0 good, 1 marginal, 2 short
+                static AlertLatch s_fuelAlert; // 0 good, 1 marginal, 2 short
                 int fuelTier = 0;
                 if (time.status == RowStatus::Short || lapsLeftStatus == RowStatus::Short) fuelTier = 2;
                 else if (time.status == RowStatus::Marginal || lapsLeftStatus == RowStatus::Marginal) fuelTier = 1;
-                if (fuelTier > s_lastFuelTier)
+                if (s_fuelAlert.Update(fuelTier, fuel.telemLapNumber, fuel.fuelLoad, 0.5, fuel.sessionCount))
                 {
                     char msg[128];
                     sprintf_s(msg, "FUEL %s -- %.0f min / %.1f laps remain",
                               fuelTier == 2 ? "SHORT" : "MARGINAL", minsFromFuel, lapsFromFuel);
                     Shortcuts::ShowMessage(msg, 3.0);
                 }
-                s_lastFuelTier = fuelTier;
             }
 
             if (fuel.fuelRequiredForRace >= 0.0)
@@ -439,8 +472,10 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         }
 
         // One summary line instead of a time per wheel: the tyre that will
-        // reach 20% life first, and how long until it does. timeLeftSeconds
-        // is time to 0%, so it is scaled linearly down to the 20% mark.
+        // reach 20% life first (or your own limit, when the numbers above count
+        // to that), and how long until it does. timeLeftSeconds is time to 0%,
+        // so it is scaled linearly down to that mark.
+        const double lifeMark = tyreLaps ? cfg.tyreMinPercent : 20.0;
         int worstLifeWheel = -1;
         double worstLifeSeconds = 0.0;
         for (int w = 0; w < 4; ++w)
@@ -449,14 +484,14 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             const double rem = tyreWheels[w].remainingPercent;
             if (toZero < 0.0 || rem <= 0.0)
                 continue;
-            const double toTwenty = (std::max)(0.0, toZero * (rem - 20.0) / rem);
-            if (worstLifeWheel < 0 || toTwenty < worstLifeSeconds)
+            const double toMark = (std::max)(0.0, toZero * (rem - lifeMark) / rem);
+            if (worstLifeWheel < 0 || toMark < worstLifeSeconds)
             {
                 worstLifeWheel = w;
-                worstLifeSeconds = toTwenty;
+                worstLifeSeconds = toMark;
             }
         }
-        strcpy_s(tyreLifeRow.label, "To 20% Life");
+        sprintf_s(tyreLifeRow.label, "To %.0f%% Life", lifeMark);
         if (worstLifeWheel >= 0)
         {
             char t[16];
@@ -525,8 +560,10 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         // Same one-off, worsening-transition-only popup as the fuel alert
         // above.
         {
-            static int s_lastTyreTier = 0; // 0 fine, 1 low, 2 critical
-            if (tyreEndOfRaceTier > s_lastTyreTier)
+            static AlertLatch s_tyreAlert; // 0 fine, 1 low, 2 critical
+            double tread = 0.0;            // all four, so any new tyre shows as a rise
+            for (int w = 0; w < 4; ++w) tread += tyres.wheel[w].remainingPercent;
+            if (s_tyreAlert.Update(tyreEndOfRaceTier, fuel.telemLapNumber, tread, 2.0, fuel.sessionCount))
             {
                 char msg[128];
                 sprintf_s(msg, "TYRE WEAR %s -- %s ~%.0f%% at %s end",
@@ -535,7 +572,6 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                           worstEndOfRacePercent, toStintEnd ? "stint" : "race");
                 Shortcuts::ShowMessage(msg, 3.0);
             }
-            s_lastTyreTier = tyreEndOfRaceTier;
         }
     }
 
@@ -668,14 +704,14 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     {
         return static_cast<float>(rows) * lineStep - cfg.lineGapPx * uiScale;
     };
-    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Laps Left at Line", "Stint Time", "Current Fuel Load", "Fuel Lasts (time)",
+    const float fuelResW = maxTextW({ "Fuel Stint", "Fuel Remaining", "Fuel Laps at Line", "Stint Time", "Current Fuel Load", "Fuel Lasts (time)",
                                       "Fuel Lasts (laps)", "Fuel Required to Finish", "Fuel Excess", "Fuel Deficit", "Estimated Fuel, Full Race" }, fuelTextPx)
                          + fuelColumnGapPx
                          + maxTextW({ "888 min / 888.8 laps", ">99:59  marginal", "888.8 laps  marginal", "+888.8 L" }, fuelTextPx);
     const float fuelResH = rowsH(6, fuelLineStep, fuelUiScale);   // race: load, time, laps, need, delta, total
     const float tyreResW = (std::max)({ renderer.MeasureText("99.9", tyresTextPx) * 2.0f + tyresColumnGapPx * 2.0f,
                                         renderer.MeasureText(kTyreHeader, tyresTextPx),
-                                        maxTextW({ "To 20% Life", "Tyre @ Stint End", "Tyre @ Race End" }, tyresTextPx)
+                                        maxTextW({ "To 88% Life", "Tyre @ Stint End", "Tyre @ Race End" }, tyresTextPx)
                                         + tyresColumnGapPx
                                         + maxTextW({ "RR >999 min", "RR 888 min", "RR 888%" }, tyresTextPx) });
     const float tyreResH = rowsH(5, tyresLineStep, tyresUiScale);

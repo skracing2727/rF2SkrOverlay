@@ -111,7 +111,7 @@ public:
 
         // Laps (with the fraction of the current one) YOU still have to
         // drive to the flag, whichever kind of session: a lap race counts to
-        // when the leader finishes (lapped cars run fewer); a timed race
+        // when the leader finishes (lapped cars and slower classes run fewer); a timed race
         // counts to your first crossing after the leader takes the flag
         // after 0:00, at your own pace. 0 once you have finished. -1 = not
         // enough data yet.
@@ -137,6 +137,15 @@ public:
         // start, not just what's left) at the current learned rate --
         // "how big a tank would this race need". -1 = not enough data yet.
         double fuelRequiredForRace = -1.0;
+
+        // Timed race after 0:00, not leading: how many seconds before your
+        // next line crossing the leader is expected to take the flag, erring
+        // low (its average pace against your fastest recent lap). Negative =
+        // you cross first, or not known. Used by LastLap.
+        double flagBeforeMyLineSeconds = -1.0;
+        // Goes up at every Clear(), i.e. once per session: lets a panel drop
+        // what it remembers from the one before.
+        int sessionCount = 0;
     };
     State Read();
 
@@ -180,10 +189,7 @@ private:
     int m_paceNext = 0;
     double m_savedPaceSeconds = 0.0;
     double PaceLocked() const;
-    // Fastest clean lap this session (-1 = none yet). Used for the laps
-    // still to run in a timed race, so the estimate errs a lap high rather
-    // than low (CrewChief review 2026-11-24).
-    double m_bestCleanLapSeconds = -1.0;
+    int m_sessionCount = 0;
     // Set if any tick of the player's current lap was under full-course
     // yellow / safety car; such a lap is not clean (CrewChief review
     // 2026-11-24). Scoring thread, reset at each line crossing.
@@ -206,10 +212,11 @@ private:
     int m_leaderLapHistoryCount = 0;
     int m_leaderLapHistoryNext = 0;
     double m_leaderAvgLapTime = -1.0;
-    // Leader's fastest clean lap and its per-lap full-course-yellow latch
-    // (CrewChief review 2026-11-24), same rules as the player's.
-    double m_leaderBestLapTime = -1.0;
+    // Per-lap full-course-yellow latch, same rule as the player's.
     bool m_leaderLapUnderYellow = false;
+    // Class the history above belongs to: a leader of another class starts
+    // a new one, so two paces are never mixed.
+    char m_leaderClass[32] = {};
 
     // Moving average of the last kFuelHistorySize completed laps' fuel
     // consumption. Persisted (as the resulting average) per car+track, and

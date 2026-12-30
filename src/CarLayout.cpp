@@ -5,6 +5,9 @@
 #include "Config.h"
 #include "Shortcuts.h"
 #include "Log.h"
+#include "SettingsBox.h"
+#include "Version.h"
+#include <atomic>
 #include "RealtimeState.h"
 #include <Windows.h>
 #include <cstdio>
@@ -19,107 +22,114 @@ namespace
 {
     // Every panel position and size the layout mode can change, by the INI
     // section/key it is saved under (the same ones Layout::Register gets).
-    struct FloatItem { const char* section; const char* key; float* value; };
+    // 'box', on the row of a box's X position: its name on screen. A layout
+    // saved before that box existed says so by it, and the box is moved off
+    // the others (not for the ones without a name: cover boxes, the pit
+    // limiter bar, the centred delta bar and its strip).
+    struct FloatItem { const char* section; const char* key; float* value; const char* box; };
     const FloatItem kFloats[] =
     {
-        { "Radar", "CenterXFraction", &g_radarConfig.centerXFraction },
+        { "Radar", "CenterXFraction", &g_radarConfig.centerXFraction, "Radar" },
         { "Radar", "CenterYFraction", &g_radarConfig.centerYFraction },
         { "Radar", "Scale", &g_radarConfig.scale },
-        { "PedalTrace", "CenterXFraction", &g_pedalConfig.centerXFraction },
+        { "PedalTrace", "CenterXFraction", &g_pedalConfig.centerXFraction, "Pedal trace" },
         { "PedalTrace", "CenterYFraction", &g_pedalConfig.centerYFraction },
         { "PedalTrace", "Scale", &g_pedalConfig.scale },
         { "PedalTrace", "WidthFraction", &g_pedalConfig.widthFraction },
         { "PedalTrace", "HeightFraction", &g_pedalConfig.heightFraction },
-        { "GearDisplay", "CenterXFraction", &g_gearDisplayConfig.centerXFraction },
+        { "GearDisplay", "CenterXFraction", &g_gearDisplayConfig.centerXFraction, "Gear / speed" },
         { "GearDisplay", "CenterYFraction", &g_gearDisplayConfig.centerYFraction },
         { "GearDisplay", "Scale", &g_gearDisplayConfig.scale },
-        { "GearDisplay", "TyreLockupPosXFraction", &g_gearDisplayConfig.tyreLockupPosXFraction },
+        { "GearDisplay", "TyreLockupPosXFraction", &g_gearDisplayConfig.tyreLockupPosXFraction, "Tyre lockup" },
         { "GearDisplay", "TyreLockupPosYFraction", &g_gearDisplayConfig.tyreLockupPosYFraction },
         { "GearDisplay", "TyreLockupScale", &g_gearDisplayConfig.tyreLockupScale },
-        { "GearDisplay", "ShiftStatsPosXFraction", &g_gearDisplayConfig.shiftStatsPosXFraction },
+        { "GearDisplay", "ShiftStatsPosXFraction", &g_gearDisplayConfig.shiftStatsPosXFraction, "Shift stats" },
         { "GearDisplay", "ShiftStatsPosYFraction", &g_gearDisplayConfig.shiftStatsPosYFraction },
         { "GearDisplay", "ShiftStatsScale", &g_gearDisplayConfig.shiftStatsScale },
         { "PitLimiter", "BarXFraction", &g_pitLimiterConfig.barXFraction },
         { "PitLimiter", "BarYFraction", &g_pitLimiterConfig.barYFraction },
         { "PitLimiter", "BarScale", &g_pitLimiterConfig.barScale },
-        { "FuelSave", "CenterXFraction", &g_fuelSaveConfig.centerXFraction },
+        { "FuelSave", "CenterXFraction", &g_fuelSaveConfig.centerXFraction, "Fuel save" },
         { "FuelSave", "CenterYFraction", &g_fuelSaveConfig.centerYFraction },
         { "FuelSave", "Scale", &g_fuelSaveConfig.scale },
-        { "TyreSave", "CenterXFraction", &g_tyreSaveConfig.centerXFraction },
+        { "TyreSave", "CenterXFraction", &g_tyreSaveConfig.centerXFraction, "Tyre wear target" },
         { "TyreSave", "CenterYFraction", &g_tyreSaveConfig.centerYFraction },
         { "TyreSave", "Scale", &g_tyreSaveConfig.scale },
-        { "EngineTemps", "CenterXFraction", &g_engineTempsConfig.centerXFraction },
+        { "EngineTemps", "CenterXFraction", &g_engineTempsConfig.centerXFraction, "Engine temps" },
         { "EngineTemps", "CenterYFraction", &g_engineTempsConfig.centerYFraction },
         { "EngineTemps", "Scale", &g_engineTempsConfig.scale },
-        { "BrakeTemps", "CenterXFraction", &g_brakeTempsConfig.centerXFraction },
+        { "BrakeTemps", "CenterXFraction", &g_brakeTempsConfig.centerXFraction, "Brake temps" },
         { "BrakeTemps", "CenterYFraction", &g_brakeTempsConfig.centerYFraction },
         { "BrakeTemps", "Scale", &g_brakeTempsConfig.scale },
-        { "Benchmark", "CenterXFraction", &g_benchmarkConfig.centerXFraction },
+        { "Benchmark", "CenterXFraction", &g_benchmarkConfig.centerXFraction, "Benchmark" },
         { "Benchmark", "CenterYFraction", &g_benchmarkConfig.centerYFraction },
         { "Benchmark", "Scale", &g_benchmarkConfig.scale },
-        { "FfbLevel", "CenterXFraction", &g_ffbLevelConfig.centerXFraction },
+        { "FfbLevel", "CenterXFraction", &g_ffbLevelConfig.centerXFraction, "FFB strength" },
         { "FfbLevel", "CenterYFraction", &g_ffbLevelConfig.centerYFraction },
         { "FfbLevel", "Scale", &g_ffbLevelConfig.scale },
-        { "SessionMults", "CenterXFraction", &g_sessionMultsConfig.centerXFraction },
+        { "SessionMults", "CenterXFraction", &g_sessionMultsConfig.centerXFraction, "Session multipliers" },
         { "SessionMults", "CenterYFraction", &g_sessionMultsConfig.centerYFraction },
         { "SessionMults", "Scale", &g_sessionMultsConfig.scale },
-        { "GForce", "CenterXFraction", &g_gForceConfig.centerXFraction },
+        { "GForce", "CenterXFraction", &g_gForceConfig.centerXFraction, "G-force" },
         { "GForce", "CenterYFraction", &g_gForceConfig.centerYFraction },
         { "GForce", "Scale", &g_gForceConfig.scale },
-        { "LastLap", "CenterXFraction", &g_lastLapConfig.centerXFraction },
+        { "LastLap", "CenterXFraction", &g_lastLapConfig.centerXFraction, "Last lap notice" },
         { "LastLap", "CenterYFraction", &g_lastLapConfig.centerYFraction },
         { "LastLap", "Scale", &g_lastLapConfig.scale },
-        { "WearSpread", "CenterXFraction", &g_wearSpreadConfig.centerXFraction },
+        { "ButtonLog", "CenterXFraction", &g_buttonLogConfig.centerXFraction, "Button log" },
+        { "ButtonLog", "CenterYFraction", &g_buttonLogConfig.centerYFraction },
+        { "ButtonLog", "Scale", &g_buttonLogConfig.scale },
+        { "WearSpread", "CenterXFraction", &g_wearSpreadConfig.centerXFraction, "Tyre wear spread" },
         { "WearSpread", "CenterYFraction", &g_wearSpreadConfig.centerYFraction },
         { "WearSpread", "Scale", &g_wearSpreadConfig.scale },
-        { "Conditions", "CenterXFraction", &g_conditionsConfig.centerXFraction },
+        { "Conditions", "CenterXFraction", &g_conditionsConfig.centerXFraction, "Track conditions" },
         { "Conditions", "CenterYFraction", &g_conditionsConfig.centerYFraction },
         { "Conditions", "Scale", &g_conditionsConfig.scale },
         { "LapDelta", "CenterXFraction", &g_lapDeltaConfig.centerXFraction },
         { "LapDelta", "CenterYFraction", &g_lapDeltaConfig.centerYFraction },
         { "LapDelta", "Scale", &g_lapDeltaConfig.scale },
-        { "LapDelta", "BestCenterXFraction", &g_lapDeltaConfig.bestCenterXFraction },
+        { "LapDelta", "BestCenterXFraction", &g_lapDeltaConfig.bestCenterXFraction, "PB delta" },
         { "LapDelta", "BestCenterYFraction", &g_lapDeltaConfig.bestCenterYFraction },
-        { "LapDelta", "DrsCenterXFraction", &g_lapDeltaConfig.drsCenterXFraction },
+        { "LapDelta", "DrsCenterXFraction", &g_lapDeltaConfig.drsCenterXFraction, "DRS" },
         { "LapDelta", "DrsCenterYFraction", &g_lapDeltaConfig.drsCenterYFraction },
         { "LapDelta", "DrsScale", &g_lapDeltaConfig.drsScale },
         { "MiniSector", "CenterXFraction", &g_miniSectorConfig.centerXFraction },
         { "MiniSector", "CenterYFraction", &g_miniSectorConfig.centerYFraction },
         { "MiniSector", "Scale", &g_miniSectorConfig.scale },
-        { "BrakeCue", "ReactionStatsCenterXFraction", &g_brakeCueConfig.reactionStatsCenterXFraction },
+        { "BrakeCue", "ReactionStatsCenterXFraction", &g_brakeCueConfig.reactionStatsCenterXFraction, "Brake reaction" },
         { "BrakeCue", "ReactionStatsCenterYFraction", &g_brakeCueConfig.reactionStatsCenterYFraction },
         { "BrakeCue", "ReactionStatsScale", &g_brakeCueConfig.reactionStatsScale },
-        { "FrameLatency", "CpuGpuPosXFraction", &g_frameLatencyConfig.cpuGpuPosXFraction },
+        { "FrameLatency", "CpuGpuPosXFraction", &g_frameLatencyConfig.cpuGpuPosXFraction, "Perf stats" },
         { "FrameLatency", "CpuGpuPosYFraction", &g_frameLatencyConfig.cpuGpuPosYFraction },
         { "FrameLatency", "Scale", &g_frameLatencyConfig.scale },
-        { "Clock", "PosXFraction", &g_clockConfig.posXFraction },
+        { "Clock", "PosXFraction", &g_clockConfig.posXFraction, "Clock" },
         { "Clock", "PosYFraction", &g_clockConfig.posYFraction },
         { "Clock", "Scale", &g_clockConfig.scale },
-        { "DllCost", "PosXFraction", &g_dllCostConfig.posXFraction },
+        { "DllCost", "PosXFraction", &g_dllCostConfig.posXFraction, "DLL cost" },
         { "DllCost", "PosYFraction", &g_dllCostConfig.posYFraction },
         { "DllCost", "Scale", &g_dllCostConfig.scale },
-        { "TyreTemps", "PosXFraction", &g_tyreTempsConfig.posXFraction },
+        { "TyreTemps", "PosXFraction", &g_tyreTempsConfig.posXFraction, "Tyre temps" },
         { "TyreTemps", "PosYFraction", &g_tyreTempsConfig.posYFraction },
         { "TyreTemps", "Scale", &g_tyreTempsConfig.scale },
-        { "FfbGraph", "PosXFraction", &g_ffbGraphConfig.posXFraction },
+        { "FfbGraph", "PosXFraction", &g_ffbGraphConfig.posXFraction, "FFB spectrum" },
         { "FfbGraph", "PosYFraction", &g_ffbGraphConfig.posYFraction },
         { "FfbGraph", "Scale", &g_ffbGraphConfig.scale },
-        { "TrackMap", "PosXFraction", &g_trackMapConfig.posXFraction },
+        { "TrackMap", "PosXFraction", &g_trackMapConfig.posXFraction, "Track map" },
         { "TrackMap", "PosYFraction", &g_trackMapConfig.posYFraction },
         { "TrackMap", "Scale", &g_trackMapConfig.scale },
-        { "RelativeTiming", "PosXFraction", &g_relativeTimingConfig.posXFraction },
+        { "RelativeTiming", "PosXFraction", &g_relativeTimingConfig.posXFraction, "Standings" },
         { "RelativeTiming", "PosYFraction", &g_relativeTimingConfig.posYFraction },
         { "RelativeTiming", "Scale", &g_relativeTimingConfig.scale },
-        { "RelativeTiming", "GapBoxPosXFraction", &g_relativeTimingConfig.gapPosXFraction },
+        { "RelativeTiming", "GapBoxPosXFraction", &g_relativeTimingConfig.gapPosXFraction, "Gap box" },
         { "RelativeTiming", "GapBoxPosYFraction", &g_relativeTimingConfig.gapPosYFraction },
         { "RelativeTiming", "GapBoxScale", &g_relativeTimingConfig.gapScale },
-        { "FuelTyrePanel_Fuel", "PosXFraction", &g_fuelTyrePanelConfig.fuelPosXFraction },
+        { "FuelTyrePanel_Fuel", "PosXFraction", &g_fuelTyrePanelConfig.fuelPosXFraction, "Fuel" },
         { "FuelTyrePanel_Fuel", "PosYFraction", &g_fuelTyrePanelConfig.fuelPosYFraction },
         { "FuelTyrePanel_Fuel", "Scale", &g_fuelTyrePanelConfig.fuelScale },
-        { "FuelTyrePanel_Tyres", "PosXFraction", &g_fuelTyrePanelConfig.tyresPosXFraction },
+        { "FuelTyrePanel_Tyres", "PosXFraction", &g_fuelTyrePanelConfig.tyresPosXFraction, "Tyres" },
         { "FuelTyrePanel_Tyres", "PosYFraction", &g_fuelTyrePanelConfig.tyresPosYFraction },
         { "FuelTyrePanel_Tyres", "Scale", &g_fuelTyrePanelConfig.tyresScale },
-        { "FuelTyrePanel_BrakeBias", "PosXFraction", &g_fuelTyrePanelConfig.brakeBiasPosXFraction },
+        { "FuelTyrePanel_BrakeBias", "PosXFraction", &g_fuelTyrePanelConfig.brakeBiasPosXFraction, "Brake bias" },
         { "FuelTyrePanel_BrakeBias", "PosYFraction", &g_fuelTyrePanelConfig.brakeBiasPosYFraction },
         { "FuelTyrePanel_BrakeBias", "Scale", &g_fuelTyrePanelConfig.brakeBiasScale },
         { "CoverBox", "Box1PosXFraction", &g_coverBoxConfig.posXFraction[0] },
@@ -155,7 +165,32 @@ namespace
         { "PedalTrace", "AbsTrace", &g_pedalConfig.absTrace },
     };
     const int kIntCount = static_cast<int>(sizeof(kInts) / sizeof(kInts[0]));
-    const int kValueCount = kFloatCount + kIntCount + Shortcuts::ElementCount;
+    // The boxes that are not in the Shortcuts element list: on or off per car
+    // too, else a new car (every box on) brought them back in every car. After
+    // the elements, so the places above stay as they are.
+    struct BoolItem { const char* section; const char* key; bool* value; };
+    const BoolItem kBools[] =
+    {
+        { "FuelSave", "Enabled", &g_fuelSaveConfig.enabled },
+        { "TyreSave", "Enabled", &g_tyreSaveConfig.enabled },
+        { "EngineTemps", "Enabled", &g_engineTempsConfig.enabled },
+        { "FfbLevel", "Enabled", &g_ffbLevelConfig.enabled },
+        { "Conditions", "Enabled", &g_conditionsConfig.enabled },
+        { "RelativeTiming", "ShowGapBox", &g_relativeTimingConfig.showGapBox },
+        { "Benchmark", "Enabled", &g_benchmarkConfig.enabled },
+        { "BrakeTemps", "Enabled", &g_brakeTempsConfig.enabled },
+        { "SessionMults", "Enabled", &g_sessionMultsConfig.enabled },
+        { "GForce", "Enabled", &g_gForceConfig.enabled },
+        { "WearSpread", "Enabled", &g_wearSpreadConfig.enabled },
+        { "ButtonLog", "Enabled", &g_buttonLogConfig.enabled },
+    };
+    const int kBoolCount = static_cast<int>(sizeof(kBools) / sizeof(kBools[0]));
+    const int kBoolAt = kFloatCount + kIntCount + Shortcuts::ElementCount;
+    const int kValueCount = kBoolAt + kBoolCount;
+    // How those boxes were before the first new car switched them all on: a
+    // layout saved without them gets this instead of the new car's "all on".
+    // '_': not a car, so not in the layouts window.
+    const char kBoxesBefore[] = "_BoxesBeforeNewCar";
 
     // Scoring -> render handoff, under g_lock.
     SRWLOCK g_lock = SRWLOCK_INIT;
@@ -164,6 +199,7 @@ namespace
     char g_plrFileName[64] = {};
     bool g_carChanged = false;
     std::string g_lastVehicleKey;   // render thread (Poll)
+    ULONGLONG g_keyCheckAtMs = 0;   // same; 0 = nothing to check
 
     // The car whose layout is live, and what was last saved for it (both
     // under g_lock: Poll runs on the render thread, FlushIfDirty on the
@@ -281,6 +317,8 @@ namespace
             out[kFloatCount + i] = static_cast<float>(*kInts[i].value);
         for (int e = 0; e < Shortcuts::ElementCount; ++e)
             out[kFloatCount + kIntCount + e] = Shortcuts::Toggled(static_cast<Shortcuts::Element>(e)) ? 1.0f : 0.0f;
+        for (int b = 0; b < kBoolCount; ++b)
+            out[kBoolAt + b] = *kBools[b].value ? 1.0f : 0.0f;
     }
 
     void ItemKey(int i, char* out, size_t outSize)
@@ -289,6 +327,8 @@ namespace
             sprintf_s(out, outSize, "%s.%s", kFloats[i].section, kFloats[i].key);
         else if (i < kFloatCount + kIntCount)
             sprintf_s(out, outSize, "%s.%s", kInts[i - kFloatCount].section, kInts[i - kFloatCount].key);
+        else if (i >= kBoolAt)
+            sprintf_s(out, outSize, "%s.%s", kBools[i - kBoolAt].section, kBools[i - kBoolAt].key);
         else
             sprintf_s(out, outSize, "Shortcuts.%s", Shortcuts::IniKey(static_cast<Shortcuts::Element>(i - kFloatCount - kIntCount)));
     }
@@ -339,7 +379,7 @@ namespace
             {
                 const char* eq = strchr(line, '=');
                 const std::string name = eq ? std::string(line, eq - line) : std::string(line);
-                bool ours = false;
+                bool ours = name == "LayoutBuild";
                 for (const std::string& n : names)
                     if (n == name) { ours = true; break; }
                 if (!ours)
@@ -349,6 +389,10 @@ namespace
                 }
             }
         }
+        // The build that saved it: a layout from an older build is tiled
+        // afresh, since boxes may have been added since (user, 2026-12-20).
+        block += "LayoutBuild=" RF2RO_VERSION;
+        block += '\0';
         block += '\0';   // the list ends with an empty string
         if (!WritePrivateProfileSectionA(key.c_str(), block.c_str(), path))
         {
@@ -356,6 +400,27 @@ namespace
             return false;
         }
         return true;
+    }
+
+    // Keeps 'vals' as the state before the first new car (kBoxesBefore), once.
+    // Caller holds g_fileLock; worker or Persist thread.
+    void SaveBoxesBefore(const std::vector<float>& vals)
+    {
+        if (static_cast<int>(vals.size()) != kValueCount) return;
+        char path[MAX_PATH], buf[1024];
+        LayoutsPath(path, sizeof(path));
+        if (GetPrivateProfileSectionA(kBoxesBefore, buf, sizeof(buf), path) > 0) return;
+        std::string block;
+        for (int i = kBoolAt; i < kValueCount; ++i)
+        {
+            char k[96];
+            ItemKey(i, k, sizeof(k));
+            block += k;
+            block += vals[i] > 0.5f ? "=1" : "=0";
+            block += '\0';
+        }
+        block += '\0';
+        WritePrivateProfileSectionA(kBoxesBefore, block.c_str(), path);
     }
 
     // Reads a car's whole section in ONE file read (GetPrivateProfileSection)
@@ -381,6 +446,15 @@ namespace
             const std::string name(line, eq - line);
             for (int i = 0; i < kValueCount; ++i)
                 if (names[i] == name) { vals[i] = static_cast<float>(atof(eq + 1)); have[i] = 1; break; }
+        }
+        // Saved before these boxes were per car, see kBoxesBefore.
+        for (int i = kBoolAt; i < kValueCount; ++i)
+        {
+            if (have[i]) continue;
+            const UINT v = GetPrivateProfileIntA(kBoxesBefore, names[i].c_str(), 2, path);
+            if (v > 1) break;   // no new car yet: they stay as they are now
+            vals[i] = static_cast<float>(v);
+            have[i] = 1;
         }
         return true;
     }
@@ -423,6 +497,16 @@ namespace
                 {
                     *it.value = iv;
                     Config::WriteFloat(it.section, it.key, static_cast<float>(iv));
+                }
+            }
+            else if (i >= kBoolAt)
+            {
+                const BoolItem& it = kBools[i - kBoolAt];
+                const bool on = value > 0.5f;
+                if (*it.value != on)
+                {
+                    *it.value = on;
+                    Config::WriteBool(it.section, it.key, on);
                 }
             }
             else
@@ -487,9 +571,10 @@ namespace
         // in
         std::string vehicleName, vehicleClass, plr, prevKey;
         std::vector<float> now, prevSaved;
+        std::vector<float> before;   // before a reset switched every box on; empty = none
         // out
         std::string key;
-        bool same = false, known = false;
+        bool same = false, known = false, stale = false;
         bool prevSaveFailed = false, newSaveOk = false;
         std::vector<float> vals;
         std::vector<char> have;
@@ -515,9 +600,22 @@ namespace
             // nothing changed since it was last saved).
             g_job.prevSaveFailed = !g_job.prevKey.empty() && g_job.now != g_job.prevSaved
                                    && !SaveSection(g_job.prevKey, g_job.now);
+            if (!g_job.before.empty()) SaveBoxesBefore(g_job.before);
             g_job.known = ReadSection(g_job.key, g_job.vals, g_job.have);
-            if (!g_job.known)
+            g_job.stale = false;
+            if (g_job.known)
+            {
+                char path[MAX_PATH], built[32] = {};
+                LayoutsPath(path, sizeof(path));
+                GetPrivateProfileStringA(g_job.key.c_str(), "LayoutBuild", "", built, sizeof(built), path);
+                if (strcmp(built, RF2RO_VERSION) != 0)
+                    g_job.stale = true;   // loaded as it is (user, 2026-12-22: no reset after a new build)
+            }
+            else
+            {
+                if (g_layoutConfig.newCarTiled) SaveBoxesBefore(g_job.now);
                 g_job.newSaveOk = SaveSection(g_job.key, g_job.now); // a new car starts from the current layout
+            }
         }
         ReleaseSRWLockExclusive(&g_fileLock);
         return 0;
@@ -549,8 +647,109 @@ void CarLayout::OnScoring(const ScoringInfoV01& info)
     }
 }
 
+namespace
+{
+    // ------------------------------------------- the HUD layouts window
+    // Opened from the shortcut list (user, 2026-12-20): reset to tiled, or
+    // copy any saved layout onto the car being driven.
+    std::atomic<bool> g_chooserWanted{ false };
+    std::vector<std::string> g_chooserKeys;   // render thread only
+    std::vector<float> g_beforeReset;         // set under g_lock; for the next car change's worker or save
+
+    bool AtBuiltIn(const float* v)
+    {
+        for (const Config::Setting& st : Config::Settings())
+            if (st.value == v) return fabsf(*v - st.def) < 0.0001f;
+        return false;
+    }
+
+    // "car:Porsche..." -> "Porsche...", for the messages.
+    const char* CarName(const std::string& key)
+    {
+        const size_t colon = key.find(':');
+        return key.c_str() + (colon == std::string::npos ? 0 : colon + 1);
+    }
+
+    void OnChoose(int a)
+    {
+        char msg[160];
+        if (a == 0)
+        {
+            AcquireSRWLockExclusive(&g_lock);
+            if (g_beforeReset.empty()) Snapshot(g_beforeReset);
+            ReleaseSRWLockExclusive(&g_lock);
+            Shortcuts::ShowAllPanels();
+            Layout::RequestTile();
+            strcpy_s(msg, "HUD layout reset: every box on -- close what you do not want");
+            Log::Write("CarLayout: reset to tiled from the layouts window");
+        }
+        else
+        {
+            if (a < 1 || a > static_cast<int>(g_chooserKeys.size())) return;
+            const std::string key = g_chooserKeys[a - 1];
+            std::vector<float> vals;
+            std::vector<char> have;
+            AcquireSRWLockExclusive(&g_fileLock);
+            const bool ok = ReadSection(key, vals, have);
+            ReleaseSRWLockExclusive(&g_fileLock);
+            if (!ok) return;
+            // An older layout picked right after a reset: kBoxesBefore may not be written yet.
+            for (int i = kBoolAt; i < kValueCount && !g_beforeReset.empty(); ++i)
+                if (!have[i]) { vals[i] = g_beforeReset[i]; have[i] = 1; }
+            Layout::StopTiling();
+            AcquireSRWLockExclusive(&g_lock);
+            // The boxes of another car, not its strategy targets or ABS trace.
+            if (key != g_currentKey)
+                for (int i = 0; i < kFloatCount + kIntCount; ++i)
+                {
+                    const void* v = i < kFloatCount ? static_cast<const void*>(kFloats[i].value) : kInts[i - kFloatCount].value;
+                    if (v == &g_fuelSaveConfig.stintMinutes || v == &g_tyreSaveConfig.targetMinutes
+                        || v == &g_tyreSaveConfig.targetWearPercent || v == &g_pedalConfig.absTrace) have[i] = 0;
+                }
+            ApplyValues(vals, have);   // g_saved is left alone: saved for this car by the next pass
+            ReleaseSRWLockExclusive(&g_lock);
+            _snprintf_s(msg, sizeof(msg), _TRUNCATE, "HUD layout of %s now used for this car", CarName(key));
+            Log::Write("CarLayout: layout [%s] copied from the layouts window", key.c_str());
+        }
+        Shortcuts::ShowMessage(msg, 5.0);
+    }
+
+    void OpenChooser()
+    {
+        char path[MAX_PATH];
+        LayoutsPath(path, sizeof(path));
+        std::vector<char> buf(64 * 1024);
+        AcquireSRWLockExclusive(&g_fileLock);
+        const DWORD got = GetPrivateProfileSectionNamesA(buf.data(), static_cast<DWORD>(buf.size()), path);
+        ReleaseSRWLockExclusive(&g_fileLock);
+        AcquireSRWLockShared(&g_lock);
+        const std::string current = g_currentKey;
+        ReleaseSRWLockShared(&g_lock);
+        g_chooserKeys.clear();
+        std::vector<SettingsBox::ListItem> items;
+        items.push_back({ "Reset to tiled (every box on, side by side)", 0 });
+        items.push_back({ "Use a saved layout for this car", -1 });
+        for (const char* n = buf.data(); got && *n; n += strlen(n) + 1)
+        {
+            if (n[0] == '_') continue;   // [_ModelClass] and the like
+            g_chooserKeys.push_back(n);
+            std::string label = n;
+            if (label.compare(0, 4, "car:") == 0) label.erase(0, 4);
+            else if (label.compare(0, 6, "class:") == 0) label = "class " + label.substr(6);
+            if (current == n) label += "   (this car)";
+            items.push_back({ label, static_cast<int>(g_chooserKeys.size()) });
+        }
+        if (!Layout::Active()) Layout::Toggle();   // the window needs the mouse of layout mode
+        Layout::SwallowClick();   // the click on the list row must not also open a box's settings
+        SettingsBox::OpenList("HUD layouts", items, &OnChoose, "Click a row: the layout is used for the car you are in, and saved for it.");
+    }
+}
+
+void CarLayout::RequestChooser() { g_chooserWanted = true; }
+
 void CarLayout::Poll()
 {
+    if (g_chooserWanted.exchange(false)) OpenChooser();
     if (!g_job.thread)
     {
         char vehicleName[64], vehicleClass[32], plrFileName[64];
@@ -561,6 +760,7 @@ void CarLayout::Poll()
         const bool vkChanged = g_lastVehicleKey != vk;
         if (vkChanged) g_lastVehicleKey = vk;
         AcquireSRWLockExclusive(&g_lock);
+        const std::string current = g_currentKey;
         const bool changed = g_carChanged
                              || (vkChanged && g_currentKey.compare(0, 6, "class:") == 0);
         g_carChanged = false;
@@ -581,11 +781,27 @@ void CarLayout::Poll()
             g_job.prevSaveFailed = g_job.newSaveOk = false;
             Snapshot(g_job.now);
             g_job.prevSaved = g_saved;
+            g_job.before = g_beforeReset;
             g_job.thread = CreateThread(nullptr, 0, JobProc, nullptr, 0, nullptr);
             MakeThreadEfficient(g_job.thread);
             g_jobBusy = g_job.thread != nullptr;
         }
         ReleaseSRWLockExclusive(&g_lock);
+        // Only logged: does the player profile really name the previous car
+        // for a while? Checked once the web interface has had its ~3 s.
+        if (changed)
+            g_keyCheckAtMs = GetTickCount64() + 6000;
+        else if (g_keyCheckAtMs && GetTickCount64() >= g_keyCheckAtMs)
+        {
+            g_keyCheckAtMs = 0;
+            char vkClass[64] = {};
+            VehicleKey::GetClass(vkClass, sizeof(vkClass));
+            // Not when it is just the entry name (no answer), or cut short.
+            if (current.compare(0, 4, "car:") == 0 && strcmp(vkClass, vehicleClass) == 0 && strcmp(vk, vehicleName) != 0
+                && _strnicmp(current.c_str() + 4, Sanitise(vk).c_str(), 63) != 0)
+                Log::Write("CarLayout: layout [%s] is in use, but rF2's web interface says '%s' is the car '%s' -- late player profile?",
+                           current.c_str(), vehicleName, vk);
+        }
         return;
     }
     // Polled, never waited for: a thread's exit can sit behind the loader
@@ -608,8 +824,6 @@ void CarLayout::Poll()
     const char* vehicleName = g_job.vehicleName.c_str();
     const char* vehicleClass = g_job.vehicleClass.c_str();
     AcquireSRWLockExclusive(&g_lock);
-    const bool firstCar = g_currentKey.empty();
-    (void)firstCar;
     if (g_job.prevSaveFailed)
     {
         g_retryKey = g_job.prevKey;
@@ -636,6 +850,7 @@ void CarLayout::Poll()
         Snapshot(g_saved);
         for (int i = 0; i < n; ++i)
             if (live[i] != g_job.now[i] && g_job.have[i]) g_saved[i] = g_job.vals[i];
+        if (g_job.stale) g_saved.clear();   // saved again, with this build's boxes and number
     }
     else if (g_job.newSaveOk)
         g_saved = g_job.now;   // what the file holds; later edits stay dirty
@@ -646,27 +861,47 @@ void CarLayout::Poll()
     ReleaseSRWLockExclusive(&g_lock);
 
     Log::Write("CarLayout: '%s' (%s) -> layout [%s]%s", vehicleName, vehicleClass, key.c_str(),
-               known ? "" : " (new, from the current layout)");
+               known ? "" : " (new)");
+    if (known && g_job.stale) Log::Write("CarLayout: that layout was saved by an older build; kept");
     // Say so on screen, with a reminder that what is set up now sticks to
     // this car (review F303, ported from main). _TRUNCATE: a long mod folder
     // name overflowed sprintf_s, which kills the game (review F171).
-    const size_t colon = key.find(':');
-    const char* carName = key.c_str() + (colon == std::string::npos ? 0 : colon + 1);
+    const char* carName = CarName(key);
+    // Short: a longer message is drawn smaller.
     char msg[160];
     Layout::StopTiling();
-    if (known)
-        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s: %s -- its saved HUD layout is loaded (saved per car)",
-                    firstCar ? "Car detected" : "Car changed", carName);
+    // Boxes this car's layout has never had: said by name, and moved if they
+    // are on top of another one.
+    std::string added, all;
+    int more = 0;
+    for (int i = 0; known && i < kFloatCount; ++i)
+    {
+        if (g_job.have[i] || !kFloats[i].box) continue;
+        // The last lap notice is up for a few seconds only: it stays put.
+        // So does one the user has placed in another car (user: layouts are never
+        // moved by an update): only a box still at its built-in place moves.
+        if (kFloats[i].value != &g_lastLapConfig.centerXFraction && AtBuiltIn(kFloats[i].value)) Layout::PlaceNew(kFloats[i].value);
+        all += (all.empty() ? "" : ", ") + std::string(kFloats[i].box);
+        if (added.size() < 40) added += (added.empty() ? "" : ", ") + std::string(kFloats[i].box);
+        else ++more;
+    }
+    if (more) added += " +" + std::to_string(more) + " more";
+    if (!added.empty())
+    {
+        Log::Write("CarLayout: boxes new since that layout was saved: %s", all.c_str());
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "HUD layout loaded. New boxes: %s", added.c_str());
+    }
+    else if (known)
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s: saved HUD layout loaded", carName);
     else if (g_layoutConfig.newCarTiled)
     {
-        // Every box on, smallest, side by side: easy to pick apart.
+        // Every box on, side by side: easy to pick apart.
         Shortcuts::ShowAllPanels();
         Layout::RequestTile();
-        _snprintf_s(msg, sizeof(msg), _TRUNCATE,
-                    "New car detected: %s -- every box on at its smallest, side by side: arrange them in layout mode", carName);
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "New car: %s -- all boxes on, arrange them in layout mode", carName);
     }
     else
-        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "New car detected: %s -- HUD layout and settings now save for this car", carName);
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "New car: %s -- HUD layout now saved per car", carName);
     Shortcuts::ShowMessage(msg, 6.0);
 }
 
@@ -685,7 +920,9 @@ void CarLayout::FlushIfDirty()
     std::vector<float> now;
     std::string retryKey;
     std::vector<float> retryVals;
+    std::vector<float> before;
     AcquireSRWLockExclusive(&g_lock);
+    before = g_beforeReset;
     if (!g_jobBusy && !g_retryKey.empty())
     {
         retryKey.swap(g_retryKey);
@@ -698,6 +935,7 @@ void CarLayout::FlushIfDirty()
             key = g_currentKey;
     }
     ReleaseSRWLockExclusive(&g_lock);
+    if (!before.empty()) SaveBoxesBefore(before);   // also when the game closes before another car change
     // The car left earlier whose save failed (review F422). If it fails
     // again, keep it for the next pass unless a newer failure replaced it.
     if (!retryKey.empty() && retryKey != key && !SaveSection(retryKey, retryVals))

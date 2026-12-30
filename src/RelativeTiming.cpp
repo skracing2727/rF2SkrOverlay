@@ -1812,6 +1812,22 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // gaps, but re-printing ~8 strings a row for two dozen rows each frame,
     // when almost none of them had changed, was most of its cost. One set
     // per panel; render thread only.
+    // Standings: never more than "cars shown" rows (see maxRows below).
+    const int keepRows = (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
+                                    (std::max)(2, static_cast<int>(g_relativeTimingConfig.visibleCars + 0.5f)));
+    while (!gapBox && state.rowCount > keepRows)
+    {
+        int me = 0;
+        for (int i = 0; i < state.rowCount; ++i)
+            if (state.rows[i].isPlayer) { me = i; break; }
+        // Drop from the longer side; the pinned leader on top stays.
+        int drop = state.rowCount - 1;
+        if (me > state.rowCount - 1 - me)
+            drop = (state.rows[0].place == 1 && me > 1 && !state.rows[0].isPlayer) ? 1 : 0;
+        for (int k = drop; k + 1 < state.rowCount; ++k) state.rows[k] = state.rows[k + 1];
+        --state.rowCount;
+    }
+
     struct RowText
     {
         char place[8];
@@ -2162,6 +2178,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         {
             remainingKind = 1;
             remaining = static_cast<int>(fuel.lapsLeft + 0.5);
+            // Lapped: you finish when the leader does, so fewer (as the fuel boxes count).
+            if (fuel.isRaceSession && fuel.raceLapsRemainingEstimate >= 0.0)
+                remaining = (std::min)(remaining, static_cast<int>(ceil(fuel.raceLapsRemainingEstimate - 1e-6)));
         }
         else if (fuel.isTimedRace && fuel.raceMinutesLeft >= 0.0)
         {
@@ -2382,9 +2401,13 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // shown" window plus the track-relative extras and the pinned leader row;
     // gap box: its fixed 5) plus header and footer, as wide as the widest
     // header/footer the panel can print. The background fills all of it.
+    // Standings: exactly "cars shown" rows (user, 2026-12-20: the room kept
+    // for the extra rows -- cars on another lap close on track, the pinned
+    // leader -- was an empty band at the bottom nearly all the time). The
+    // extras now take the place of the cars farthest from you instead.
     const int maxRows = gapBox ? static_cast<int>(sizeof(state.gapRows) / sizeof(state.gapRows[0]))
         : (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
-                     static_cast<int>(cfg.visibleCars + 0.5f) + RelativeTimingStore::kMaxTrackRelativeRows + 1);
+                     (std::max)(2, static_cast<int>(cfg.visibleCars + 0.5f)));
     if (state.rowCount > maxRows) state.rowCount = maxRows;   // never past the reserved box
     float maxContentW = tableW + ((!gapBox && cfg.showClass && !showClassCol) ? classW + colGap : 0.0f);
     if (!gapBox)

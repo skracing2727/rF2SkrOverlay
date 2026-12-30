@@ -5,6 +5,7 @@
 #include "Renderer.h"
 #include "Config.h"
 #include "Layout.h"
+#include "LayoutSpot.h"
 #include "DriverAbbrev.h"
 #include "Log.h"
 #include "RenderThrottle.h"
@@ -71,6 +72,7 @@ namespace
         bool  ok = false;
         std::vector<Pt>    pit;       // the pit lane (AIW only), entry to exit
         std::vector<float> pitDist;   // its lap distances (game scale, run on past the line)
+        bool  fromAiw = false;        // from the track's own AI file, not a recording
     };
 
     // A finished recording, queued for the disk write (g_saveQueue, see
@@ -497,6 +499,7 @@ namespace
     // recording replaces it (review F120). Render thread, reset by ApplyMap.
     float g_lapScale = 1.0f;
     bool  g_lenChecked = false;
+    bool  g_mapFromAiw = false;
     int   g_sector1Index = -1;
     int   g_sector2Index = -1;
 
@@ -510,7 +513,7 @@ namespace
     bool  g_bakedMirror = false;
     bool  g_bakeValid = false;
 
-    float g_boxHalfH = 0.0f; // the box's half height as last drawn, for the layout controls under it
+    float g_boxHalfW = 0.0f, g_boxHalfH = 0.0f; // the box as last drawn, for the layout controls beside it
     float g_fitScale = 1.0f;
     float g_fitOffsetX = 0.0f, g_fitOffsetY = 0.0f;
 
@@ -843,6 +846,7 @@ namespace
         g_lenChecked = false;
         g_sector1Index = m.s1;
         g_sector2Index = m.s2;
+        g_mapFromAiw = m.fromAiw;
         g_bakeValid = false;
         return m.ok;
     }
@@ -1391,6 +1395,7 @@ namespace
                     distPts.push_back({ p.lapDist, p.y });
                 }
                 BuildMapData(g_mapJob.track, std::move(mapPts), &distPts, s1, s2, g_mapJob.map);
+                g_mapJob.map.fromAiw = true;
                 for (const TrackAiw::Point& p : pit)
                 {
                     g_mapJob.map.pit.push_back({ p.x, p.z });
@@ -1436,10 +1441,44 @@ namespace
     bool g_rotDragging = false;
     bool g_prevButton = false;
 
+    // Where the box was last drawn, as screen fractions: the saved place, moved
+    // in from the screen edge when the box does not fit there (see Draw).
+    float g_shownX = 0.0f, g_shownY = 0.0f;
+    void TakeShownPlace()   // a drag starts from what is on screen
+    {
+        g_trackMapConfig.posXFraction = g_shownX;
+        g_trackMapConfig.posYFraction = g_shownY;
+    }
+
+    // The dark plate with the rotation slider and mirror button, as drawn in
+    // the last frame: what the mouse is tested against.
+    struct RotPlate
+    {
+        float cx = 0, cy = 0, halfW = 0, halfH = 0;
+        float ui = 0;            // pixels per 2160p unit
+        float sliderX = 0, sliderW = 0, rowY = 0, knobR = 0;
+        float buttonCx = 0, buttonHalfW = 0, buttonHalfH = 0;
+        void Place(float x, float y, float uiScale)
+        {
+            ui = uiScale;
+            cx = x; cy = y;
+            halfW = 306.0f * ui; halfH = 81.0f * ui;
+            sliderW = 420.0f * ui;
+            sliderX = cx - halfW + 24.0f * ui;
+            knobR = 12.0f * ui;
+            buttonHalfW = 60.0f * ui; buttonHalfH = 22.0f * ui;
+            buttonCx = sliderX + sliderW + 24.0f * ui + buttonHalfW;
+            rowY = cy + halfH - 16.0f * ui - buttonHalfH;
+        }
+    };
+    RotPlate g_rotPlate;
+    bool g_rotPlateLive = false;   // drawn in the last frame
+
     void DropLoadedMap()
     {
         ++g_mapGen;
         g_haveMap = false;
+        g_mapFromAiw = false;
         g_loadAttempted = false;
         g_loadedTrack[0] = 0;
         g_raw.clear();
@@ -1670,7 +1709,9 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 if (fabs(ratio - 1.0) > 0.02)
                 {
                     g_lapScale = static_cast<float>(ratio);
-                    const bool record = cfg.recordMissing;
+                    // Not for a map from the track's own file: that is read
+                    // first next time too, so a recording would never be used.
+                    const bool record = cfg.recordMissing && !g_mapFromAiw;
                     if (record)
                         g_wantRecording.store(true, std::memory_order_relaxed);
                     Log::Write("TrackMap: map of '%s' is %.1f m, game lap is %.1f m -- stretching it%s",
@@ -1691,8 +1732,6 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const float uiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.scale;
     const float halfSize = cfg.sizePx * uiScale * 0.5f;
-    const float centerX = screenWidth * cfg.posXFraction;
-    const float centerY = screenHeight * cfg.posYFraction;
     const float margin = (cfg.lineWidthPx + cfg.outlineWidthPx) * uiScale;
 
     // The box takes the track's own shape (as rotated): SizePixels is its
@@ -1713,16 +1752,30 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float shortHalf = margin + (halfSize - margin) * aspect;
         if (sx >= sz) halfH = shortHalf; else halfW = shortHalf;
     }
-    g_boxHalfH = halfH;
 
     // The box is the map's own shape (user, 2026-12-17: "sometimes there is
     // loads of padding above and below"), not the full square it was since
     // 2026-12-01. Square until a map is loaded.
     const float regPad = cfg.bgEnabled ? cfg.bgPaddingPx * uiScale : 0.0f;   // plate padding is inside the box too
+    g_boxHalfW = halfW + regPad;
+    g_boxHalfH = halfH + regPad;
+    // Kept on the screen here, for drawing only. The box changes size: square
+    // while a map loads (every time the player gets in), then the track's
+    // shape. Layout::KeepOnScreen pushed the square in and SAVED that, so the
+    // map crept away from the edge for good (user, 2026-12-28).
+    auto inside = [](float c, float half, float size)
+    { return (std::max)(half, (std::min)(c, size - half)); };
+    const float centerX = inside(screenWidth * cfg.posXFraction, g_boxHalfW, static_cast<float>(screenWidth));
+    const float centerY = inside(screenHeight * cfg.posYFraction, g_boxHalfH, static_cast<float>(screenHeight));
+    if (screenWidth > 0 && screenHeight > 0)
+    {
+        g_shownX = centerX / screenWidth;
+        g_shownY = centerY / screenHeight;
+    }
     Layout::Register("Track map", "TrackMap", "PosXFraction", "PosYFraction",
                      &g_trackMapConfig.posXFraction, &g_trackMapConfig.posYFraction,
                      centerX, centerY, halfW + regPad, halfH + regPad,
-                     &g_trackMapConfig.scale, "Scale");
+                     &g_trackMapConfig.scale, "Scale", TakeShownPlace);
 
     // Cars move at scoring rate but are interpolated at frame rate, so this
     // is kept brisk enough that the motion still reads as smooth.
@@ -2289,116 +2342,140 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.SetTextBackground(hadBg);
 }
 
-// The rotation slider and mirror button, shown only in layout mode.
+// The rotation slider and mirror button, shown only in layout mode, on a dark
+// plate beside the map.
 //
 // Absolute slider over -180..+180: the knob position directly encodes the
 // angle, so it is always reachable and always says what the current value is
 // -- the map itself gives no clue how far it has been turned. Draw() rebakes
 // whenever the angle no longer matches what it baked with, so the circuit
 // turns under the cursor as the knob moves.
-void TrackMap::DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd)
+void TrackMap::PollLayoutControls(int screenWidth, int screenHeight, HWND hwnd)
 {
-    if (!Layout::Active())
-    {
-        g_rotDragging = false;
-        return;
-    }
-    // Nothing to rotate, and no circuit name to save an angle under.
-    if (!HasMap())
-        return;
-
-    const TrackMapConfig& cfg = g_trackMapConfig;
-    const float uiScale = static_cast<float>(screenHeight) / 2160.0f;
-
-    // Directly under the map, centred on it, so it follows the map when the
-    // map is dragged somewhere else.
-    const float mapCx = screenWidth * cfg.posXFraction;
-    const float mapCy = screenHeight * cfg.posYFraction;
-    const float mapHalf = g_boxHalfH; // this frame's box, as Draw sized it
-
-    const float sliderW = 420.0f * uiScale;
-    const float sliderH = 10.0f * uiScale;
-    const float buttonW = 120.0f * uiScale;
-    const float buttonH = 44.0f * uiScale;
-    const float gap = 24.0f * uiScale;
-    const float totalW = sliderW + gap + buttonW;
-    const float sliderX = mapCx - totalW * 0.5f;
-    const float sliderY = mapCy + mapHalf + 70.0f * uiScale;
-    const float buttonCx = sliderX + sliderW + gap + buttonW * 0.5f;
-    const float knobR = 12.0f * uiScale;
-    const float labelPx = 36.0f * uiScale;
-    const float capPx = 28.0f * uiScale;
-
-    const float kMin = -180.0f, kMax = 180.0f;
-    const float frac = (g_trackRotationDeg - kMin) / (kMax - kMin);
-    const float clampedFrac = frac < 0.0f ? 0.0f : (frac > 1.0f ? 1.0f : frac);
-    const float knobX = sliderX + clampedFrac * sliderW;
+    const bool active = Layout::Active();
+    const bool live = active && g_rotPlateLive;
+    g_rotPlateLive = false;   // until it is drawn again
 
     float cx = 0.0f, cy = 0.0f;
-    const bool haveCursor = Layout::CursorPosition(hwnd, screenWidth, screenHeight, cx, cy);
-    const bool buttonDown = haveCursor && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    const bool buttonDown = active && Layout::CursorPosition(hwnd, screenWidth, screenHeight, cx, cy)
+                         && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
     const bool clickEdge = buttonDown && !g_prevButton;
+    g_prevButton = buttonDown;
 
-    if (clickEdge && !g_rotDragging &&
-        cx >= sliderX - knobR && cx <= sliderX + sliderW + knobR &&
-        cy >= sliderY - knobR * 1.5f && cy <= sliderY + knobR * 1.5f)
-    {
-        g_rotDragging = true;
-    }
-    if (g_rotDragging && buttonDown)
-    {
-        Layout::ClaimPress(); // the slider, not a map drag (review F124)
-        float t = (cx - sliderX) / sliderW;
-        t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
-        g_trackRotationDeg = kMin + t * (kMax - kMin);
-    }
-    else if (g_rotDragging && !buttonDown)
+    if (g_rotDragging && (!buttonDown || !live))
     {
         g_rotDragging = false;
         // Written on RELEASE, not while dragging -- one queued write per
         // drag rather than one per frame.
         PersistTrackRotation();
     }
+    if (!live || !buttonDown)
+        return;
 
-    if (clickEdge && !g_rotDragging &&
-        fabsf(cx - buttonCx) <= buttonW * 0.5f && fabsf(cy - sliderY) <= buttonH * 0.5f)
+    const RotPlate& p = g_rotPlate;
+    if (clickEdge && fabsf(cx - p.cx) <= p.halfW && fabsf(cy - p.cy) <= p.halfH)
     {
-        Layout::ClaimPress(); // review F124
-        g_trackMirror = !g_trackMirror;
-        PersistTrackMirror();
+        // Anywhere on the plate: not a drag of a box under it (review F124).
+        Layout::ClaimPress();
+        if (fabsf(cy - p.rowY) <= p.knobR * 1.5f && cx >= p.sliderX - p.knobR && cx <= p.sliderX + p.sliderW + p.knobR)
+            g_rotDragging = true;
+        else if (fabsf(cx - p.buttonCx) <= p.buttonHalfW && fabsf(cy - p.rowY) <= p.buttonHalfH)
+        {
+            g_trackMirror = !g_trackMirror;
+            PersistTrackMirror();
+        }
     }
-    g_prevButton = buttonDown;
+    if (g_rotDragging)
+    {
+        const float t = (cx - p.sliderX) / p.sliderW;
+        g_trackRotationDeg = -180.0f + 360.0f * (t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t));
+    }
+}
 
+void TrackMap::DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight)
+{
+    // Nothing to rotate, and no circuit name to save an angle under.
+    if (!Layout::Active() || !HasMap())
+        return;
+
+    const float ui = static_cast<float>(screenHeight) / 2160.0f;
+    RotPlate& p = g_rotPlate;
+    // Under the map, else above it, right or left of it: the first of those
+    // that is on the screen and free of other boxes. It stays put while the
+    // slider is held, since turning the map changes the box's size.
+    if (!g_rotDragging || p.ui != ui)
+    {
+        const float mapCx = screenWidth * g_shownX;
+        const float mapCy = screenHeight * g_shownY;
+        p.Place(0.0f, 0.0f, ui);
+        const float gap = 16.0f * ui, name = 50.0f * ui;   // room for the box's handles; for its name and close button
+        const float spots[4][2] = {
+            { mapCx, mapCy + g_boxHalfH + gap + p.halfH },
+            { mapCx, mapCy - g_boxHalfH - name - p.halfH },
+            { mapCx + g_boxHalfW + gap + p.halfW, mapCy },
+            { mapCx - g_boxHalfW - gap - p.halfW, mapCy },
+        };
+        auto inside = [](float v, float half, float size) { return (std::max)(half, (std::min)(v, size - half)); };
+        float x = 0.0f, y = 0.0f, best = -1.0f;
+        for (int i = 0; i < 4; ++i)
+        {
+            // Along the map's side it may slide to stay on the screen; moved
+            // towards the map it would cover it, which counts as overlap.
+            const float sx = inside(spots[i][0], p.halfW, static_cast<float>(screenWidth));
+            const float sy = inside(spots[i][1], p.halfH, static_cast<float>(screenHeight));
+            const float w = p.halfW + g_boxHalfW - fabsf(sx - mapCx), h = p.halfH + g_boxHalfH - fabsf(sy - mapCy);
+            const float over = LayoutOverlap(sx, sy, p.halfW, p.halfH, ui, "Track map")
+                             + (w > 0.0f && h > 0.0f ? w * h : 0.0f);
+            if (best < 0.0f || over < best) { best = over; x = sx; y = sy; }
+            if (over <= 0.0f) break;
+        }
+        p.Place(x, y, ui);
+    }
+    g_rotPlateLive = true;
+
+    const float labelPx = 36.0f * ui, capPx = 28.0f * ui;
+    const float knobX = p.sliderX + (std::max)(0.0f, (std::min)(1.0f, (g_trackRotationDeg + 180.0f) / 360.0f)) * p.sliderW;
+
+    renderer.BeginTopLayer();
     const bool hadBg = renderer.TextBackgroundEnabled();
     renderer.SetTextBackground(false);
+    renderer.AddFilledRoundedRect(p.cx, p.cy, p.halfW, p.halfH, 10.0f * ui, 0.0f, 0.05f, 0.06f, 0.08f, 0.92f);
 
-    renderer.AddFilledRoundedRect(sliderX + sliderW * 0.5f, sliderY,
-                                  sliderW * 0.5f, sliderH * 0.5f, sliderH * 0.5f, 0.0f,
+    renderer.AddFilledRoundedRect(p.sliderX + p.sliderW * 0.5f, p.rowY,
+                                  p.sliderW * 0.5f, 5.0f * ui, 5.0f * ui, 0.0f,
                                   1.0f, 1.0f, 1.0f, 0.35f);
     // A centre tick, so "no rotation" is findable by eye.
-    renderer.AddFilledRect(sliderX + sliderW * 0.5f, sliderY,
-                           1.5f * uiScale, sliderH * 1.4f, 0.0f,
+    renderer.AddFilledRect(p.sliderX + p.sliderW * 0.5f, p.rowY,
+                           1.5f * ui, 14.0f * ui, 0.0f,
                            1.0f, 1.0f, 1.0f, 0.55f);
-    renderer.AddFilledCircle(knobX, sliderY, knobR, 1.0f, 0.85f, 0.2f,
+    renderer.AddFilledCircle(knobX, p.rowY, p.knobR, 1.0f, 0.85f, 0.2f,
                              g_rotDragging ? 1.0f : 0.9f);
 
     // Mirror button: lit while the map is flipped.
-    renderer.AddFilledRoundedRect(buttonCx, sliderY, buttonW * 0.5f, buttonH * 0.5f, 8.0f * uiScale, 0.0f,
+    renderer.AddFilledRoundedRect(p.buttonCx, p.rowY, p.buttonHalfW, p.buttonHalfH, 8.0f * ui, 0.0f,
                                   g_trackMirror ? 1.0f : 0.25f, g_trackMirror ? 0.85f : 0.25f,
                                   g_trackMirror ? 0.2f : 0.25f, 0.9f);
-    renderer.AddText(buttonCx, sliderY - capPx * 0.5f, "Mirror", capPx,
+    renderer.AddText(p.buttonCx, p.rowY - capPx * 0.5f, "Mirror", capPx,
                      g_trackMirror ? 0.0f : 1.0f, g_trackMirror ? 0.0f : 1.0f, g_trackMirror ? 0.0f : 1.0f,
                      1.0f, Renderer::HAlign::Center);
 
     char cap[96];
+    const float textTop = p.cy - p.halfH + 16.0f * ui;
     sprintf_s(cap, "Map rotation  %.0f deg", g_trackRotationDeg);
-    renderer.AddText(mapCx, sliderY - buttonH * 0.5f - labelPx - capPx - 6.0f * uiScale,
-                     cap, labelPx, 1.0f, 1.0f, 1.0f, 0.85f, Renderer::HAlign::Center);
+    renderer.AddText(p.cx, textTop, cap, labelPx, 1.0f, 1.0f, 1.0f, 0.95f, Renderer::HAlign::Center);
     sprintf_s(cap, "saved for %s", g_loadedTrack);
-    renderer.AddText(mapCx, sliderY - buttonH * 0.5f - capPx - 2.0f * uiScale,
-                     cap, capPx, 1.0f, 1.0f, 1.0f, 0.65f, Renderer::HAlign::Center);
+    const float room = 2.0f * p.halfW - 48.0f * ui, w = renderer.MeasureText(cap, capPx);
+    const float px = w > room ? capPx * room / w : capPx;   // a long track name
+    renderer.AddText(p.cx, textTop + labelPx + 4.0f * ui, cap, px, 1.0f, 1.0f, 1.0f, 0.7f, Renderer::HAlign::Center);
 
     renderer.SetTextBackground(hadBg);
+}
+
+bool TrackMap::LayoutControlsBox(float& cx, float& cy, float& halfW, float& halfH)
+{
+    if (!g_rotPlateLive) return false;
+    cx = g_rotPlate.cx; cy = g_rotPlate.cy; halfW = g_rotPlate.halfW; halfH = g_rotPlate.halfH;
+    return true;
 }
 
 bool TrackMap::HasMap()
@@ -2451,9 +2528,14 @@ void TrackMap::ToggleMirror()
     PersistTrackMirror();
 }
 
+bool TrackMap::FromTrackFile()
+{
+    return HasMap() && g_mapFromAiw;
+}
+
 void TrackMap::ToggleRerecord()
 {
-    if (!HasMap())
+    if (!HasMap() || g_mapFromAiw)
         return;
     const bool now = !g_wantRecording.load(std::memory_order_relaxed);
     g_wantRecording.store(now, std::memory_order_relaxed);

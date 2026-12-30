@@ -137,14 +137,20 @@ namespace Layout
         Renderer& r; int slot; size_t mark[4];
     };
     void ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight);
-    // Every panel at its smallest size, laid out in rows so none overlap --
-    // the starting layout for a new car (user, 2026-12-03), easy to pick
-    // apart in layout mode. Runs ~2 s after the call, from Poll, so the
+    // Every panel at one common size, the largest at which they all fit, laid
+    // out in rows so none overlap -- the starting layout for a new car (user,
+    // 2026-12-03), easy to pick apart in layout mode. Runs ~2 s after the call, from Poll, so the
     // panels just switched on have drawn and their sizes are known. Cover
     // boxes keep their size but are placed too. Saved like a drag.
     void RequestTile();
     void KeepOnScreen(int backbufferWidth, int backbufferHeight);   // every frame, after the panels drew
     void StopTiling();      // a car with a saved layout: leave it alone
+    // A box the loaded layout did not have yet, by its X position: once it has
+    // been drawn it is moved to a free spot, only if it is on top of another
+    // box. Forgotten when the user moves anything, and by StopTiling.
+    void PlaceNew(const float* xFraction);
+    // Forget the click in progress: its release must not act on a box.
+    void SwallowClick();
     // Every frame, render thread. 'boxesShown': the panels draw (in the car).
     void TilePoll(int backbufferWidth, int backbufferHeight, bool boxesShown);
 

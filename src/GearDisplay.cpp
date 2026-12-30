@@ -1098,6 +1098,42 @@ namespace
         if (t < 0.0) t = 0.0;
         return static_cast<float>(fmod(t / period, 1.0));
     }
+
+    // The idle fade of the gear row and the boxes that belong to it, 0..1.
+    // Shares the pedal trace's own "moving or on the pedals" activity clock,
+    // so they all agree on what counts as idle. Wall-clock driven so it keeps
+    // fading even if telemetry stops (e.g. back at the menu). Any number of
+    // calls a frame.
+    float IdleFade(float idleFadeSeconds)
+    {
+        static float s_displayAlpha = 0.0f;
+        static LARGE_INTEGER s_lastDrawTime = {};
+        static LARGE_INTEGER s_freq = {};
+        if (s_freq.QuadPart == 0)
+            QueryPerformanceFrequency(&s_freq);
+
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&now);
+        double frameDt = 0.0;
+        if (s_lastDrawTime.QuadPart != 0 && s_freq.QuadPart != 0)
+        {
+            frameDt = static_cast<double>(now.QuadPart - s_lastDrawTime.QuadPart) / static_cast<double>(s_freq.QuadPart);
+            if (frameDt < 0.0 || frameDt > 1.0) frameDt = 0.0;
+        }
+        s_lastDrawTime = now;
+
+        // A panel you cannot see is a panel you cannot grab: held (and snapped,
+        // not eased) at full in layout mode.
+        if (Layout::SuppressFade())
+            return s_displayAlpha = 1.0f;
+        const float target = g_pedalTrace.SecondsSinceActive() < 0.05 ? 1.0f : 0.0f;
+        const float step = static_cast<float>(frameDt) / (idleFadeSeconds > 0.01f ? idleFadeSeconds : 0.01f);
+        if (s_displayAlpha < target)
+            s_displayAlpha = (std::min)(s_displayAlpha + step, target);
+        else
+            s_displayAlpha = (std::max)(s_displayAlpha - step, target);
+        return s_displayAlpha;
+    }
 }
 
 bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
@@ -1155,47 +1191,9 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (!state.valid)
         return false;
 
-    // Idle fade: shares the pedal trace's own "moving or on the pedals"
-    // activity clock rather than duplicating it, so the two widgets always
-    // agree on what counts as idle. Wall-clock driven so it keeps fading
-    // even if telemetry stops arriving entirely (e.g. back at the menu).
-    static float s_displayAlpha = 0.0f;
-    static LARGE_INTEGER s_lastDrawTime = {};
-    static LARGE_INTEGER s_freq = {};
-    if (s_freq.QuadPart == 0)
-        QueryPerformanceFrequency(&s_freq);
-
-    LARGE_INTEGER nowFade;
-    QueryPerformanceCounter(&nowFade);
-    double frameDt = 0.0;
-    if (s_lastDrawTime.QuadPart != 0 && s_freq.QuadPart != 0)
-    {
-        frameDt = static_cast<double>(nowFade.QuadPart - s_lastDrawTime.QuadPart) / static_cast<double>(s_freq.QuadPart);
-        if (frameDt < 0.0 || frameDt > 1.0) frameDt = 0.0;
-    }
-    s_lastDrawTime = nowFade;
-
-    const bool currentlyActive = g_pedalTrace.SecondsSinceActive() < 0.05;
-    // A panel you cannot see is a panel you cannot grab, so the idle fade is
-    // held off entirely while layout mode is on -- and SNAPPED rather than
-    // eased, so it is ready the instant the mode is entered instead of a
-    // second later.
-    const bool suppressFade = Layout::SuppressFade();
-    const float fadeTarget = (currentlyActive || suppressFade) ? 1.0f : 0.0f;
-    if (suppressFade)
-        s_displayAlpha = 1.0f;
-    const float fadeSeconds = (cfg.idleFadeSeconds > 0.01f) ? cfg.idleFadeSeconds : 0.01f;
-    const float fadeStep = static_cast<float>(frameDt) / fadeSeconds;
-
-    if (s_displayAlpha < fadeTarget)
-        s_displayAlpha = (s_displayAlpha + fadeStep < fadeTarget) ? s_displayAlpha + fadeStep : fadeTarget;
-    else if (s_displayAlpha > fadeTarget)
-        s_displayAlpha = (s_displayAlpha - fadeStep > fadeTarget) ? s_displayAlpha - fadeStep : fadeTarget;
-
-    if (s_displayAlpha <= 0.004f && !suppressFade)
+    const float fade = IdleFade(cfg.idleFadeSeconds);
+    if (fade <= 0.004f)
         return false; // fully faded -- nothing to draw
-
-    const float fade = s_displayAlpha;
 
     const float phase = TickBlink(cfg.blinkPeriodSeconds);
     const bool blinkOn = phase < 0.5f;
@@ -1316,7 +1314,6 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float bgCornerRadiusPx = cfg.bgCornerRadiusPx * uiScale;
     const float gapPx = cfg.gapPx * uiScale;
     const float borderThicknessPx = cfg.borderThicknessPx * uiScale;
-    const float shiftStatsGapPx = cfg.shiftStatsGapPx * uiScale;
     const float plTextHeightPx = g_pitLimiterConfig.textHeightPx * uiScale;
     const float plInfoTextHeightPx = g_pitLimiterConfig.infoTextHeightPx * uiScale;
     const float plDeltaTextHeightPx = g_pitLimiterConfig.deltaTextHeightPx * uiScale;
@@ -1615,107 +1612,6 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                          1.0f, 1.0f, 1.0f, fade, Renderer::HAlign::Center);
     }
 
-    // --- Tyre lockup box, 2x2 grid immediately RIGHT of the speed panel ---
-    //
-    // Always drawn (all 4 cells, even at zero slip) so it reads as a fixed
-    // instrument rather than something that only appears when things go
-    // wrong. Each cell's colour intensity and its printed percentage are
-    // the PEAK slip magnitude reached since the brake was last pressed --
-    // held indefinitely once off the brake, so a lockup on corner entry is
-    // still readable deep into the next straight, not just for a few
-    // seconds. A fresh brake application resets that corner's peak and
-    // starts tracking the new braking zone. Gated by its own shortcut
-    // (Ctrl+Shift+L by default) as well as the INI enable, so it can be
-    // turned off entirely like every other panel.
-    if (cfg.tyreLockupBoxEnabled && Shortcuts::Visible(Shortcuts::TyreLockup))
-    {
-        const PedalTraceStore::SlipState slip = g_pedalTrace.ReadSlip();
-
-        static double s_wheelPeak[4] = { 0.0, 0.0, 0.0, 0.0 };
-        static bool s_wasBraking = false;
-
-        const bool isBraking = slip.valid && slip.brakeInput > 0.05;
-        if (isBraking && !s_wasBraking)
-        {
-            for (int w = 0; w < 4; ++w) s_wheelPeak[w] = 0.0;
-        }
-        s_wasBraking = isBraking;
-
-        if (slip.valid)
-        {
-            for (int w = 0; w < 4; ++w)
-            {
-                if (slip.perWheelLock[w] > s_wheelPeak[w]) s_wheelPeak[w] = slip.perWheelLock[w];
-            }
-        }
-
-        const float lockupGapPx = cfg.absTcBoxGapPx * uiScale;
-        const float lockupUiScale = uiScale * cfg.tyreLockupScale;
-        // Each cell is half the gear digit's height, matching the ABS/TC
-        // box's "not as loud as the gear number" sizing convention.
-        const float cellH = gearTextHeightPx * 0.5f * cfg.tyreLockupScale;
-        const float cellW = cellH * 1.3f;
-        const float cellGapPx = 3.0f * lockupUiScale;
-        const float boxW = cellW * 2.0f + cellGapPx;
-        const float boxH = cellH * 2.0f + cellGapPx;
-
-        // Sentinel auto-anchor: resolves to just right of the speed panel
-        // the first time this draws, then independently draggable/
-        // resizable from there.
-        if (cfg.tyreLockupPosXFraction < 0.0f || cfg.tyreLockupPosYFraction < 0.0f)
-        {
-            const float initCenterX = speedPanelCenterX + speedPanelW * 0.5f + lockupGapPx + boxW * 0.5f;
-            g_gearDisplayConfig.tyreLockupPosXFraction = initCenterX / screenWidth;
-            g_gearDisplayConfig.tyreLockupPosYFraction = panelCenterY / screenHeight;
-        }
-        const float boxCenterX = screenWidth * cfg.tyreLockupPosXFraction;
-        const float boxCenterY = screenHeight * cfg.tyreLockupPosYFraction;
-
-        Layout::Register("Tyre lockup", "GearDisplay", "TyreLockupPosXFraction", "TyreLockupPosYFraction",
-                         &g_gearDisplayConfig.tyreLockupPosXFraction, &g_gearDisplayConfig.tyreLockupPosYFraction,
-                         boxCenterX, boxCenterY, boxW * 0.5f, boxH * 0.5f,
-                         &g_gearDisplayConfig.tyreLockupScale, "TyreLockupScale");
-
-        // FL top-left, FR top-right, RL bottom-left, RR bottom-right --
-        // same physical-layout convention as FuelTyrePanel's tyre grid.
-        const float cellCenters[4][2] = {
-            { boxCenterX - cellW * 0.5f - cellGapPx * 0.5f, boxCenterY - cellH * 0.5f - cellGapPx * 0.5f }, // FL
-            { boxCenterX + cellW * 0.5f + cellGapPx * 0.5f, boxCenterY - cellH * 0.5f - cellGapPx * 0.5f }, // FR
-            { boxCenterX - cellW * 0.5f - cellGapPx * 0.5f, boxCenterY + cellH * 0.5f + cellGapPx * 0.5f }, // RL
-            { boxCenterX + cellW * 0.5f + cellGapPx * 0.5f, boxCenterY + cellH * 0.5f + cellGapPx * 0.5f }, // RR
-        };
-
-        const float numTextHeightPx = cellH * 0.5f;
-
-        for (int w = 0; w < 4; ++w)
-        {
-            // From the lock threshold, not from zero (review F44): normal
-            // peak-grip slip (~0.1) is not a lock and no longer lights a cell.
-            const double range = cfg.tyreLockupFullScale;
-            float intensity = (range > 0.0001)
-                ? static_cast<float>((s_wheelPeak[w] - cfg.lockSlipThreshold) / range) : 0.0f;
-            if (intensity > 1.0f) intensity = 1.0f;
-            if (intensity < 0.0f) intensity = 0.0f;
-
-            // Faint fixed outline so the box's position and shape read
-            // clearly even at zero slip.
-            renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
-                                          bgCornerRadiusPx * 0.5f, 0.0f, 0.12f, 0.12f, 0.12f, 0.55f * fade);
-            if (intensity > 0.001f)
-            {
-                renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
-                                              bgCornerRadiusPx * 0.5f, 0.0f,
-                                              cfg.tyreLockupR, cfg.tyreLockupG, cfg.tyreLockupB,
-                                              intensity * fade);
-            }
-
-            char pctBuf[8];
-            sprintf_s(pctBuf, "%.0f%%", s_wheelPeak[w] * 100.0);
-            renderer.AddText(cellCenters[w][0], cellCenters[w][1] - numTextHeightPx * 0.5f, pctBuf, numTextHeightPx,
-                             1.0f, 1.0f, 1.0f, fade, Renderer::HAlign::Center);
-        }
-    }
-
     // Pit limiter: only drawn while actually engaged. Flush against the
     // right edge of the speed panel (or the gear panel, if speed is
     // disabled) using the same gap convention as between gear and speed, and
@@ -1824,6 +1720,157 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         }
     }
 
+    return true;
+}
+
+// The tyre lockup and shift stats boxes. Each has its own switch, place and
+// size, so they are drawn on their own and show with the Gear panel hidden.
+bool GearDisplay::DrawExtras(Renderer& renderer, int screenWidth, int screenHeight)
+{
+    const GearDisplayConfig& cfg = g_gearDisplayConfig;
+    const bool showLockup = cfg.tyreLockupBoxEnabled && Shortcuts::Visible(Shortcuts::TyreLockup);
+    const bool showStats = cfg.showShiftStats && Shortcuts::Visible(Shortcuts::ShiftStats);
+    if (!showLockup && !showStats)
+        return false;
+
+    // The lockup peaks, every frame: a rebuild only comes at 25 Hz.
+    static double s_wheelPeak[4] = { 0.0, 0.0, 0.0, 0.0 };
+    if (showLockup)
+    {
+        const PedalTraceStore::SlipState slip = g_pedalTrace.ReadSlip();
+        static bool s_wasBraking = false;
+
+        const bool isBraking = slip.valid && slip.brakeInput > 0.05;
+        if (isBraking && !s_wasBraking)
+        {
+            for (int w = 0; w < 4; ++w) s_wheelPeak[w] = 0.0;
+        }
+        s_wasBraking = isBraking;
+
+        if (slip.valid)
+        {
+            for (int w = 0; w < 4; ++w)
+            {
+                if (slip.perWheelLock[w] > s_wheelPeak[w]) s_wheelPeak[w] = slip.perWheelLock[w];
+            }
+        }
+    }
+
+    static RenderThrottle s_throttle(0.04);
+    if (!Layout::Active() && s_throttle.TryReplay(renderer))
+        return true;
+    RenderThrottle::Capture throttleCapture(s_throttle, renderer);
+
+    struct TextBgGuard
+    {
+        Renderer& r; bool prev;
+        explicit TextBgGuard(Renderer& rr) : r(rr), prev(rr.TextBackgroundEnabled()) { r.SetTextBackground(false); }
+        ~TextBgGuard() { r.SetTextBackground(prev); }
+    } textBgGuard(renderer);
+
+    const GearDisplayStore::State state = g_gearDisplay.Read();
+    if (!state.valid)
+        return false;
+    const float fade = IdleFade(cfg.idleFadeSeconds);
+    if (fade <= 0.004f)
+        return false; // fully faded -- nothing to draw
+
+    const float uiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.scale;
+    const float gearTextHeightPx = cfg.gearTextHeightPx * uiScale;
+    const float bgPaddingPx = cfg.bgPaddingPx * uiScale;
+    const float bgCornerRadiusPx = cfg.bgCornerRadiusPx * uiScale;
+    // The gear row, as in Draw(): only to place a box that has never been placed.
+    const float speedTextHeightPx = cfg.speedTextHeightPx * uiScale;
+    const float panelCenterX = screenWidth * cfg.centerXFraction;
+    const float panelCenterY = screenHeight * cfg.centerYFraction;
+    const float panelH = ((cfg.speedEnabled && speedTextHeightPx > gearTextHeightPx) ? speedTextHeightPx : gearTextHeightPx)
+                       + bgPaddingPx * 2.0f;
+
+    // --- Tyre lockup box, 2x2 grid immediately RIGHT of the speed panel ---
+    //
+    // Always drawn (all 4 cells, even at zero slip) so it reads as a fixed
+    // instrument rather than something that only appears when things go
+    // wrong. Each cell's colour intensity and its printed percentage are
+    // the PEAK slip magnitude reached since the brake was last pressed --
+    // held indefinitely once off the brake, so a lockup on corner entry is
+    // still readable deep into the next straight, not just for a few
+    // seconds. A fresh brake application resets that corner's peak and
+    // starts tracking the new braking zone. Gated by its own shortcut
+    // (Ctrl+Shift+L by default) as well as the INI enable, so it can be
+    // turned off entirely like every other panel.
+    if (showLockup)
+    {
+        const float lockupGapPx = cfg.absTcBoxGapPx * uiScale;
+        const float lockupUiScale = uiScale * cfg.tyreLockupScale;
+        // Each cell is half the gear digit's height, matching the ABS/TC
+        // box's "not as loud as the gear number" sizing convention.
+        const float cellH = gearTextHeightPx * 0.5f * cfg.tyreLockupScale;
+        const float cellW = cellH * 1.3f;
+        const float cellGapPx = 3.0f * lockupUiScale;
+        const float boxW = cellW * 2.0f + cellGapPx;
+        const float boxH = cellH * 2.0f + cellGapPx;
+
+        // Sentinel auto-anchor: resolves to just right of the speed panel
+        // the first time this draws, then independently draggable/
+        // resizable from there.
+        if (cfg.tyreLockupPosXFraction < 0.0f || cfg.tyreLockupPosYFraction < 0.0f)
+        {
+            const float gearPanelW = (std::max)({ renderer.MeasureText("8", gearTextHeightPx), renderer.MeasureText("N", gearTextHeightPx),
+                                                  renderer.MeasureText("R", gearTextHeightPx) }) + bgPaddingPx * 2.0f;
+            const float speedPanelW = cfg.speedEnabled ? (renderer.MeasureText("000", speedTextHeightPx) + bgPaddingPx * 2.0f) : 0.0f;
+            const float initCenterX = panelCenterX + gearPanelW * 0.5f + cfg.gapPx * uiScale + speedPanelW
+                                    + lockupGapPx + boxW * 0.5f;
+            g_gearDisplayConfig.tyreLockupPosXFraction = initCenterX / screenWidth;
+            g_gearDisplayConfig.tyreLockupPosYFraction = panelCenterY / screenHeight;
+        }
+        const float boxCenterX = screenWidth * cfg.tyreLockupPosXFraction;
+        const float boxCenterY = screenHeight * cfg.tyreLockupPosYFraction;
+
+        Layout::Register("Tyre lockup", "GearDisplay", "TyreLockupPosXFraction", "TyreLockupPosYFraction",
+                         &g_gearDisplayConfig.tyreLockupPosXFraction, &g_gearDisplayConfig.tyreLockupPosYFraction,
+                         boxCenterX, boxCenterY, boxW * 0.5f, boxH * 0.5f,
+                         &g_gearDisplayConfig.tyreLockupScale, "TyreLockupScale");
+
+        // FL top-left, FR top-right, RL bottom-left, RR bottom-right --
+        // same physical-layout convention as FuelTyrePanel's tyre grid.
+        const float cellCenters[4][2] = {
+            { boxCenterX - cellW * 0.5f - cellGapPx * 0.5f, boxCenterY - cellH * 0.5f - cellGapPx * 0.5f }, // FL
+            { boxCenterX + cellW * 0.5f + cellGapPx * 0.5f, boxCenterY - cellH * 0.5f - cellGapPx * 0.5f }, // FR
+            { boxCenterX - cellW * 0.5f - cellGapPx * 0.5f, boxCenterY + cellH * 0.5f + cellGapPx * 0.5f }, // RL
+            { boxCenterX + cellW * 0.5f + cellGapPx * 0.5f, boxCenterY + cellH * 0.5f + cellGapPx * 0.5f }, // RR
+        };
+
+        const float numTextHeightPx = cellH * 0.5f;
+
+        for (int w = 0; w < 4; ++w)
+        {
+            // From the lock threshold, not from zero (review F44): normal
+            // peak-grip slip (~0.1) is not a lock and no longer lights a cell.
+            const double range = cfg.tyreLockupFullScale;
+            float intensity = (range > 0.0001)
+                ? static_cast<float>((s_wheelPeak[w] - cfg.lockSlipThreshold) / range) : 0.0f;
+            if (intensity > 1.0f) intensity = 1.0f;
+            if (intensity < 0.0f) intensity = 0.0f;
+
+            // Faint fixed outline so the box's position and shape read
+            // clearly even at zero slip.
+            renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
+                                          bgCornerRadiusPx * 0.5f, 0.0f, 0.12f, 0.12f, 0.12f, 0.55f * fade);
+            if (intensity > 0.001f)
+            {
+                renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
+                                              bgCornerRadiusPx * 0.5f, 0.0f,
+                                              cfg.tyreLockupR, cfg.tyreLockupG, cfg.tyreLockupB,
+                                              intensity * fade);
+            }
+
+            char pctBuf[8];
+            sprintf_s(pctBuf, "%.0f%%", s_wheelPeak[w] * 100.0);
+            renderer.AddText(cellCenters[w][0], cellCenters[w][1] - numTextHeightPx * 0.5f, pctBuf, numTextHeightPx,
+                             1.0f, 1.0f, 1.0f, fade, Renderer::HAlign::Center);
+        }
+    }
+
     // Rolling "how am I actually shifting" readout, below the whole
     // dashboard -- needs at least one observed upshift to show anything.
     // Gated by its own shortcut (Ctrl+Shift+V by default) as well as the INI
@@ -1832,7 +1879,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // box that needs an observed upshift to show anything could never be
     // seen, let alone positioned, before you had actually driven this
     // session.
-    if (cfg.showShiftStats && Shortcuts::Visible(Shortcuts::ShiftStats)
+    if (showStats
         && (state.shiftSampleCount > 0 || Layout::Preview()))
     {
         // Car-wide average and 1st percentile, plus -- once the gear
@@ -1888,7 +1935,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             g_gearDisplayConfig.shiftStatsPosXFraction = panelCenterX / screenWidth;
             g_gearDisplayConfig.shiftStatsPosYFraction =
-                (panelCenterY + panelH * 0.5f + shiftStatsGapPx) / screenHeight;
+                (panelCenterY + panelH * 0.5f + cfg.shiftStatsGapPx * uiScale) / screenHeight;
         }
         const float shiftStatsUiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.shiftStatsScale;
         const float shiftStatsTextHeightPxScaled = cfg.shiftStatsTextHeightPx * shiftStatsUiScale;

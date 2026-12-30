@@ -37,27 +37,26 @@ struct CarSnapshot;
 class ProximityHue
 {
 public:
-    // 'hwnd' is the swap chain's output window -- needed only for the
-    // layout-mode resize handle and opacity slider below, to hit-test the
-    // mouse the same way Shortcuts' own list-click handling does.
-    void Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd, const CarSnapshot& cars);
+    void Draw(Renderer& renderer, int screenWidth, int screenHeight, const CarSnapshot& cars);
+
+    // Layout mode's "Side bars" panel: width, opacity, too-close range and
+    // blink rate sliders. The bars are welded to the screen edges, so they
+    // are not a Layout box that can be moved. Poll reads the mouse against
+    // the panel drawn in the last frame; call it every frame, before
+    // Layout::Poll. Draw goes after every box and Layout::Draw (and after the
+    // track map's controls, which it keeps clear of): it starts a top layer
+    // of its own. Values go to the INI on release.
+    void PollLayoutControls(int screenWidth, int screenHeight, HWND hwnd);
+    void DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight);
 
 private:
-    // Layout-mode-only width slider (vertical) and opacity slider
-    // (horizontal). NOT built on Layout::Register like every other panel's
-    // corner handle: that module's model is "grab a box anywhere on screen
-    // and move it", which does not fit a bar that must always stay welded
-    // to the screen edge -- so this gets its own small bespoke drag handling
-    // instead, using the same GetAsyncKeyState(VK_LBUTTON) +
-    // Layout::CursorPosition approach Shortcuts.cpp uses for its own
-    // list-row clicks. Both persist to the INI on release, same convention
-    // as every Layout::Register drag.
-    void DrawLayoutControls(Renderer& renderer, int screenWidth, int screenHeight, HWND hwnd);
-    bool m_resizeDragging = false;
-    bool m_sliderDragging = false;
-    bool m_tooCloseMetersDragging = false;
-    bool m_tooCloseHzDragging = false;
+    void PlaceControls(int screenWidth, int screenHeight);
+    int m_dragSlider = -1;                 // the slider held, -1 = none
     bool m_controlsPrevButtonDown = false;
+    bool m_panelLive = false;              // drawn in the last frame
+    float m_panelCx = 0.0f, m_panelCy = 0.0f;
+    int m_panelScreenW = 0, m_panelScreenH = 0;   // the screen it was placed on
+    ULONGLONG m_panelPlacedMs = 0;
 
     // One car's contribution to the bars. Slots persist across frames so the
     // fade is continuous; a slot lives on past the car leaving the danger
