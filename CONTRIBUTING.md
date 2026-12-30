@@ -16,15 +16,15 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 - Look in section 6 of HOW-IT-WORKS.md whether it was tried before, and in section 8 under "must not be changed".
 - See how TinyPedal and CrewChief do it. Both are open source.
 - Which thread are you on? Callback: work it out, store it under the store's lock, no files. Render thread: copy and draw, nothing slow, no files. Save thread: files.
-- Text into a buffer: `_snprintf_s(..., _TRUNCATE, ...)` unless you are certain of the longest text. `sprintf_s` ends the game when it does not fit.
+- Text into a buffer: `_snprintf_s(..., _TRUNCATE, ...)` unless you are certain of the longest text. `sprintf_s` ended the game when it did not fit; now a handler in `Plugin.cpp` catches that, but the text is then empty.
 - Keep each file's line endings as they are. No `//` comment may end in a backslash. ASCII only in the source.
 
 ## How to add a setting
 
-1. `Config.h`: a field with its default in the right struct, with a comment (unit, meaning of 0 and negative).
+1. `Config.h`: a field with its default in the right struct (a new struct also needs its global: `extern` here, the object in `Config.cpp`), with a comment (unit, meaning of 0 and negative).
 2. `Config.cpp`, `Load()`: `c.newField = ReadFloat("Section", "NewKey", c.newField);`. The same variable on both sides: its address is how the settings window finds it. Use `ReadFloatClamped` if a bad value could divide by zero or hide things.
 3. Text: `KeyNote()` gives the short help. If you also put it in `kDefaultIni`, use the same value as in `Config.h`. Old INI files get the key by themselves.
-4. `SettingsBox.cpp`: the row appears by itself. Repeat clamps in `kLimits`; `kChoices` for numbers that are a choice; `kNeedsRestart` if it is only read at start.
+4. `SettingsBox.cpp`: the row appears by itself, unless the section is shared by several boxes (`[Shortcuts]` for example): then name it in `kSources`. Repeat clamps in `kLimits`; `kChoices` for numbers that are a choice; `kNeedsRestart` if it is only read at start.
 5. Per car? A row in `CarLayout.cpp`: `kFloats`, `kInts` (before `AbsTrace`, which must stay last) or `kBools`.
 6. On a wheel control or in the shortcut list? `Shortcuts.cpp`: see the comments at `kKnobSettingName` and `kListOrder`.
 
@@ -34,11 +34,11 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 2. New `.h` and `.cpp` with `Draw(renderer, w, h)`: return if off; `RenderThrottle`; work out the *biggest* size the box can get; `Layout::Register(...)` with it; draw the background at that size. In `Layout::Preview()` draw sample values, or it cannot be placed.
 3. Add the `.cpp` to `build.bat`. No comment lines inside that long command.
 4. `Overlay.cpp`, `PresentBody`: `{ DRAWN("Name"); NewBox::Draw(g_renderer, sw, sh); }`.
-5. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`.
+5. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`. If it saves something: a `FlushIfDirty`, called in `PersistPass`.
 6. `CarLayout.cpp`: place and scale in `kFloats`, with the box's name on screen in the X row (without it the box is not announced or moved clear in old layouts), on/off in `kBools`. This is what lets old layouts keep their places.
-7. `Shortcuts.cpp`: the on/off row: `kListOrder`, and the switches that give its label, state, toggle and "off" text.
-8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together), but the cost and vertex tables have 32 places and are full or nearly full: see `VertexTally` in `Overlay.cpp`.
-9. "Use a saved layout" copies every per-car value from the other car except the few named in `CarLayout.cpp`, `OnChoose`: add a setting there if it should stay with its own car.
+7. `Shortcuts.cpp`: the on/off row: `kListOrder`, the switches that give its label, state, toggle and "off" text, `ListKindFor` and `ListKindBox`, `PanelListCode` (else no close button in layout mode) and `kExtra` in `ShowAllPanels` (else a new car does not switch it on).
+8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together), but the vertex table (`VertexTally` in `Overlay.cpp`) has 32 places and is full or nearly full: raise it first. The table of box costs has 48, that of all timed parts 64 (`Profiler.cpp`).
+9. "Use a saved layout" copies every per-car value from the other car except the few named in `CarLayout.cpp`, `OnChoose`: add a number there if it should stay with its own car (that loop covers `kFloats` and `kInts`, not `kBools`).
 
 ## Build and test
 

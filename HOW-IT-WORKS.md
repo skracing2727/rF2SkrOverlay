@@ -338,7 +338,7 @@ More, per version: `CHANGELOG.md`.
 | File | Content |
 |---|---|
 | `rF2SkrOverlayPublic.ini` | settings, one section per box. Missing keys are added at start, existing lines are never touched |
-| `rF2SkrOverlayPublic_Layouts.ini` | `[car:<vehicle folder>]` (or `[class:<class>]` when the folder is not known), lines `<Section>.<Key>=<value>` of the main INI, and `LayoutBuild=`; `[_ModelClass]` = which class a folder belongs to; `[_BoxesBeforeNewCar]` = the layout before a new car was tiled |
+| `rF2SkrOverlayPublic_Layouts.ini` | `[car:<vehicle folder>]` (or `[class:<class>]` when the folder is not known), lines `<Section>.<Key>=<value>` of the main INI, and `LayoutBuild=`; `[_ModelClass]` = which class a folder belongs to; `[_BoxesBeforeNewCar]` = which boxes were on before a new car switched them all on |
 | `BestLaps\<car>__<track>.csv` | line 1 lap time in s, then `distance,time`. The word `cleared` = deleted by the user: must stay |
 | `FuelStats\<car>__<track>.txt` | litres per lap at 1x, pace in s, the word `norm` (without it the litres are ignored) |
 | `FuelStats\..._profile.txt`, `..._tyreprofile.txt` | 51 points of the fuel and tyre use round the lap |
@@ -346,7 +346,7 @@ More, per version: `CHANGELOG.md`.
 | `PitLimits\`, `PitLaneLimits\` | one line, km/h |
 | `rF2SkrOverlayPublic_TrackMaps\<track>.svg` | recorded maps in TinyPedal's format, points are (x, -z) |
 
-File names are made safe by `StoreFile::SafeName`; it adds a number to names with letters outside plain ASCII, so two of those never share a file ("A B" and "A_B" still would). Learned files are written as `.tmp` and then renamed. The two INI files are changed in place with Windows' own INI functions.
+File names are made safe by `StoreFile::SafeName`; it adds a number to names with letters outside plain ASCII, so two of those never share a file ("A B" and "A_B" still would). Learned files are written as `.tmp` and then renamed. The two INI files are changed in place with Windows' own INI functions; only adding missing keys at the start rewrites the main INI as a new file and renames it.
 
 ### rFactor 2's files that are read
 
