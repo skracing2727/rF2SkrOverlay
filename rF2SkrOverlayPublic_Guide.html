@@ -871,7 +871,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <li>Left of the graph, your pedals right now as a percentage: throttle at the top, brake at the bottom. They move to the right of it if the box is against the left edge of the screen. <code>ValueTextSize</code> sets their height (30; 0 hides them).</li>
       <li>The area under each pedal line is shaded in its colour, fading towards the bottom. <code>FillAlpha</code> sets how strong (0.5; 0 = off). <code>IdleFade=0</code> keeps the box on screen when you are standing still.</li>
     </ul>
-    <p>The trace covers the last 10 seconds by default, newest on the right; set 3 to 20 s with the
+    <p>The trace covers the last 10 seconds by default, newest on the right (real seconds since the version after 26.12.19.3; before, 10 showed about 14); set 3 to 20 s with the
     <strong>Pedal trace time</strong> knob setting or <code>[PedalTrace] WindowSeconds</code>. The whole panel fades out after 2 s standing
     still with your feet off the pedals (<code>[PedalTrace] IdleFadeSeconds</code>) and comes back when you move or
     press a pedal; it never fades in layout mode. How much slip counts is set by <code>SlipDeadzone</code> /

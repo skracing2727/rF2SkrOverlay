@@ -411,7 +411,7 @@ Penalties (class 2 events in the live replay file; only there when rF2 has "Reco
 
 ## 8. Limitations and known problems
 
-The bugs found while documenting (2026-12-30) were fixed the same day and stand in section 5, with their cause. Known and left as they are, because they are rare or small:
+The bugs found while documenting (2026-12-30) were fixed the same day and stand in section 5, with their cause. Known and left as they are, because they are rare, small or not certain (unused code and settings are not listed):
 
 ### Bugs
 
@@ -420,6 +420,13 @@ The bugs found while documenting (2026-12-30) were fixed the same day and stand 
 | `FuelSave`, `TyreSave` | a lap joined halfway counts in the average of recent use (not in the learned curve) | fairly sure, rare |
 | `BrakeTemps.cpp` | a car or team name that happens to hold a short key ("eve", "f3") gets that group's temperature colours | possible, never seen |
 | `FuelSave.cpp` | learns only while its box is on | sure, left on purpose |
+| `RelativeTiming.cpp` | another car's sector 3 time uses its last lap time on the line tick, which might still be the lap before. For your own car it is always the new one (250 recorded laps) | not checked |
+| `GForce.cpp` | the trail lasts about 1.2 times `TrailSeconds` | sure, small |
+| `FuelTyrePanel.cpp` | the FUEL SHORT and TYRE WEAR messages also come while their boxes are hidden, as long as the panel is on | sure, maybe wanted |
+| `Config.cpp` ReadInt | text that is not a number reads as 0 instead of the default | sure, only after a wrong hand edit |
+| `CarLayout.cpp` | if the loader thread cannot start, that car change is missed | never seen |
+| `TyreWear.cpp` | "in the pits" is only rF2's pit flag, not the garage stall | effect not seen |
+| `SettingsBox.cpp` | a few settings that do nothing any more can still show as rows | from the code |
 | `Hook.cpp` | the hook is taken off without waiting for a frame being drawn at that moment | low risk, only at exit |
 
 ### Limits

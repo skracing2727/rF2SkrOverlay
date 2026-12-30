@@ -106,6 +106,7 @@ private:
     std::atomic<float> m_sampleHz{ 100.0f };   // see SampleHz()
     double m_rateSeconds = 0.0;                 // the measurement under way
     int m_rateSamples = 0;
+    float m_rateCandidate = 0.0f;               // a clearly different rate seen in the last 5 s, 0 = none
     LARGE_INTEGER m_freq = {};
 
     // Updated in Update() whenever the car is moving OR a pedal is pressed;

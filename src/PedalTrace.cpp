@@ -337,8 +337,9 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
         shouldCommit = dt >= kSampleIntervalSec;
 
         // The real sample rate, over 5 s of samples without a pause. Taken
-        // over only when it is clearly different, since a change rescales the
-        // whole line on screen.
+        // over only when it is clearly different twice running, with the same
+        // outcome: a change rescales the whole line on screen, and one
+        // stutter must not do that.
         if (shouldCommit && dt < 0.1)
         {
             m_rateSeconds += dt;
@@ -347,8 +348,12 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
             {
                 const float hz = static_cast<float>(m_rateSamples / m_rateSeconds);
                 const float old = m_sampleHz.load(std::memory_order_relaxed);
-                if (hz >= 30.0f && fabsf(hz - old) > old * 0.06f)
+                const bool differs = hz >= 30.0f && fabsf(hz - old) > old * 0.06f;
+                const bool again = m_rateCandidate > 0.0f && fabsf(hz - m_rateCandidate) < hz * 0.03f;
+                m_rateCandidate = differs ? hz : 0.0f;
+                if (differs && again)
                 {
+                    m_rateCandidate = 0.0f;
                     m_sampleHz.store((std::min)(hz, static_cast<float>(kMaxSampleHz)), std::memory_order_relaxed);
                     Log::Write("PedalTrace: %.0f samples a second, used for the time axis (was %.0f)", hz, old);
                 }

@@ -1107,7 +1107,8 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         for (int p = 1; p <= numVehicles && newState.rowCount < RelativeTimingStore::kMaxRows; ++p)
         {
             if (!wanted[p]) continue;
-            newState.rows[newState.rowCount++] = computeRow(running[p - 1]);
+            newState.rows[newState.rowCount] = computeRow(running[p - 1]);
+            newState.rows[newState.rowCount++].pinned = p == 1;   // with OwnClassOnly he need not be P1
         }
 
         // Second pass: a car on a DIFFERENT lap that is physically close to
