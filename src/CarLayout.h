@@ -12,7 +12,7 @@
 // That file may lag the actual choice, so it is only trusted while the folder
 // has always come with the same class; otherwise (or if it cannot be read)
 // the key falls back to the car's name from rF2's web interface (VehicleKey),
-// then to the class. The key used is logged.
+// without its number (one layout for all numbers of a car), then to the class. The key used is logged.
 //
 // WHEN. The first time a car is seen every box is switched on and laid out in
 // rows ([Layout] NewCarTiled=1; with 0 it inherits the layout already on

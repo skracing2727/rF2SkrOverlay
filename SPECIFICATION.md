@@ -24,6 +24,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 |---|---|---|---|---|
 | B1 | Every box can be dragged and resized in the game, with the corner squares only (the pedal trace also has side handles for its width) | 09-03, 11-22 | `Layout` | built |
 | B2 | A layout per car, by car model, not by class | 11-24, 12-14 | `CarLayout` | built |
+| B2b | All numbers of a car share one layout | 12-30 | `CarLayout` | not built yet |
 | B2a | The knob setting box, the message box and the wheel menu are placed and sized per car too | 12-30 | `CarLayout` | not built yet |
 | B3 | **An update never resets or moves a saved layout** (was: tiled again after each build, 12-20) | 12-22 | `CarLayout` | built |
 | B4 | A car never seen before: all boxes on, tiled | 12-03, 12-20 | `Layout`, `CarLayout` | built |
@@ -79,7 +80,8 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built; the numbers are off by default |
 | E13 | Stopped cars ahead: under 40 km/h, cars within 150 m are one warning, steady, no beep | 11-23, 11-25 | `TrackAlerts` | built |
 | E14 | LAST LAP notice without a sound; not in a timed race before time is up | 12-03, 12-10 | `LastLap` | built, not driven |
-| E15 | Last flying lap countdown in the last 5 minutes of qualifying | 12-13 | `LastFlyer` | built, not driven |
+| E15 | Last flying lap countdown in the last 5 minutes of qualifying; one slow out lap must not spoil it | 12-13, 12-30 | `LastFlyer` | built; the correction of 12-30 not built yet |
+| E16 | Standings only as tall as the cars in it, up to "cars shown"; no class line | 12-30 | `RelativeTiming` | not built yet |
 
 ## F. Fuel, tyres, weather
 

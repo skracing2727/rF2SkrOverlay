@@ -2417,7 +2417,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     // Registered at its biggest size (user, 2026-12-01): the box handed to
     // Layout is the most rows the panel can ever list (standings: "cars
     // shown"; gap box: its fixed 5) plus header and footer, as wide as the
-    // widest header/footer the panel can print. The background fills all of it.
+    // widest header/footer the panel can print.
     // Standings: exactly "cars shown" rows (user, 2026-12-20: the room kept
     // for the extra rows -- cars on another lap close on track, the pinned
     // leader -- was an empty band at the bottom nearly all the time). The
@@ -2440,7 +2440,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     }
     const float maxContentH = static_cast<float>(maxRows + (gapBox ? 0 : (cfg.showClassLine ? 3 : 2))) * rowStep - rowGapPx;
 
-    // The shaded part is always the whole box (user, 2026-12-14).
+    // As wide as the whole box (user, 2026-12-14).
     const float contentW = maxContentW;
     const float contentH = static_cast<float>(state.rowCount + (showClass ? 1 : 0) + (showHeader ? 1 : 0) + (showFooter ? 1 : 0)) * rowStep - rowGapPx;
 
@@ -2482,9 +2482,23 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     const float centerX = panelRightX - halfW;
     const float centerY = panelTopY + halfH;
 
+    // The standings' shading is as tall as the rows in it, up to the box's size
+    // (user, 2026-12-30); the whole box in layout mode. It grows at once and
+    // shrinks after 3 s, so a car coming and going does not make it jump. The
+    // gap box is always shaded whole.
+    float bgHalfH = regHalfH;
+    if (!gapBox && !Layout::Preview())
+    {
+        static float s_lines = 0.0f;           // in rows, so a resize does not matter
+        static ULONGLONG s_tallMs = 0;         // when it was last that tall
+        const float lines = (contentH + rowGapPx) / rowStep;
+        const ULONGLONG nowMs = GetTickCount64();
+        if (lines >= s_lines - 0.01f || nowMs - s_tallMs > 3000) { s_lines = lines; s_tallMs = nowMs; }
+        bgHalfH = (std::min)(regHalfH, (s_lines * rowStep - rowGapPx) * 0.5f + bgPaddingPx);
+    }
     if (cfg.bgEnabled)
     {
-        renderer.AddFilledRoundedRect(regCenterX, regCenterY, regHalfW, regHalfH, bgCornerRadiusPx, 0.0f,
+        renderer.AddFilledRoundedRect(regCenterX, panelTopY + bgHalfH, regHalfW, bgHalfH, bgCornerRadiusPx, 0.0f,
                                       gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").r : cfg.bgR,
                                       gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").g : cfg.bgG,
                                       gapBox ? Config::Box("RelativeTiming", "GapBoxBackgroundColor").b : cfg.bgB,

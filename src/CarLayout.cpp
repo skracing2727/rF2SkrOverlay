@@ -538,9 +538,47 @@ namespace
         }
     }
 
+    // One layout for all numbers of a car (user, 2026-12-30): an entry name
+    // without its number, "Porsche 992 Cup #27" -> "Porsche 992 Cup". Empty if
+    // it starts with the number: what follows is a driver or a team.
+    std::string WithoutNumber(const std::string& name)
+    {
+        size_t at = name.find('#');
+        while (at != std::string::npos && !(at + 1 < name.size() && name[at + 1] >= '0' && name[at + 1] <= '9'))
+            at = name.find('#', at + 1);
+        if (at == std::string::npos) return name;
+        while (at > 0 && (name[at - 1] == ' ' || name[at - 1] == '-' || name[at - 1] == '_')) --at;
+        return name.substr(0, at);
+    }
+
+    // A car without a section under its key, whose layout was saved per number
+    // before that: the section of the number in use now, else the newest of
+    // the other numbers. Empty if there is none. Caller holds g_fileLock.
+    std::string NumberedSection(const std::string& key)
+    {
+        char path[MAX_PATH], vk[128] = {};
+        LayoutsPath(path, sizeof(path));
+        VehicleKey::Get(vk, sizeof(vk));
+        const std::string mine = "car:" + Sanitise(vk);
+        // Not for a key from the player profile: the name can be the last car's.
+        const bool byName = WithoutNumber(mine) == key || (mine.compare(0, 5, "car:#") == 0 && key.compare(0, 6, "class:") == 0);
+        std::vector<char> buf(64 * 1024);
+        const DWORD got = GetPrivateProfileSectionNamesA(buf.data(), static_cast<DWORD>(buf.size()), path);
+        std::string found;
+        for (const char* n = buf.data(); got && *n; n += strlen(n) + 1)
+        {
+            // Only the number in use for a key by class: others may be other cars.
+            if (byName && _stricmp(n, mine.c_str()) == 0) return n;
+            if (strncmp(n, "car:", 4) == 0 && WithoutNumber(n) == key) found = n;   // new sections go at the end
+        }
+        return found;
+    }
+
     // When the player profile can't be trusted: the car model rF2's web
     // interface reported (VehicleKey, the key PB/fuel use), if
-    // it belongs to this car's class; else "class:<class>" (2026-11-24).
+    // it belongs to this car's class; else "class:<class>" (2026-11-24). If
+    // that name is only a number and a driver: the class, under a key of its
+    // own, so that a layout saved for the number is found and taken over.
     std::string FallbackKey(const std::string& cls)
     {
         char vk[128] = {}, vkClass[64] = {};
@@ -548,7 +586,10 @@ namespace
         VehicleKey::GetClass(vkClass, sizeof(vkClass));
         const std::string car = Sanitise(vk);
         if (!car.empty() && Sanitise(vkClass) == cls)
-            return "car:" + car;
+        {
+            const std::string model = WithoutNumber(car);
+            return model.empty() ? "class:" + cls + " (all numbers)" : "car:" + model;
+        }
         return "class:" + cls;
     }
 
@@ -624,6 +665,14 @@ namespace
                                    && !SaveSection(g_job.prevKey, g_job.now);
             if (!g_job.before.empty()) SaveBoxesBefore(g_job.before);
             g_job.known = ReadSection(g_job.key, g_job.vals, g_job.have);
+            if (!g_job.known)
+            {
+                // Saved under the new key by the next pass: LayoutBuild is not
+                // there yet, so it counts as stale below.
+                const std::string old = NumberedSection(g_job.key);
+                g_job.known = !old.empty() && ReadSection(old, g_job.vals, g_job.have);
+                if (g_job.known) Log::Write("CarLayout: [%s] starts from [%s]", g_job.key.c_str(), old.c_str());
+            }
             g_job.stale = false;
             if (g_job.known)
             {

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
+#include "LapDelta.h"
 #include "Log.h"
 #include "Persist.h"
 
@@ -14,12 +15,30 @@ namespace
 {
     const double kShowSeconds = 300.0;     // the last 5 minutes (user, 2026-12-13)
 
-    struct Point { double dist, time; };   // metres and seconds since leaving the garage
-    struct OutLap { std::vector<Point> trace; double dist = 0.0, time = 0.0; };
+    // Guesses, used until an out lap was measured. From the user's recordings
+    // of 2026-12-20 to -30 (five tracks, about 40 out laps): an out lap is
+    // about 5 % slower than a flying one, the garage to the pit exit takes 2 to
+    // 18 s. It was 20 % and 20 s, which came out 20 to 40 s too long.
+    const double kOutLapFactor = 1.05;
+    const double kPitLaneSeconds = 10.0;
+    // A measured out lap this far from the guess does not count: a spin,
+    // traffic, a look around the track, or a car already near the pit exit.
+    const double kOutLapSlow = 1.15, kOutLapFast = 0.85;
+    // Out laps: the middle one of the last few that count (the slower of two);
+    // the fastest was some seconds too hopeful. Flying laps: the fastest of the
+    // last few, so rain counts after a few laps.
+    const size_t kKeepOuts = 3, kKeepLaps = 5;
+
+    struct Point { double dist, time; };   // metres and seconds since the start of the run
+    // An out lap (from the garage) or a flying lap (from the line).
+    struct Run { std::vector<Point> trace; double dist = 0.0, time = 0.0, startDist = 0.0; };
 
     // Scoring thread only.
-    OutLap s_best;                 // the measured out lap (time 0 = none)
-    OutLap s_now;                  // the one being driven
+    std::vector<Run> s_outs;       // measured out laps, newest last
+    std::vector<Run> s_laps;       // whole flying laps, timed here: some servers give no lap times
+    Run s_now;                     // the out lap being driven
+    Run s_lap;                     // the flying lap being driven
+    bool s_lapRunning = false;     // s_lap started at the line and is still whole
     char s_key[160] = "";          // track + car the measured one belongs to
     bool s_running = false;        // s_now started at the garage and is still whole
     bool s_leftPits = false;       // ... and has left the pit lane
@@ -30,8 +49,8 @@ namespace
     SRWLOCK s_lock = SRWLOCK_INIT;
     LastFlyer::State s_state;
 
-    // Seconds into the measured out lap at this distance from the garage.
-    double TimeAt(const OutLap& o, double dist)
+    // Seconds into the run at this distance from its start.
+    double TimeAt(const Run& o, double dist)
     {
         if (o.trace.empty() || dist <= o.trace.front().dist) return 0.0;
         if (dist >= o.dist) return o.time;
@@ -40,6 +59,28 @@ namespace
         const Point b = it == o.trace.end() ? Point{ o.dist, o.time } : *it;
         const Point a = it == o.trace.begin() ? b : *(it - 1);
         return b.dist - a.dist > 0.01 ? a.time + (b.time - a.time) * (dist - a.dist) / (b.dist - a.dist) : a.time;
+    }
+
+    void Keep(std::vector<Run>& runs, const Run& r, size_t most)
+    {
+        runs.push_back(r);
+        if (runs.size() > most) runs.erase(runs.begin());
+    }
+
+    const Run* Fastest(const std::vector<Run>& runs)
+    {
+        const Run* f = nullptr;
+        for (const Run& r : runs)
+            if (!f || r.time < f->time) f = &r;
+        return f;
+    }
+
+    void Forget()
+    {
+        s_outs.clear();
+        s_laps.clear();
+        s_running = s_lapRunning = false;
+        s_lastET = -1.0;
     }
 
     void Publish(const LastFlyer::State& st)
@@ -59,7 +100,7 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
     const double len = info.mLapDist;
     if (!me || len < 100.0)
     {
-        s_running = false;
+        s_running = s_lapRunning = false;
         s_lastET = -1.0;
         Publish(st);
         return;
@@ -70,9 +111,7 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
     if (strcmp(key, s_key) != 0)
     {
         strcpy_s(s_key, key);
-        s_best = OutLap{};
-        s_running = false;
-        s_lastET = -1.0;
+        Forget();
     }
 
     const double et = info.mCurrentET, dist = me->mLapDist;
@@ -90,21 +129,45 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
         if (step < -len * 0.5) { step += len; crossed = true; }
         else if (step > len * 0.5) step -= len;
         // Session restarted, the HUD was off for a while, or the car was moved.
-        if (dt < 0.0 || dt > 1.5 || (!inPits && fabs(step) > 250.0)) { s_running = false; crossed = false; }
+        if (dt < 0.0 || dt > 1.5 || (!inPits && fabs(step) > 250.0)) { s_running = s_lapRunning = false; crossed = false; }
     }
     s_lastET = et;
     s_lastDist = dist;
 
+    // Flying laps, line to line without the pits.
+    const bool driving = g_localPlayerDriving.load(std::memory_order_relaxed);
+    if (inPits || !driving) s_lapRunning = false;
+    if (s_lapRunning)
+    {
+        s_lap.time += dt;
+        s_lap.dist += step;
+        if (crossed)
+        {
+            if (s_lap.time > 5.0) Keep(s_laps, s_lap, kKeepLaps);
+            s_lapRunning = false;
+        }
+        else if (s_lap.trace.empty() || s_lap.dist > s_lap.trace.back().dist + 1.0)
+            s_lap.trace.push_back({ s_lap.dist, s_lap.time });
+    }
+    if (crossed && !inPits && driving)
+    {
+        s_lap = Run{};
+        s_lap.dist = dist;             // the line was a moment ago
+        s_lap.time = speed > 1.0 ? (std::min)(dist / speed, 1.0) : 0.0;
+        s_lapRunning = true;
+    }
+
     if (inPits && still && (me->mInGarageStall || me->mPitState == 3))
     {
         // In the garage (or the pit box): the clock starts when the car moves.
-        s_now = OutLap{};
+        s_now = Run{};
+        s_now.startDist = dist;
         s_running = s_driven = true;
         s_leftPits = false;
     }
     else if (s_running)
     {
-        if (!g_localPlayerDriving.load(std::memory_order_relaxed)) s_driven = false;
+        if (!driving) s_driven = false;
         // Waiting at the pit exit (a red light, a queue) is not driving time.
         if (!(inPits && still)) s_now.time += dt;
         s_now.dist += step;
@@ -116,12 +179,10 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
         else if (crossed && !inPits && s_leftPits)
         {
             s_running = false;
-            // The newest one replaces it, unless it is over a quarter slower
-            // (a spin, traffic).
-            if (s_driven && s_now.time > 5.0 && (s_best.time <= 0.0 || s_now.time < s_best.time * 1.25))
+            if (s_driven && s_now.time > 5.0)
             {
-                s_best = s_now;
-                Log::Write("LastFlyer: garage to the line %.1f s", s_best.time);
+                Keep(s_outs, s_now, kKeepOuts);
+                Log::Write("LastFlyer: garage to the line %.1f s", s_now.time);
             }
         }
     }
@@ -129,26 +190,45 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
     const double left = info.mEndET > 0.0 && info.mEndET < 1.0e8 ? info.mEndET - et : -1.0;
     if (info.mSession >= 5 && info.mSession <= 8 && info.mGamePhase < 8 && left > 0.0)
     {
-        const double pace = me->mBestLapTime > 5.0 ? me->mBestLapTime : me->mEstimatedLapTime;
+        // A flying lap: your own from this session at the track, else rF2's best
+        // of the session, else your personal best, else rF2's own estimate.
+        const Run* lap = Fastest(s_laps);
+        const double pb = g_lapDelta.PersonalBestSeconds();
+        const double pace = lap ? lap->time : me->mBestLapTime > 5.0 ? me->mBestLapTime : pb > 5.0 ? pb : me->mEstimatedLapTime;
+        // Seconds from there to the line at that pace.
+        const auto flying = [&](double from) { return lap ? lap->time - TimeAt(*lap, from) : pace * (len - from) / len; };
+        // The guess for an out lap from a place in the pit lane. Garage before
+        // the line, pit exit after it: a whole lap more.
+        const auto guess = [&](double from, double pitLane)
+        {
+            return (flying(from) + (from > len * 0.5 ? pace : 0.0)) * kOutLapFactor + pitLane;
+        };
         double need = -1.0;            // seconds from here to the line
         const bool outLap = inPits || s_running;
-        if (outLap && s_best.time > 0.0)
-            need = s_running ? (std::max)(0.0, s_best.time - TimeAt(s_best, s_now.dist)) : s_best.time;
-        else if (pace > 5.0)
+        const Run* fit[kKeepOuts];
+        size_t fits = 0;
+        for (const Run& r : s_outs)
         {
-            double metres = len - dist;
-            if (outLap)
-            {
-                // Garage before the line, pit exit after it: a whole lap more.
-                if (inPits && dist > len * 0.5) metres += len;
-                // Guesses, used only until an out lap was measured: an out lap
-                // is 20 % slower than a flying one, the pit lane costs 20 s.
-                need = pace * 1.2 * metres / len + (inPits ? 20.0 : 0.0);
-                st.estimate = true;
-            }
-            else
-                need = pace * metres / len;
+            const double g = pace > 5.0 ? guess(r.startDist, kPitLaneSeconds) : 0.0;
+            if (g <= 0.0 || (r.time < g * kOutLapSlow && r.time > g * kOutLapFast)) fit[fits++] = &r;
         }
+        std::sort(fit, fit + fits, [](const Run* a, const Run* b) { return a->time < b->time; });
+        const Run* out = fits ? fit[fits / 2] : nullptr;
+        if (outLap && out)
+        {
+            // By the distance still to go: the garage is not always the same one.
+            double toGo = len - dist;
+            if (inPits && dist > len * 0.5 && out->dist > len * 0.5) toGo += len;
+            need = (std::max)(0.0, out->time - TimeAt(*out, out->dist - toGo));
+        }
+        else if (outLap && pace > 5.0)
+        {
+            need = inPits ? guess(dist, (std::max)(0.0, kPitLaneSeconds - (s_running ? s_now.time : 0.0)))
+                          : flying(dist) * kOutLapFactor;
+            st.estimate = true;
+        }
+        else if (pace > 5.0)
+            need = flying(dist);
         if (need >= 0.0)
         {
             st.seconds = left - need;

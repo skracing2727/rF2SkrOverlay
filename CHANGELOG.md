@@ -16,6 +16,11 @@
 - **Layouts per car**: an update keeps the layout you saved. The first time you drive a car after it, a message names
   the boxes that are new. Every box's on/off is now per car, so trying a new car no longer brings hidden boxes back in your
   other cars. *Use a saved layout* leaves your stint length and tyre targets alone.
+- **Last flying lap (qualifying)**: the time you can still wait in the garage was often far too short: the estimate before your first out lap
+  was 20 to 40 s off, and one slow out lap spoiled the figure. Both fixed.
+- **Layouts per car**: all numbers of a car share one layout, also when the overlay only knows the car by its entry name.
+- **Standings**: the box is only as tall as the cars in it, up to *cars shown*. The class line above the table is off by default
+  (`[RelativeTiming] ShowClassLine`; an .ini you already have keeps its value).
 - **Knob box, message box and wheel menus**: their place and size are now saved per car, like the other boxes.
 - **New car**: the boxes start at the largest size that fits instead of the smallest.
 - **Layout mode**: map rotation and the side bar sliders sit on small dark panels in a free spot; box names no longer cover

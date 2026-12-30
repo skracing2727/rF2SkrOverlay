@@ -1532,7 +1532,7 @@ struct RelativeTimingConfig
     // replay rF2 is recording.
     bool showPenaltyKind = true;
     bool showTyreIcon = true;
-    bool showClassLine = true;
+    bool showClassLine = false;   // off since 2026-12-30 (user: of no use)
     // Last 5 minutes of qualifying: time left to start a flying lap, in the header.
     bool showLastFlyer = true;
     // Only cars of your own class, with class positions (a tester, 2026-12-14).

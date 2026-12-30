@@ -295,6 +295,7 @@ Checked: *user* = the author confirmed it after driving; *log* = seen in the log
 | One failing store could cost the others their save | one exception ended the whole save pass | each store has its own guard | code | Plugin, Persist |
 | Possible crash at exit | some threads could outlive the DLL | the DLL stays loaded if one does (`PinModule.h`) | code, never seen | all with a thread |
 | No HUD after the plugin was stopped and started | the hook and some threads never started again | they do; another program's hook is left alone | not driven | Hook and others |
+| Last flying lap: far too early "too late" | guess for the out lap 20 to 40 s too long; one slow out lap was believed | guess from recordings; middle of the last three, odd ones left out | replay | LastFlyer |
 | New installs differed from old INIs | two lists of defaults | `Config.h` now equals the INI text; dead lines removed | script | Config |
 
 More, per version: `CHANGELOG.md`.
@@ -442,7 +443,7 @@ The bugs found while documenting (2026-12-30) were fixed the same day and stand 
 - rF2 itself crashed twice when its replay file passed 2 GB (2026-11-21, 2026-11-30). A limit in the game is likely, not proven. The HUD warns from 1.5 GB.
 - With the track map switched off there is no radar road and no pit limit from the track file.
 - Fuel can read one lap short early in a multi-class lap race if the leader makes extra long stops; engine temperatures can be learned too low on an oval; a slower car in a lap race can miss LAST LAP.
-- If rF2's web interface is off, the car is known by its entry name, and learned data is split per livery.
+- If rF2's web interface is off or does not list the car, the car is known by its entry name, and learned data is split per livery. Layouts are not: the number is cut off.
 
 ### Must not be changed, and why
 

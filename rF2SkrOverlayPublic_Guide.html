@@ -1006,7 +1006,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         <text x="12" y="88" fill="#9aa0a6" font-size="11">Too late</text>
         <text x="185" y="88" fill="#e8eaed" font-size="12" font-family="Consolas, monospace" xml:space="preserve">0:59 remain <tspan fill="#ff594d">| No time for a flying lap (0:29 short)</tspan></text>
     </svg>
-    <p>The plugin measures your time from the garage to the line on every out lap, practice included, and uses that. A <em>~</em> means it is still an estimate, because you have not done an out lap at this track since starting the game. A queue at the pit exit is not counted. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
+    <p>The plugin measures your time from the garage to the line on your out laps, practice included, and uses the middle one of the last three; unusually slow ones are left out. A <em>~</em> means it is an estimate from your lap time, because there is no such out lap yet at this track since starting the game. A queue at the pit exit is not counted. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
     <p><code>[RelativeTiming] OwnClassOnly=1</code> lists only your own class, with class positions and the class leader at the top (off by default; with a single class nothing changes). <code>TimeDecimals</code> shows lap times and gaps with 1, 2 or 3 decimals (default 1).</p>
     <table>
       <tr><th>Column</th><th>Meaning</th></tr>
@@ -1025,9 +1025,10 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <tr><td>Pit box</td><td>The number of pit stops the car has made, in a small box (<code>ShowPitStops</code>). rFactor 2 misses some stops of other cars online, so the overlay counts them too: standing still for 1 s in the pit lane is a stop, a drive-through is not. While the car is in the pits the box turns <span style="color:#ff4040">red</span> with a running timer; after it rejoins, that stop's time stays in red until it completes the lap. The time is the pit lane time (entry to exit) or the standing time (stationary): <code>PitTimeMode</code> 0 or 1, also the <strong>Pit box time</strong> knob setting.</td></tr>
       <tr><td>Penalties</td><td>A red box with the next penalty the car has to serve: <em>DT</em> (drive-through) or <em>SG 10</em> (stop/go, 10 s), <em>DT+1</em> when another is waiting. Just the number of penalties while the kind is not known (see <a href="#warnings">penalty details</a>); nothing when it has none (<code>ShowPenalties</code>, <code>ShowPenaltyKind</code>).</td></tr>
     </table>
-    <p><strong>Class line:</strong> a line above the table gives your class, your place in it and how many cars are
+    <p><strong>Height:</strong> the box is as tall as the cars in it, up to <em>cars shown</em>; layout mode shows it at its full size.</p>
+    <p><strong>Class line</strong> (off by default): a line above the table gives your class, your place in it and how many cars are
     in it, e.g. <em>GT3   P4 / 12 in class</em>, or <em>GT3   12 cars</em> when everyone is in one class
-    (<code>ShowClassLine</code>). Each extra (since-the-start triangle, pit box, penalties, compound circles, class
+    (<code>ShowClassLine=1</code>). Each extra (since-the-start triangle, pit box, penalties, compound circles, class
     line) can be switched off in <code>[RelativeTiming]</code>.</p>
     <p><strong>Several classes:</strong> cars outside your class are written in off-white (place, name, gap and lap time) instead of the usual colours, so your real rivals stand out; a session-fastest lap stays purple. Switch it with <em>Other classes in off-white</em> in the shortcut list or <code>DimOtherClasses</code>; the colour is <code>OtherClassColorR</code>/<code>G</code>/<code>B</code>.</p>
     <p>When a car's position changes, its whole row flashes faint green (gained) or faint red (lost) and fades out.
@@ -2375,7 +2376,7 @@ you is sent either; GitHub sees the request like any website visit. If there is 
 shows. To switch it off, turn off <strong>Update check</strong> in the on/off list (shortcut list or centre rotary), or set
 <code>CheckForUpdates=0</code> under <code>[Updates]</code> in the INI.</p>
 <h3>Layouts per car</h3>
-<p>Which panels are shown, where they sit and how big they are is remembered separately for each car model. The first
+<p>Which panels are shown, where they sit and how big they are is remembered separately for each car model, whatever its number or livery. The first
 time you drive a new car, every box is switched on, laid out side by side at the largest size that fits, so you can pick the
 ones you want and arrange them in layout mode (<code>[Layout] NewCarTiled=0</code> starts it from your current layout
 instead); after that, getting into a car brings back the layout
