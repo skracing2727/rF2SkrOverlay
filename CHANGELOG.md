@@ -22,8 +22,22 @@
 - **Long messages** wrap onto two or three lines instead of shrinking.
 - **Fuel box**: *Laps Left at Line* is now *Fuel Laps at Line*. **Fuel save**: rows that go by your last lap say so.
 - **Brake temps** show whether they are in C or F.
+- **Pedal trace**: *WindowSeconds* is now real seconds. It used to show about 1.4 times as much (10 gave about 14), so the
+  lines now move faster; set 14 to get the old picture back.
 
 ### Fixed
+- **Pedal trace**: letting go of the brake was marked as ABS.
+- **Wear spread**: the dot for the current lap stood still after the first lap.
+- **Mini-sectors**: random red and green on fast straights.
+- **Standings**: with a short table, the extra rows for lapping cars or your class leader could be left out.
+- **Fuel save**, **Tyre target** and tyre wear no longer learn from the first lap of a race, which can hold all the pace laps.
+- **Lap delta**: a best lap in which the car had rolled backwards was gone after a restart; no reference lap above 360 km/h.
+- **Brake temps**: a lap joined halfway was shown as a whole lap.
+- **Weather**: a track with *Spain* in its name got the weather of Spa.
+- **Radar**: liveries with other body parts got the same car shape; a car downloaded while the game runs now gets its own shape.
+- **Shortcut list**: a slider's value was lost if the list closed or scrolled while you dragged it.
+- **Saving**: a failed save of a pit limit or shift point is tried again; one failed save no longer stops the others.
+- **New INI**: explanations and switches for boxes that no longer exist are gone.
 - **Track map**: a map placed near a screen edge no longer moves after getting out and back into the car.
 - **Standings**: no more empty band at the bottom: the box is exactly *cars shown* rows tall; extra rows (cars on
   another lap close on track) take the place of the farthest cars.

@@ -231,8 +231,8 @@ namespace
     // Shift targets, one file per car (ShiftTargets\<class>__<car>.txt):
     // line 1 the target fraction of max RPM, then one line per gear (from
     // 1st) with that gear's learned cue correction. A car with no file yet
-    // starts from the old per-CLASS learned shift point (ShiftPoints\
-    // <class>.txt line 1, rounded to whole percent) and no corrections.
+    // starts from the old per-CLASS learned shift point (file
+    // ShiftPoints\<class>.txt line 1, rounded to whole percent) and no corrections.
     void GetShiftTargetDir(char* out, size_t outSize)
     {
         char dir[MAX_PATH];
@@ -688,9 +688,6 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
         // drops it (wantsToAccelerate) a moment before the gear changes.
         // Not if the cue timed out first (review F31): a shift after holding
         // the limiter is not a reaction to it.
-        // Known gap: m_shiftCueArmedET is not cleared by a gear change, so a
-        // second upshift within shiftReactionMaxSeconds of the first cue
-        // still counts as cued.
         const bool wasCued = m_shiftCuePending
             || (!m_shiftCueExpired && m_shiftCueArmedET > 0.0 && info.mElapsedTime - m_shiftCueArmedET >= 0.0
                 && info.mElapsedTime - m_shiftCueArmedET <= g_gearDisplayConfig.shiftReactionMaxSeconds);
@@ -708,6 +705,9 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
             }
             m_shiftCuePending = false;
         }
+
+        // Used up: a second quick upshift is not a reaction to the same cue.
+        m_shiftCueArmedET = -1.0;
 
         // Full-throttle gate: only an upshift taken with the driver actually
         // flat out says anything about the optimal shift point. A

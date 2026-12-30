@@ -383,14 +383,6 @@ void BrakeCueStore::OnScoring(const ScoringInfoV01& info)
     m_lastKnownDist = player->mLapDist;
     QueryPerformanceCounter(&m_lastSyncTime);
 
-    // Latch the minimum mCountLapFlag seen during the lap: the flag belongs
-    // to the lap IN PROGRESS and is back at its start value by the time the
-    // lap count changes. The minimum keeps a cut (0) made anywhere in the lap.
-    // Known difference from LapDelta: here the tick that sees the new lap is
-    // still folded into the old one (LapDelta does it after, review F101).
-    if (player->mCountLapFlag < m_lapValidityLatch)
-        m_lapValidityLatch = player->mCountLapFlag;
-
     // A different car in the same session (LapDelta's car+track key): the
     // old car's braking points and best time must not cue this one (F359).
     {
@@ -441,6 +433,14 @@ void BrakeCueStore::OnScoring(const ScoringInfoV01& info)
         }
         m_lapValidityLatch = 2; // reset for next lap
     }
+
+    // Latch the minimum mCountLapFlag seen during the lap: the flag belongs
+    // to the lap IN PROGRESS and is back at its start value by the time the
+    // lap count changes. The minimum keeps a cut (0) made anywhere in the lap.
+    // Done after the lap check above: the line tick's flag belongs to the lap
+    // just starting (as in LapDelta, review F101).
+    if (player->mCountLapFlag < m_lapValidityLatch)
+        m_lapValidityLatch = player->mCountLapFlag;
 
     if (m_pendingLap)
         ResolvePendingLap(player->mLastLapTime, info.mCurrentET);

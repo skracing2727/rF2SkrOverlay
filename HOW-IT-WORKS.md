@@ -278,6 +278,23 @@ Checked: *user* = the author confirmed it after driving; *log* = seen in the log
 | Two cars of a class shared a layout | key was the class | key is the car's folder | user | CarLayout |
 | Knobs pressed old keys | INI keys beat rF2's bindings | no key built in; rF2's own binding is used unless the INI has a key | test on the real file | Shortcuts |
 | Rotary clicks missed | input thread in Windows efficiency mode | that thread and the sound thread stay out of it | by elimination | Shortcuts |
+| "10 s" of pedal trace showed about 14 s | the code counted 144 samples a second, telemetry gives about 100 | the real rate is measured and used | recordings: 100 a second; not seen in the game | PedalTrace |
+| ABS marked at every release of the brake | the pressure was compared with a pedal smoothed over 0.08 s, which lags at a release | compared with the lower of the pedal and the smoothed pedal | nine recorded cars: marks at releases 5-25 % -> 0-4 % of the braking time, marks with the pedal held unchanged | PedalTrace |
+| Wear spread: the "this lap" dot stood still | it showed the finished lap from the first line on | only for the seconds set, as in the tyre box | code | WearSpread |
+| Random red and green mini-sectors on straights | up to 10 ms of the crossing tick counted for the wrong side | the tick is split at the boundary | simulated: error 3.3 km/h on average, worst 9 -> 0 | MiniSector |
+| Spa's weather at a track with "Spain" in its name | "spa" was found inside the word | "spa" must stand alone | test | Weather |
+| A best lap was gone after a restart | the car had rolled back a little: saved, but refused when read | the trace never steps back | simulated | LapDelta |
+| No reference lap above 360 km/h | check on impossible speed too low | 540 km/h | code | LapDelta |
+| "+1L" rows or the class leader missing from the standings | cutting to "cars shown" took the last row | they stay; the farthest car goes | 100000 random tables | RelativeTiming |
+| Wrong car shape for some liveries; new cars only after a restart | the shape was kept per model file, without the body parts; the car list was made once | kept per body parts too; the list is made again when the car folders changed | code | CarModel |
+| Fuel or tyre use far too high after a rolling start | the first race lap holds all pace laps | that lap teaches nothing | code | FuelSave, TyreSave, TyreWear |
+| First brake temperature lap wrong | a lap joined halfway counted as whole | only laps seen from the line | code | BrakeTemps |
+| A slider in the list fell back | saved only by its own row, which can scroll away during the drag | saved when the button comes up, wherever the row is | code | Shortcuts |
+| A learned pit limit or shift point lost | a failed write was not tried again | tried again, up to three times | code | GearDisplay |
+| One failing store could cost the others their save | one exception ended the whole save pass | each store has its own guard | code | Plugin, Persist |
+| Possible crash at exit | some threads could outlive the DLL | the DLL stays loaded if one does (`PinModule.h`) | code, never seen | all with a thread |
+| No HUD after the plugin was stopped and started | the hook and some threads never started again | they do; another program's hook is left alone | not driven | Hook and others |
+| New installs differed from old INIs | two lists of defaults | `Config.h` now equals the INI text; dead lines removed | script | Config |
 
 More, per version: `CHANGELOG.md`.
 
@@ -394,37 +411,23 @@ Penalties (class 2 events in the live replay file; only there when rF2 has "Reco
 
 ## 8. Limitations and known problems
 
-Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" = the code shows it.
+The bugs found while documenting (2026-12-30) were fixed the same day and stand in section 5, with their cause. Known and left as they are, because they are rare or small:
 
 ### Bugs
 
 | Where | What goes wrong | Sure? |
 |---|---|---|
-| `WearSpread.cpp` Draw | the "this lap" dot shows the last lap's final value and does not move, once the first line was crossed (it lacks the 5 s test that `FuelTyrePanel.cpp` has) | sure |
-| `PedalTrace.cpp` | the time axis assumes 144 samples a second, telemetry gives about 100: "10 s" shows about 14 s | sure, not looked at |
-| `PedalTrace.cpp` | a quick release of the brake is marked as ABS | sure, in the log of 2026-12-29 |
-| `MiniSector.cpp` | on fast straights the colours are partly timing noise (up to 8 km/h at 300 km/h) | sure |
-| `Weather.cpp` | "spa" also matches "Spain", so a track with that in its name gets Spa's weather. Work-around: `CoordsLat_<track>` in the INI | sure |
-| `LapDelta.cpp` | a best lap in which the car once rolled backwards is saved but refused at the next start | sure |
-| `LapDelta.cpp` | since 2026-12-16 the first lap of a race never becomes session best | fairly sure |
-| `RelativeTiming.cpp` | cutting the table to "cars shown" can drop the extra "+1L" rows (places order) or the pinned class leader (own class only) | fairly sure |
-| `RelativeTiming.cpp` | the last lap time is read on the line tick, when it can still be the lap before | suspected |
-| `CarModel.cpp` | two liveries with different body parts share one shape; cars downloaded while the game runs are seen after a restart | sure |
-| `TrackAiw.cpp` RawInflate | two threads can fill the same table at once: a rare failed read | possible, never seen |
-| `BrakeTemps.cpp` | the first, partial lap is shown as a full lap | sure |
-| `TyreWear`, `TyreSave`, `FuelSave` | the first race lap counts; at a rolling start that lap includes all pace laps | sure |
-| `GearDisplay.cpp` | a failed write of a pit limit or shift point is not tried again | sure |
-| `Shortcuts.cpp` | a slider value is not saved if the list closes or scrolls during the drag; `[Shortcuts] Enabled=0` also stops the wheel controls | sure |
-| `Config.cpp` | some defaults in the built-in INI text differ from those in `Config.h`, so a new install behaves differently from an old INI that lacks the key | sure |
-| `Config`, `Shortcuts`, `ReplayInfo` | rF2's files are read from the profile folder `player` only | sure |
-| `Persist.cpp` | if a save pass throws, the wait for it still ends as "saved" | sure |
-| `Hook.cpp` and others | after `Shutdown` and `Startup` in the same process the HUD does not come back; not known whether rF2 does that | sure |
-| `Plugin.cpp` Shutdown | some threads that overrun their wait are left running without keeping the DLL loaded: a crash at exit is possible | sure, never seen |
-| `LapDelta.cpp` | a car that goes faster than 360 km/h never gets a reference lap (the trace check allows 100 m/s) | sure |
-| `Config.cpp` | the INI written at the first start still explains and lists things that are gone (`Leaderboard`, `ReplayHeader`, `FocusDelta`, a second mini-sector strip, FuelTyre as a master switch) | sure |
+| `FuelSave`, `TyreSave` | a lap joined halfway counts in the average of recent use (not in the learned curve) | fairly sure, rare |
+| `BrakeTemps.cpp` | a car or team name that happens to hold a short key ("eve", "f3") gets that group's temperature colours | possible, never seen |
+| `FuelSave.cpp` | learns only while its box is on | sure, left on purpose |
+| `Hook.cpp` | the hook is taken off without waiting for a frame being drawn at that moment | low risk, only at exit |
 
 ### Limits
 
+- Mini-sectors: the distance is corrected about 5 times a second, so a boundary can still be off by a metre or so. A pale colour on a straight means little.
+- The first lap of a race is never the session best, learns no fuel or tyre use: it holds the grid or all the pace laps. Chosen: the lap delta swung wildly at rolling starts before (2026-12-15).
+- rF2's files are read from the profile folder `player` only, as CrewChief and TinyPedal do.
+- `[Shortcuts] Enabled=0` stops all input of the HUD: hotkeys, wheel buttons, knobs and menus.
 - Works only in the DirectX 11 renderer; draws on any swap chain of at least 640x480. VR: not tested, probably not working.
 - Crash when the resolution or window mode is changed in the game: reported 2026-08-31, guarded since, never confirmed as cured. Set the mode before driving.
 - `Display Latency` works only in exclusive full screen.
@@ -464,7 +467,7 @@ Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" 
 
 **Measured:** cost and latency (sections 1 and 4.3); `.mas` reader: all 1253 readable archives have the expected table size [M 2026-12-30]; AIW maps: 241 layouts read [M 2026-12]; penalties: more than 30 in 11 replays equal to rF2's results files [M 2026-12-03]; engine temperature method: 15 recordings, amber 0 to 2 % of the time [M 2026-12-23].
 
-**Only simulated or never confirmed in the game:** the rolling start fix of the lap delta (2026-12-16), last lap logic of 2026-12-23, last qualifying lap, pit limit from a steady speed, the ABS learning in the pedal trace, the settings window's mouse wheel in the car, two-button Escape, radar smoothing of 2026-11-26 (no answer recorded).
+**Only simulated or never confirmed in the game:** the rolling start fix of the lap delta (2026-12-16), last lap logic of 2026-12-23, last qualifying lap, pit limit from a steady speed, the ABS learning in the pedal trace, all fixes of 2026-12-30 (section 5), the settings window's mouse wheel in the car, two-button Escape, radar smoothing of 2026-11-26 (no answer recorded).
 
 **Never tested:** VR, HDR, two graphics cards, NVIDIA Surround since the fix, switching the plugin off and on in the running game, profile names other than `player`.
 
@@ -481,8 +484,6 @@ Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" 
 
 **Decisions waiting**
 - Wet-tyre call at 20 % or 40 % wetness (review F139).
-- Making the pedal trace's seconds real would make it scroll about 1.4 times faster.
-- Which defaults are right where INI text and code differ (F324).
 
 **Ideas kept for later**
 - From CrewChief: `mTimeBehindNext` for neighbours, stopped car judged against the usual speed there, a notice for disqualification.

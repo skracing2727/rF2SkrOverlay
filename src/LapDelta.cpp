@@ -272,8 +272,10 @@ void LapDeltaStore::FlushIfDirty()
         BestLapPath(deleteKey, path, sizeof(path));
         const bool removed = DeleteFileA(path) != 0;
         const DWORD err = removed ? 0 : GetLastError();
+        static int s_deleteFailures = 0;   // in a row
         if (removed || err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)
         {
+            s_deleteFailures = 0;
             Log::Write("LapDelta: personal best file %s %s", path, removed ? "deleted" : "-- not present");
             // A "cleared" marker in its place, so a car without a PB of its
             // own is not seeded again from the old per-class file -- the PB
@@ -290,7 +292,6 @@ void LapDeltaStore::FlushIfDirty()
             // Locked or read-only: tried again next pass, unless a newer
             // delete or save has been queued meanwhile (review F278).
             Log::Write("LapDelta: could not delete personal best file %s (error %lu)", path, err);
-            static int s_deleteFailures = 0;
             AcquireSRWLockExclusive(&m_saveLock);
             if (!m_deletePending && !m_bestLapDirty && !doSave && ++s_deleteFailures <= 3)
             {

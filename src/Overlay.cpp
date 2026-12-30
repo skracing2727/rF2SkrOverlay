@@ -1451,8 +1451,9 @@ namespace
     // DRAWN boxes exist now: raise it (and the 32 in VertexTally) with the
     // next box. Log::Write also cuts the line at 512 bytes, so the last
     // boxes do not reach the log.
+    const int kMaxPanelVerts = 64;
     struct PanelVertices { const char* name; size_t shape; size_t text; };
-    PanelVertices g_panelVerts[32];
+    PanelVertices g_panelVerts[kMaxPanelVerts];
     int g_panelVertCount = 0;
 
     struct VertexTally
@@ -1462,7 +1463,7 @@ namespace
         VertexTally(const char* n) : name(n), shape0(g_renderer.ShapeVertexCount()), text0(g_renderer.TextVertexCount()) {}
         ~VertexTally()
         {
-            if (g_panelVertCount < 32)
+            if (g_panelVertCount < kMaxPanelVerts)
                 g_panelVerts[g_panelVertCount++] = { name, g_renderer.ShapeVertexCount() - shape0,
                                                      g_renderer.TextVertexCount() - text0 };
         }
@@ -1475,12 +1476,20 @@ namespace
         if (g_inRealtime && nowMs - s_last > 30000)
         {
             s_last = nowMs;
-            char line[1024];
-            int len = sprintf_s(line, "Renderer: vertices by panel (shape/text):");
-            for (int i = 0; i < g_panelVertCount && len > 0 && len < 900; ++i)
-                len += sprintf_s(line + len, sizeof(line) - len, " %s %u/%u", g_panelVerts[i].name,
+            // Several lines: one log line holds 512 bytes.
+            char line[400];
+            int len = 0;
+            for (int i = 0; i < g_panelVertCount; ++i)
+            {
+                if (len == 0) len = sprintf_s(line, "Renderer: vertices by panel (shape/text):");
+                len += sprintf_s(line + len, sizeof(line) - len, " %.40s %u/%u", g_panelVerts[i].name,
                                  static_cast<UINT>(g_panelVerts[i].shape), static_cast<UINT>(g_panelVerts[i].text));
-            Log::Write("%s", line);
+                if (len > 320 || i == g_panelVertCount - 1)
+                {
+                    Log::Write("%s", line);
+                    len = 0;
+                }
+            }
         }
         g_panelVertCount = 0;
     }
