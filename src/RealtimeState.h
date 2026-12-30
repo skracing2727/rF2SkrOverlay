@@ -4,9 +4,11 @@
 // True only while the player is actually driving (between EnterRealtime and
 // ExitRealtime) -- as opposed to watching the session monitor, spectating, or
 // sitting in a menu, all of which still fire UpdateTelemetry/UpdateScoring
-// with stale or placeholder data. Written from the plugin's game-callback
-// thread, read from the render thread, so it's atomic rather than protected
-// by one of the module locks.
+// with stale or placeholder data. Written from the plugin's game callbacks,
+// read from the render thread, so it's atomic rather than protected by one of
+// the module locks. The scoring callback also sets it from the game's own
+// mInRealtime on every tick (~5 Hz), because Enter/ExitRealtime do not always
+// come in pairs (see ScoringTick in Plugin.cpp).
 extern std::atomic<bool> g_inRealtime;
 
 // The session's fuel-usage multiplier (0-7x), as reported by the game's

@@ -9,6 +9,9 @@
 // per-lap degradation rate. No persistence -- tyre wear behaviour is tied to
 // the specific set mounted this run, not a car+track constant worth saving
 // across sessions the way fuel consumption or a pit limit is.
+//
+// Written on the telemetry thread. Read() returns a copy, for any thread:
+// FuelTyrePanel and WearSpread (render), TyreSave (scoring).
 class TyreWearStore
 {
 public:
@@ -63,6 +66,8 @@ public:
         // this, degradationThisLapPercent resets toward 0 for the new lap at
         // the exact instant the just-finished lap's real number becomes
         // worth reading.
+        // haveLineFreeze stays true from the first line until Clear(): the
+        // reader must check the time since lineCrossedAt itself.
         bool haveLineFreeze = false;
         WheelState frozenWheel[4];
         LARGE_INTEGER lineCrossedAt = {};

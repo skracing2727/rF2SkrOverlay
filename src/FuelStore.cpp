@@ -9,6 +9,8 @@
 #include <cmath>
 #include <algorithm>
 
+// What this store is for, its threads and its file: see FuelStore.h.
+
 FuelStore g_fuelStore;
 
 namespace
@@ -464,9 +466,10 @@ void FuelStore::OnTelemetry(const TelemInfoV01& info)
         m_havePrevFuel = false;
     }
 
-    // Any sudden fuel step between two telemetry samples (~100Hz; real burn
-    // is hundredths of a litre per sample) is a refuel or the setup's fuel
-    // load being applied -- re-baseline and exclude the lap.
+    // Any sudden fuel step (0.4 L) between two telemetry samples (~100Hz;
+    // real burn is hundredths of a litre per sample) is a refuel or the
+    // setup's fuel load being applied -- re-baseline and exclude the lap. A
+    // slow refuel stays under this step; the check after it catches that.
     if (m_havePrevFuel && fabs(info.mFuel - m_prevFuel) > 0.4)
     {
         m_fuelAtLapStart = info.mFuel;
@@ -575,6 +578,9 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     }
     if (!player)
         return;
+
+    // This half runs in order: judge the lap just finished, follow the
+    // leader's pace, pit and stint, then laps left to the flag.
 
     // Same race-session test RelativeTiming.cpp uses -- practice/qualy/
     // warmup can still report a finite mEndET (their own time limit), which
@@ -848,7 +854,8 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     }
 
     // Your own line crossings still to come, counted from where you are in
-    // the current lap.
+    // the current lap. kEps: exactly on the line, a rounding error must not
+    // make ceil() count one lap more.
     const double kEps = 1e-6;
     double myLapsLeft = -1.0;
     double flagBeforeMyLine = -1.0;

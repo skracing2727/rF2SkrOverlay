@@ -8,6 +8,15 @@
 //   * raw    - what the driver actually pressed
 //   * actual - what the car ended up with after TC (throttle) or ABS (brake)
 // The gap between them is the electronics intervening.
+//
+// This file is also where wheel slip and "is the car in use" are worked out
+// for others: ReadSlip() feeds the speed box colours and the lockup box,
+// SecondsSinceActive() the idle fade of the gear row.
+// In: the player's telemetry. Nothing on disk; what is learned (brake
+// pressure per pedal level, driven axle) starts again at every Clear().
+// Threads: Update and Clear = game callbacks (telemetry); ReadNew,
+// SecondsSinceActive and Draw = render thread; ReadSlip = both (GearDisplay's
+// Update on telemetry, its lockup box on render). m_lock guards what is shared.
 class PedalTraceStore
 {
 public:
@@ -29,7 +38,7 @@ public:
 
     // Brings the caller's own copy of the history up to date, copying under
     // the telemetry lock only the samples committed since its last call --
-    // one or two a frame, not the whole 10 s. 'ring' holds kHistory samples,
+    // one or two a frame, not the whole 20 s. 'ring' holds kHistory samples,
     // each at (absolute sample number % kHistory); 'total' is the caller's
     // count of samples copied so far (0 the first time) and comes back as
     // the number ever committed, so the newest sample is number total - 1.
@@ -76,6 +85,10 @@ public:
     // History length = duration * sample rate. Sample rate is kSampleIntervalSec
     // in PedalTrace.cpp (144 Hz). 2880 = 20 s, the longest [PedalTrace]
     // WindowSeconds; the drawn window is the newest WindowSeconds of it.
+    // These are seconds only if telemetry comes at 144 Hz or more. rF2 sends
+    // about 100 a second while driving (logged 101 and 113), and a sample is
+    // only added when a call comes in, so the real span is about 1.4 times
+    // longer: "10 s" on screen is about 14 s.
     static const int kHistory = 2880;  // 20 seconds at 144Hz
     static const int kSampleHz = 144;
 
@@ -95,9 +108,10 @@ private:
     // read (wall-clock, wait-free of new samples) via SecondsSinceActive().
     LARGE_INTEGER m_lastActiveTime = {};
 
-    // The game's physics/telemetry callback fires faster than the 144Hz commit
-    // rate below -- rather than discarding those extra calls, they're
-    // accumulated here and folded into the next committed sample: averaged for
+    // When the telemetry callback fires faster than the 144Hz commit rate
+    // below (about 700 a second were logged in an in-session replay; normal
+    // driving is ~100, one call per sample), the extra calls are not
+    // discarded but accumulated here and folded into the next committed sample: averaged for
     // the pedal channels (so ABS/TC pulsing faster than 144Hz shows as a smooth
     // partial value instead of whichever instant happened to land on the
     // sample tick), peak-held for lockup/spin (so a brief slip event between
@@ -111,6 +125,8 @@ private:
     // to whoever is watching for it.
     SlipState m_slip;
     double m_accFfb = 0.0;
+    // The FFB channel is still collected but no longer drawn: the line was
+    // taken out on 2026-11-27 (user: pedals only).
     // rF2's own sign for the FFB value isn't documented. It is worked out
     // from the data instead: the self-aligning force pushes the wheel back
     // AGAINST the steering, so steering x force summed over real steering

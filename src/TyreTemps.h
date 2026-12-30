@@ -7,7 +7,9 @@
 //
 // Corners are found from lateral g alone (no per-track data), and the loaded
 // side is taken from the tyre loads rather than from any sign convention.
-// Fed from the telemetry callback (player car only).
+// The box shows either that corner or the live temperatures ([TyreTemps]
+// LiveValues). Fed from the telemetry callback (player car only); Read and
+// ReadLive are for the render thread. Nothing is saved to disk.
 class TyreTempStore
 {
 public:

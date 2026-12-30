@@ -20,8 +20,9 @@
 // Two box modes (FuelSaveConfig::boxMode): 1 = advanced, the target bar and
 // its table; 0 = simple, a start/now fuel table with no bar and no target.
 //
-// Target: re-worked at every lap start: (fuel then - reserve) / (laps that
-// still fit in the stint time left). Saving raises it, overspending lowers it.
+// Target: re-worked at every lap start and at pit exit: (fuel then -
+// reserve) / (laps that still fit in the stint time left, or laps to the flag
+// if fewer). Saving raises it, overspending lowers it.
 //
 // Profile: fuel use is not spread evenly round a lap (straights burn, braking
 // zones don't), so "expected so far" is target x the share of a normal lap's
@@ -29,15 +30,15 @@
 // visit, no refuel), blended a little per lap, saved per car+track. Until one
 // exists the share is just the distance fraction.
 //
-// Stint projection: elapsed stint time plus what the fuel left lasts at last
-// lap's rate, against the stint target.
+// Stint projection: what the fuel left lasts at last lap's rate, against the
+// stint time left (table rows "Lasts" and "Need").
 //
 // Draw runs on the render thread, so it never opens the profile file itself:
 // loading and saving are handed to the save thread (FuelSave::FlushIfDirty,
 // run by Persist.cpp) and the result picked up on a later frame.
 namespace
 {
-    const int kBins = 50;                 // profile resolution: share at i/kBins of the lap
+    const int kBins = 50;                 // profile resolution: share at i/kBins of the lap (changing it makes every saved profile unreadable)
     float s_profile[kBins + 1] = {};      // cumulative share of lap fuel, 0..1
     bool s_haveProfile = false;
     char s_profilePath[MAX_PATH] = "";
@@ -50,12 +51,12 @@ namespace
     double s_prevLapStartFuel = -1.0;
 
     // Stint
-    double s_target = -1.0;               // fixed L/lap for this stint; -1 = not set yet
+    double s_target = -1.0;               // L/lap to aim for on this lap, re-worked at every lap start; -1 = not set yet
     // The L/lap set when the stint began (pit exit, or the first lap start),
     // kept as-is for the "Stint target" row while s_target is re-worked
     // every lap (user, 2026-11-28).
     double s_stintTarget = -1.0;
-    double s_bankDone = 0.0;              // completed laps' (target - used) this stint
+    double s_bankDone = 0.0;              // completed laps' (target - used) this stint; no longer shown (left from an older design)
     double s_lastLapUsed = -1.0;
     double s_lastLapDiff = 0.0;           // last lap used - target
     bool s_wasInPits = false;
@@ -67,8 +68,9 @@ namespace
     double s_refShare = 0.0;
 
     // Stint bookkeeping kept here rather than taken from FuelStore, whose
-    // stint restarts at every pit exit (review F12): a pass without fuel
-    // carries the stint clock and the start fuel over.
+    // stint restarts at the pit exit after any real stop (review F12): a stop
+    // without fuel (tyres only) carries the stint clock and the start fuel
+    // over here, since the tank is still the same one.
     double s_stintCarry = 0.0;            // stint seconds from before a no-fuel pit pass
     double s_lastStintSec = -1.0;         // FuelStore's stint time last frame
     double s_pitEntryFuel = -1.0;
@@ -83,10 +85,15 @@ namespace
     double s_paceLap = -1.0;              // last clean lap within 10% of the best
     double s_seenLapTime = -1.0;
     bool s_prevLapClean = false;          // the lap just finished was clean
-    // Review F14: lap fraction held at 0 until scoring's lap wraps.
+    // Review F14: lap fraction held at 0 until scoring's lap wraps (it comes
+    // up to 200 ms after telemetry's lap change; without this the bar flashed
+    // green after every line and the curve's last bins filled with ~0 L).
     bool s_awaitWrap = false;
     double s_wholeAtEdge = 0.0;
 
+    // lapSec: FuelStore's pace, s. Called at the line and on every frame after
+    // it, because the new value can arrive a frame late; the same value twice
+    // is ignored.
     void UpdatePace(double lapSec)
     {
         if (lapSec <= 5.0 || lapSec == s_seenLapTime) return;
@@ -224,7 +231,9 @@ namespace
         return true;
     }
 
-    // Folds a finished clean lap into the profile.
+    // Folds a finished clean lap into the profile: 30% new, 70% old, so it
+    // settles over a few laps and one odd lap washes out. lapTotal: litres
+    // used on the lap.
     void LearnLap(double lapTotal)
     {
         if (lapTotal < 0.05) return;
@@ -260,6 +269,7 @@ namespace
         QueueSave();
     }
 
+    // Share (0..1) of a lap's fuel normally burnt by lap fraction 'frac'.
     double ShareAt(double frac)
     {
         if (frac <= 0.0) return 0.0;
@@ -351,7 +361,7 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     FuelSaveConfig& cfg = g_fuelSaveConfig;
     // Simple mode (BoxMode=0) needs no stint target, so it works with
     // StintMinutes=0; advanced mode is the target bar and stays off without one.
-    // StintMinutes below 0 = automatic, see setStint (Micha, 2026-12-14).
+    // StintMinutes below 0 = automatic, see setStint (a tester, 2026-12-14).
     const bool advanced = cfg.boxMode != 0;
     if (!cfg.enabled || (advanced && cfg.stintMinutes == 0.0f))
         return false;
@@ -403,6 +413,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Timed race: the time left plus a whole lap (FuelStore's racePlanLaps).
     const double raceLaps = (fuel.valid && fuel.isRaceSession) ? fuel.racePlanLaps : -1.0;
     const bool plusLap = raceLaps >= 0.0 && fuel.racePlusLap;
+    // L/lap that makes fuelNow last to the stint's end or the flag, whichever
+    // is first. -1 = no target: nothing set, no pace yet, or half a lap or
+    // less to go (dividing by that would give a huge, useless number).
     auto targetFrom = [&](double fuelNow) -> double
     {
         const double lt = paceLap();
@@ -423,8 +436,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         ApplyLoadIfReady();
         if (s_stintStartFuel < 0.0) s_stintStartFuel = fuel.fuelLoad;   // first seen
 
-        // FuelStore restarts its stint clock at every pit exit; carry it
-        // over a pass that put no fuel in (drive-through, tyres only).
+        // FuelStore restarts its stint clock at the pit exit after a stop;
+        // carry it over a stop that put no fuel in (tyres only). The clock
+        // going back by more than 1 s is how the restart is seen here.
         if (fuel.stintTimeSeconds >= 0.0 && s_lastStintSec >= 0.0 && fuel.stintTimeSeconds + 1.0 < s_lastStintSec)
             s_stintCarry = s_refuelThisVisit ? 0.0 : s_stintCarry + s_lastStintSec;
         s_lastStintSec = fuel.stintTimeSeconds;
@@ -603,7 +617,9 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float rowStep = infoPx * 1.2f;
     const float cx = screenWidth * cfg.centerXFraction;
     const float cy = screenHeight * cfg.centerYFraction;
-    // Static: s_txt below keeps pointers to these from one frame to the next.
+    // Must stay static: s_txt below keeps pointers to these from one frame to
+    // the next. As plain locals they pointed at an old stack frame and the
+    // red warning colour was lost (review 2026-12-23, ui0).
     static const float green[3] = { 0.35f, 0.9f, 0.4f }, red[3] = { 1.0f, 0.35f, 0.3f }, white[3] = { 0.9f, 0.9f, 0.9f };
     const float amber[3] = { 1.0f, 0.75f, 0.15f };
 
@@ -727,8 +743,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const double rawDelta = haveTarget ? usedThisLap - expected : 0.0;
 
     // Smoothing, so nothing on the bar twitches: the delta (and the colour
-    // it drives) eases over ~1.5 s, the fill length over ~0.3 s. A fill
-    // that drops a lot (new lap) snaps instead of sliding back.
+    // it drives) eases over ~1.5 s, the fill length and the marker over
+    // ~0.6 s. A fill that drops a lot (new lap) snaps instead of sliding back.
     static LARGE_INTEGER s_prevQpc = {};
     static double s_smDelta = 0.0, s_smFill = 0.0, s_smMark = 0.0;
     LARGE_INTEGER now, freq;
@@ -788,19 +804,24 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     }
 
     // The table under the bar: one question per row, label left, value right.
-    //   Fuel start / now  81.0 L / 62.3 L  at stint start, and in the tank
-    //   Stint target   32:00 (11.0 laps), 6.10 L/lap   the stint you set, or
-    //                  "To race end" when the flag comes before that
-    //                  (L/lap as set at its start; the live one is on the bar)
-    //   Stint left     23:38 (9.2 laps)    still to drive in it
-    //   Fuel lasts     56:22 (17.5 laps)   at last lap's use; green if it
-    //                                      covers "Stint left", red if not
-    //   Fuel to target 42.3 L, 4.3 short   litres to reach the stint target at
-    //                                      last lap's use (+ reserve); red if short
+    // In the order drawn (what changes first, what holds still last):
+    //   Stint remain     23:38 (9.2 laps)   still to drive in the stint. In a
+    //                    race that ends first: "Race left", or "Race left + 1
+    //                    lap" with 12:30 + 1:32 (clock, then the extra lap)
+    //   Fuel lasts       56:22 (17.5 laps)  green if it covers the row above,
+    //                                       red if not
+    //   Fuel to target   42.3 L, 4.3 short  litres to get there (+ reserve);
+    //                                       red if short
     // These two read "Lasts (last lap)" and "Need (last lap)" while they go by
-    // the last lap; the stops below go by the learned average.
-    //   Pit stops left 2                   races: stops still needed
-    //   Fuel for last stop  38.4 L         races: litres at the final stop
+    // the last lap; the stops below go by the learned fuel per lap.
+    //   Pit stops remain 2                  races: stops still needed
+    //   Fuel per stop    38.4 L each        races: litres to put in, split evenly
+    //                    ("Fuel to add" when no stop is needed or the tank
+    //                    size is unknown)
+    //   Fuel start / now 81.0 L / 62.3 L    at stint start, and in the tank
+    //   Stint target     32:00, 6.10 L/lap  the stint you set, or "To race end"
+    //                    when the flag comes before that (L/lap as set at its
+    //                    start; the live one is on the bar)
     // Drawn with or without a target (review F338), so the race rows stay
     // up in the pit lane and after the stint time has run out.
     const bool byLastLap = s_lastLapUsed > 0.05;
@@ -908,7 +929,8 @@ bool FuelSave::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         finishOk = shortL <= 0.0;
         // The litres to add are never less than the shortfall shown above
         // (last lap's use); the number of stops stays on the average, so one
-        // light or heavy lap does not change it.
+        // light or heavy lap does not change it. (-1e-6: a shortfall of exactly
+        // one tank must not round up to two stops.)
         double addL = (s_toRaceEnd && needKnown) ? (std::max)(shortL, -spareL) : shortL;
         const int fuelStops = finishOk ? 0 : (cap > 1.0 ? static_cast<int>(ceil(shortL / cap - 1e-6)) : -1);
         const int stops = (std::max)(fuelStops, reqLeft);

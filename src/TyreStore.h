@@ -16,7 +16,8 @@ struct TelemInfoV01;
 // a lap compare, and the string work happens on a lap change or on leaving
 // the pit lane (speed limiter released), whichever comes first. The latter
 // matters: waiting for the stripe would show the old compound for most of an
-// out-lap, which is exactly the lap you want it on.
+// out-lap, which is exactly the lap you want it on. A change of the game's
+// compound index also triggers it at once (review F29).
 namespace TyreStore
 {
     // Telemetry thread, every car, very often. Cheap unless something changed.

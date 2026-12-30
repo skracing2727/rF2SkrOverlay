@@ -1,3 +1,20 @@
+// Puts the HUD into the game's own frame: the game's calls to
+// IDXGISwapChain::Present and ResizeBuffers come through here first.
+//
+// Why a hook: a separate window on top of the game, even a click-through one,
+// takes Windows out of independent flip. That breaks variable refresh rate and
+// adds about 10 ms of delay (measured with CapFrameX, 2026-08-31).
+//
+// How: all swapchains made by DXGI share one table of function pointers (the
+// vtable). A throwaway swapchain is made to find it, then two entries are
+// replaced. Only Present and ResizeBuffers are hooked; Present1 and
+// ResizeBuffers1 are not (Overlay.cpp's BindTo holds nothing between frames
+// for that reason).
+//
+// Threads: Install/Uninstall on the game's callback thread (StartSession and
+// Shutdown in Plugin.cpp), HookedPresent and HookedResizeBuffers on the
+// game's render thread, for EVERY swapchain in the process, not only the
+// game view.
 #include "Hook.h"
 #include "Overlay.h"
 #include "FrameLatency.h"
@@ -121,6 +138,9 @@ static bool GetRealVTable(void*** outVTable)
     return ok;
 }
 
+// The table is read-only memory, so it is made writable for the one write.
+// *outOriginal is filled before the entry changes: the game can call the new
+// function at once, and that function calls the original.
 static void PatchVTableEntry(void** vtable, int index, void* newFn, void** outOriginal)
 {
     DWORD oldProtect;
@@ -155,6 +175,9 @@ bool Hook::Install()
     return true;
 }
 
+// Puts the saved pointers back. It does not wait for a Present that is running
+// right now, and s_vtable stays set, so Install() after this does nothing: the
+// hook goes in once per load of the DLL.
 void Hook::Uninstall()
 {
     if (!s_vtable)

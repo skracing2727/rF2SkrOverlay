@@ -3,7 +3,8 @@
 // Smoothed frames-per-second, from the real Present-to-Present wall-clock
 // interval. Simple and unambiguous, unlike CPU/GPU busy time -- FPS is
 // "how often a frame actually got shown", which stays exactly as
-// meaningful under a frame cap as without one.
+// meaningful under a frame cap as without one. Everything here runs on the
+// render thread (Hook.cpp feeds it, Overlay.cpp and Benchmark.cpp read it).
 namespace FrameRate
 {
     // Call once per frame (same thread as Present, cheap QueryPerformanceCounter-
@@ -31,6 +32,7 @@ namespace FrameRate
     // for "the budget" is circular (heavier CPU/GPU load drops FPS, which
     // would loosen the very budget meant to catch that load). outCapFps
     // receives the detected ceiling only when this returns true.
+    // Still worked out by Overlay.cpp, but nothing on screen uses it now.
     bool IsCapped(double& outCapFps);
 
     // Min / max / 1%-low FPS (average of the slowest 1% of frames) over the

@@ -9,8 +9,8 @@
 //  - UserData\player\player.JSON: "Record Replays", "Record To Memory" and
 //    "Replay Base Fidelity" (1..4 = Low, Medium, High, Max).
 //    Re-read only when the file's last-write time changes.
-//  - Recording to disk, rF2 streams the session into UserData\Replays\
-//    _vcr<number>.tmp and only writes the compressed .Vcr when the session
+//  - Recording to disk, rF2 streams the session into _vcr<number>.tmp in
+//    UserData\Replays and only writes the compressed .Vcr when the session
 //    ends. The newest such file created since the game started is the live
 //    one (older ones are left behind by sessions that never got saved); its
 //    size is read from the file system without opening it for reading.
@@ -36,7 +36,7 @@ namespace ReplayInfo
     State Get();
 
     // Full path of the live recording file, empty if there is none. Poller
-    // thread only, like Poll() (PenaltyReplay reads the file).
+    // thread only, like Poll().
     std::wstring LiveFile();
 
     // The options screen's name: Low / Medium / High / Max for 1..4;

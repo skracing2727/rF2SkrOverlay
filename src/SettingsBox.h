@@ -10,6 +10,12 @@ class Renderer;
 // has, changed live and saved like any other setting. The rows are not listed
 // by hand: they come from Config::Settings(), which Load() fills while it reads
 // the INI, so a new setting shows up here by itself.
+//
+// Opened by Layout.cpp (a press and release on a box within 8 px at 2160p) and
+// by CarLayout.cpp (OpenList). Render thread only. The mouse wheel comes from a
+// WH_GETMESSAGE hook on the game window's thread, there only while the window
+// is open; Close() takes it off, so the plugin's Shutdown must call Close(), or
+// Windows would call into an unloaded DLL.
 namespace SettingsBox
 {
     // Opens (or switches) the window for a panel, by its Layout name and INI

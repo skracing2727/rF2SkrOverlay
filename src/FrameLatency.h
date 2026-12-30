@@ -11,6 +11,8 @@
 // tagged with the present count DXGI assigns it. Later, GetFrameStatistics()
 // reports which present count actually reached the screen and when (SyncQPCTime)
 // -- matching that back to our recorded call time gives call-to-display latency.
+//
+// Render thread only (Hook.cpp around the real Present, Overlay.cpp reads).
 namespace FrameLatency
 {
     void Init();
@@ -33,9 +35,10 @@ namespace FrameLatency
     enum class UnavailableReason
     {
         None,
-        // GetFrameStatistics has been returning DXGI_ERROR_INVALID_CALL --
-        // the documented result when the swapchain isn't in EXCLUSIVE
-        // fullscreen (windowed and borderless both hit this). Sustained
+        // GetFrameStatistics has been failing with DXGI_ERROR_INVALID_CALL
+        // (the documented result when the swapchain isn't in EXCLUSIVE
+        // fullscreen) or 0x887A0004, which is what windowed and borderless
+        // really give (see FrameLatency.cpp). Sustained
         // rather than a one-off, so a normal transient failure around a
         // mode switch doesn't get misreported as this.
         NotFullscreen,

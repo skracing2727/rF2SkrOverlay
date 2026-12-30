@@ -1,0 +1,62 @@
+# Changing this program
+
+**The rule: a code change is not finished until its comments and documents are updated, in the same piece of work.** That means: the comments in the file, [HOW-IT-WORKS.md](HOW-IT-WORKS.md) (problem, cause, solution, what failed), [SPECIFICATION.md](SPECIFICATION.md) if a requirement was added or changed, and the log of changes.
+
+## Where to start reading
+
+1. [HOW-IT-WORKS.md](HOW-IT-WORKS.md), sections 1, 2, 4 and 8.
+2. `src\Plugin.cpp`: every game callback and the order things are called in.
+3. `src\Overlay.cpp`, `PresentBody`: one frame.
+4. One small box from start to end: `src\SessionMults.cpp` (60 lines) or `src\EngineTemps.cpp`.
+
+Each file starts with what it is for, what goes in and out, and on which thread it runs.
+
+## Before you change something
+
+- Look in section 6 of HOW-IT-WORKS.md whether it was tried before, and in section 8 under "must not be changed".
+- See how TinyPedal and CrewChief do it. Both are open source.
+- Which thread are you on? Callback: work it out, store it under the store's lock, no files. Render thread: copy and draw, nothing slow, no files. Save thread: files.
+- Text into a buffer: `_snprintf_s(..., _TRUNCATE, ...)` unless you are certain of the longest text. `sprintf_s` ends the game when it does not fit.
+- Keep each file's line endings; the source has both kinds. No `//` comment may end in a backslash. ASCII only in the source.
+
+## How to add a setting
+
+1. `Config.h`: a field with its default in the right struct, with a comment (unit, meaning of 0 and negative).
+2. `Config.cpp`, `Load()`: `c.newField = ReadFloat("Section", "NewKey", c.newField);`. The same variable on both sides: its address is how the settings window finds it. Use `ReadFloatClamped` if a bad value could divide by zero or hide things.
+3. Text: `KeyNote()` gives the short help. If you also put it in `kDefaultIni`, use the same value as in `Config.h`. Old INI files get the key by themselves.
+4. `SettingsBox.cpp`: the row appears by itself. Repeat clamps in `kLimits`; `kChoices` for numbers that are a choice; `kNeedsRestart` if it is only read at start.
+5. Per car? A row in `CarLayout.cpp`: `kFloats`, `kInts` (before `AbsTrace`, which must stay last) or `kBools`.
+6. On a wheel control or in the shortcut list? `Shortcuts.cpp`: see the comments at `kKnobSettingName` and `kElemListCount`.
+
+## How to add a box
+
+1. Settings as above: `enabled`, `centerXFraction`, `centerYFraction`, `scale`; a row in `g_boxStyles` for its colour.
+2. New `.h` and `.cpp` with `Draw(renderer, w, h)`: return if off; `RenderThrottle`; work out the *biggest* size the box can get; `Layout::Register(...)` with it; draw the background at that size. In `Layout::Preview()` draw sample values, or it cannot be placed.
+3. Add the `.cpp` to `build.bat`. No comment lines inside that long command.
+4. `Overlay.cpp`, `PresentBody`: `{ DRAWN("Name"); NewBox::Draw(g_renderer, sw, sh); }`.
+5. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`.
+6. `CarLayout.cpp`: place and scale in `kFloats`, on/off in `kBools`. This is what lets old layouts keep their places.
+7. `Shortcuts.cpp`: the on/off row (raise `kElemListCount` and follow the list in the comment there).
+8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together).
+
+## Build and test
+
+`build.bat`; see section 3 of HOW-IT-WORKS.md. Close the game before copying the DLL.
+
+There are no automatic tests. After a change:
+
+- drive a few laps, leave the car and come back, start a new session;
+- open layout mode: is every box still where it was?
+- a car never driven before, and one with an old layout;
+- switch the HUD off and on;
+- read the log for lines that say something failed;
+- look at "DLL cost" in the HUD: the whole HUD should stay near 0.2 ms a frame.
+
+Write down what you tested *and what you did not*.
+
+## Before you send a change
+
+- One subject per change. Say what you tested in the game.
+- A line in `CHANGELOG.md`; if it can be seen on screen, the guide too.
+- No braking help other than the existing beep: that is a decision of the author.
+- No SDK headers in a commit (`sdk\` is ignored by git for that reason).

@@ -1,3 +1,6 @@
+// Reads a track's AI path (map, road edges, pit limits) out of its .mas
+// archive: see TrackAiw.h. In order: unzip, archive reader, list of installed
+// layouts, AI file parser, and the public functions.
 #include "TrackAiw.h"
 #include "Log.h"
 #include <Windows.h>
@@ -157,6 +160,13 @@ namespace
     }
 
     // ---------------------------------------------------------------- MAS 2.90
+    // The two scrambling keys, as in MAS2Reader.cs. Fixed data: one wrong byte
+    // and nothing reads.
+    //
+    // The archive: bytes 0-15 the type "GMOTOR_MAS_2.90" XOR (kFtk >> 1), 16
+    // and 20 two u32 seeds, 120 the table's size in bytes, 124 the table, then
+    // the files one after the other in table order. A table entry is 256
+    // bytes: name at 16 (128 long), unpacked size at 252, packed size at 260.
     const unsigned char kFtk[16] = { 0x42,0xF8,0x95,0x20,0xDE,0x5F,0xC1,0x10,0xD9,0xC8,0xAE,0xD0,0x0F,0x0D,0x70,0xAB };
     const unsigned char kFhk[256] = {
         0xB8,0xA8,0x8B,0x07,0x8A,0x0E,0xF2,0x11,0x68,0xFB,0xBC,0xDB,0x12,0xD0,0xB6,0xB3,0x9F,0x69,0x55,0x5F,0xC7,0xCA,0x61,0xAD,0x3C,0x56,
@@ -218,7 +228,9 @@ namespace
             MasFile m;
             m.name.assign(reinterpret_cast<const char*>(e + 16), strnlen(reinterpret_cast<const char*>(e + 16), 128));
             memcpy(&m.usize, e + 252, 4);
-            memcpy(&m.csize, e + 260, 4);      // reads into the next entry, as the original does
+            // 260 is past this entry's 256 bytes, but right: the table ends in
+            // 12 extra bytes, so it is there for the last entry too.
+            memcpy(&m.csize, e + 260, 4);
             m.offset = pos;
             pos += m.csize;
             files.push_back(m);
@@ -226,6 +238,8 @@ namespace
         return true;
     }
 
+    // One file's contents, unpacked when its two sizes differ. The 64 MB limit
+    // (here and for the table) only guards against a damaged archive.
     bool ReadEntry(HANDLE f, const MasFile& m, std::string& out)
     {
         if (m.csize > (64u << 20) || m.usize > (64u << 20)) return false;
@@ -239,6 +253,8 @@ namespace
     }
 
     // ---------------------------------------------------------------- index
+    // Every installed layout that has an AI path. Kept for the whole run.
+    // s_lock guards s_index/s_indexed (Load), s_roadLock the published road.
     struct Layout { std::string track; std::wstring mas; MasFile aiw; float normalKph, raceKph, qualKph; };
     std::atomic<long> s_session{ -1 };
     SRWLOCK s_roadLock = SRWLOCK_INIT;
@@ -289,6 +305,8 @@ namespace
         return std::string();
     }
 
+    // Adds the archive's layouts to s_index: each .gdb with the .aiw of the
+    // same file name (or the only one, when there is just one of each).
     void IndexArchive(const std::wstring& path)
     {
         HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -358,7 +376,6 @@ namespace
     }
 
     // ---------------------------------------------------------------- AIW
-    // The racing loop (branch 0) in file order.
     // The map follows the middle of the road, not the AI's line (user,
     // 2026-12-03). The raw middle jumps sideways wherever one side widens (pit
     // entry and exit, run-off), which drew kinks (user screenshot): the
@@ -387,6 +404,10 @@ namespace
         }
     }
 
+    // The racing loop (branch 0) into 'pts' and 'sector' in file order, the pit
+    // lane (branch 1) into 'pit', both road edges into 'road'. Sectors here are
+    // the file's 0/1/2 = first/second/third, NOT scoring's mSector (1, 2, 0).
+    // A waypoint starts at its wp_pos line; its other lines follow.
     void ParseAiw(const std::string& t, std::vector<TrackAiw::Point>& pts, std::vector<int>& sector,
                   std::vector<TrackAiw::Point>& pit, TrackAiw::Road* road = nullptr)
     {
@@ -509,6 +530,9 @@ bool TrackAiw::Load(const char* trackName, double gameLapDist, std::vector<Point
         if (pts.size() < 20) continue;
         float maxD = 0.0f;
         for (const Point& p : pts) maxD = (std::max)(maxD, p.lapDist);
+        // Same name, other lap length: another version of the track. Over 5 %
+        // off is refused, so a wrong map is never drawn; TrackMap then falls
+        // back to a recorded one.
         const double err = gameLapDist > 0.0 ? fabs(maxD - gameLapDist) : 0.0;
         if (gameLapDist > 0.0 && err > 0.05 * gameLapDist)
         {

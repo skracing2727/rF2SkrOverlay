@@ -1,3 +1,17 @@
+// The frame: everything between the game's call to Present and the real one.
+// All of it runs on the game's render thread, called from Hook.cpp.
+//
+// Order (PresentBody): pick the game view's swapchain, save the game's D3D
+// state, poll keys and layout mode, let every box draw (they only queue
+// triangles in g_renderer), upload and draw it all in EndFrame, put the
+// game's state back. Boxes drawn later lie on top of earlier ones; text lies
+// on top of all shapes of its layer (Renderer::BeginTopLayer).
+//
+// Also drawn from this file, because they have no module of their own: the
+// radar, the performance line and the clock.
+//
+// A fault anywhere in here is caught in OnPresent. After three the HUD stays
+// off until the game is restarted, and the game goes on without it.
 #include "Overlay.h"
 #include "Persist.h"
 #include <Windows.h>
@@ -72,9 +86,9 @@ namespace
     int g_faultCount = 0;
     bool g_permanentlyDisabled = false;
 
-    // All radar tuning now lives in g_radarConfig (Config.h/.cpp), loaded from
-    // rF2RadarOverlay.ini next to the DLL -- edit the INI and restart rather
-    // than changing values here.
+    // All radar tuning lives in g_radarConfig (Config.h/.cpp), loaded from
+    // the plugin's INI next to the DLL. Most of it can also be changed in the
+    // game, in the box's settings window (SettingsBox.cpp).
 
     // Element visibility is per-widget now (Ctrl+Shift+<letter>, see
     // Shortcuts.h). The old Ctrl+Tab Gray-code cycle that lived here
@@ -83,23 +97,16 @@ namespace
 
     // Saved device state, so the game's rendering is left exactly as we found it.
     //
-    // Review F163: the backup is now ONE global (g_stateBackup) with no
-    // destructor, so OnPresent's __except can restore the game's state after
-    // a fault, and the old local's destructor only released, never restored.
-    // The build now uses /EHa (build.bat), so destructors of locals (lock
-    // guards) do run when a __try handler catches an SEH fault.
-    // (Old note, kept for history:) Releases whatever it's still holding when an instance goes out of
-    // scope. RestoreState (the normal path) already releases every field
-    // itself and nulls each pointer right after, so the destructor is a
-    // no-op there -- it exists for the ABNORMAL path instead: a fault caught
-    // by OnPresent's __except between SaveState and RestoreState would
-    // otherwise leak every AddRef'd state object SaveState had already
-    // captured (all of RSGetState/OMGetBlendState/OMGetRenderTargets/etc.
-    // AddRef what they return, same as any D3D11 Get-style call). On x64,
-    // __except(EXCEPTION_EXECUTE_HANDLER)'s unwind back to the __try block
-    // runs C++ destructors for automatic objects in the frames it unwinds
-    // through exactly like a thrown exception would, so this local's
-    // destructor still fires even though nothing here ever throws.
+    // ONE global (g_stateBackup) with no destructor, on purpose (review F163):
+    // after a fault, OnPresent's __except can still restore the game's state
+    // from it. It used to be a local whose destructor only released the
+    // objects, so the game went on with our pipeline bound.
+    // Every Get call in SaveState adds a reference; RestoreState gives them
+    // all back, so each SaveState needs exactly one RestoreState.
+    //
+    // The build uses /EHa (build.bat), so destructors of locals (lock guards)
+    // do run when a __try handler catches an SEH fault. With /EHsc they are
+    // not guaranteed to, and a lock could stay held (review F225).
     struct D3DStateBackup
     {
         UINT numViewports;
@@ -169,10 +176,9 @@ namespace
         ctx->HSSetShader(s.hs, nullptr, 0);
         ctx->DSSetShader(s.ds, nullptr, 0);
 
-        // Nulled right after releasing -- ~D3DStateBackup() releases whatever
-        // it still finds non-null once 's' goes out of scope, so clearing
-        // each pointer here (the normal path) makes that a no-op instead of
-        // a double-release.
+        // Nulled right after releasing: 's' is a global, and if this faults
+        // half-way the handler in OnPresent may run it again. A pointer that
+        // is already null cannot be released twice.
         if (s.rasterState) { s.rasterState->Release(); s.rasterState = nullptr; }
         if (s.blendState) { s.blendState->Release(); s.blendState = nullptr; }
         if (s.depthState) { s.depthState->Release(); s.depthState = nullptr; }
@@ -377,6 +383,10 @@ namespace
         return g_frameCars;
     }
 
+    // The radar: cars near the player, the player's nose pointing up. Drawn
+    // every frame, no RenderThrottle: cars beside you move fast. Positions
+    // and ranges are metres (centre to centre), angles radians. Draws nothing
+    // at all when no car is in range.
     void DrawRadar(int screenWidth, int screenHeight)
     {
         if (!g_radarConfig.enabled)
@@ -432,7 +442,7 @@ namespace
         // First pass: work out which cars are actually in range, so the whole
         // radar can stay hidden when nothing is near.
         struct Blip { float x, y, rot, alpha; bool danger; float halfWm, halfLm, cornerRm; int model, footprint; };
-        Blip blips[128];
+        Blip blips[128];   // as many as CarSnapshot::kMaxCars; not checked below, so change both together
         int blipCount = 0;
         // Parked in the garage / pit box: no red blips or flash (review F129).
         const bool playerParked = player->inGarage || (player->inPits && player->speedMps < 1.0f);
@@ -487,8 +497,9 @@ namespace
             const double forward = -relZ;   // +ve = ahead of the player
 
             // Elliptical range test. Equivalent to comparing the car's distance
-            // against a limit that eases smoothly from 10m fore/aft out to 20m
-            // abeam, with no hard edges in between.
+            // against a limit that eases smoothly from the forward or rear
+            // range to the side range ([Radar] settings), with no hard edges
+            // in between.
             const double longRange = (forward >= 0.0) ? cfg.rangeForwardM : cfg.rangeRearM;
             const double nx = lateral / cfg.rangeSideM;
             const double nz = forward / longRange;
@@ -515,9 +526,10 @@ namespace
             // screen-scaled, and not bumper gaps). Both axes must qualify.
             //
             // This is the SAME test ProximityHue.cpp applies for its side
-            // indicator, off the same three config values, deliberately --
-            // a blip going red and a side bar appearing must always mean
-            // exactly the same thing.
+            // indicator, off the same three config values, deliberately.
+            // The bars add rules of their own (side offset, hold time,
+            // closing speed, off in the pit lane), so a red blip without a
+            // bar is possible.
             const bool inLongitudinalWindow =
                 (forward <= cfg.dangerAheadM) && (forward >= -cfg.dangerBehindM);
             const bool lateralOverlap = fabs(lateral) <= cfg.dangerLateralM;
@@ -533,10 +545,9 @@ namespace
             // the reported behaviour was mirrored for BOTH front and back
             // at once, consistent with the render's rotation parameter
             // turning the opposite way on screen from what the raw angle
-            // subtraction assumes. Single-variable test: negate the whole
-            // thing and see if that resolves it, rather than the deeper
-            // (and better-supported, but riskier) transform rewrite noted
-            // in OrientDebug's investigation.
+            // subtraction assumes. So the angle is player minus car.
+            // Confirmed by the user after driving, 2026-09-02: do not turn
+            // this sign round again.
             blips[blipCount].rot = static_cast<float>(playerHeading - cars[i].heading);
             blips[blipCount].alpha = static_cast<float>(pitTraffic ? alpha * 0.4 : alpha);
             bool danger = inLongitudinalWindow && lateralOverlap && !pitTraffic && !playerParked;
@@ -598,6 +609,9 @@ namespace
                     sx = centerX + static_cast<float>(-relX) * scale;
                     sy = centerY - static_cast<float>(-relZ) * scale;
                 };
+                // s_l/s_r: the road's edges on screen (x, y pairs). s_c (the
+                // middle line) and widthSum are left from the old band round
+                // the AI line: still filled, no longer used.
                 static std::vector<float> s_c, s_l, s_r, s_smooth;
                 // The AIW has a point every 5 m, which the radar's zoom shows
                 // as corners: each line is curved through its points
@@ -758,12 +772,13 @@ namespace
         // Anything not finite, not positive, or too small to show at any
         // sensible precision is just "0". The smallness test is a CRASH
         // GUARD, not cosmetics: decimals below is derived from the value's
-        // exponent, so a near-zero input (the CPU/GPU busy EMAs decay toward
-        // zero while sitting at the menu and never quite arrive, reaching
-        // 1e-20 and beyond) would ask for "%.21f" and write far more than
-        // outSize. sprintf_s does not truncate on overflow -- it invokes the
-        // invalid parameter handler, which terminates the process outright,
-        // with no exception for the event log to record.
+        // exponent, so a near-zero input (a smoothed value decaying toward
+        // zero at the menu reaches 1e-20 and beyond) would ask for "%.21f"
+        // and write far more than outSize. sprintf_s does not truncate on
+        // overflow -- it invokes the invalid parameter handler, which by
+        // default ends the process with nothing in the event log. This
+        // happened (2026-09-01). Plugin.cpp now installs a handler that only
+        // gives empty text (review F263).
         if (!std::isfinite(value) || value < 1e-4)
         {
             sprintf_s(out, outSize, "0");
@@ -785,33 +800,23 @@ namespace
     }
 
     // One "stat | stat | stat" row where each segment can carry its own
-    // color (used so CPU Busy / GPU Busy can flash orange/red independently
-    // while FPS / Display Latency stay the normal color).
+    // color (used by the replay size, which turns amber and red).
     // widthRef is a fixed worst-case string used ONLY to size/position this
     // segment's slot -- not displayed. Without it, the live text's own
-    // varying length (a longer vsync-status phrase, one more digit) would
-    // shift every segment after it and resize the whole box every frame.
-    // Defaults to text itself when null (segments with genuinely fixed-
-    // length content, e.g. the CPU/GPU-bound label, don't need a separate one).
+    // varying length (one more digit) would shift every segment after it and
+    // resize the whole box. Defaults to text itself when null.
     struct StatSegment { const char* text; float r, g, b; const char* widthRef = nullptr; };
 
-    // Draws one background box plus a single row of color-tagged segments
-    // joined by " | ". boxBottomY is the background box's own outer bottom
-    // edge (padding included) -- so setting it to screenHeight puts the box
-    // flush against the bottom of the screen instead of the padding pushing
-    // it upward from wherever the text started. boxX is either that same
-    // edge's horizontal CENTRE, or its RIGHT edge when anchorRight is true
-    // (used to line the box's right edge up with another widget's, e.g. the
-    // pedal trace, rather than centering it independently).
-    // Drag hook for the perf stats: drops whatever alignment flag is pinning
-    // the panel, so the position fractions (and therefore the drag) take
-    // effect. Persisted immediately -- otherwise the panel would snap back to
-    // its aligned corner on the next restart, silently undoing the drag.
     // Where the perf stats box was last drawn: centre X and bottom Y in
     // pixels, plus the screen it was drawn on (review F160).
     float g_perfDrawnCx = 0.0f, g_perfDrawnBottom = 0.0f;
     int g_perfScreenW = 0, g_perfScreenH = 0;
 
+    // Drag hook for the perf stats: drops whatever alignment flag is pinning
+    // the panel, so the position fractions (and therefore the drag) take
+    // effect. Saved too (queued, written out of the car) -- otherwise the
+    // panel would snap back to its aligned corner on the next restart,
+    // silently undoing the drag.
     void ReleasePerfStatsAlignment()
     {
         FrameLatencyConfig& cfg = g_frameLatencyConfig;
@@ -835,6 +840,15 @@ namespace
         Log::Write("Perf stats: alignment flags cleared -- panel is now free-floating");
     }
 
+    // Draws one background box plus a single row of color-tagged segments
+    // joined by " | ". boxBottomY is the background box's own outer bottom
+    // edge (padding included) -- so setting it to screenHeight puts the box
+    // flush against the bottom of the screen instead of the padding pushing
+    // it upward from wherever the text started. boxX is either that same
+    // edge's horizontal CENTRE, or its RIGHT edge when anchorRight is true
+    // (used to line the box's right edge up with another widget's, e.g. the
+    // pedal trace, rather than centering it independently). reserveRefs: see
+    // below, the texts that decide the box's width.
     void DrawSegmentedStatLine(const FrameLatencyConfig& cfg, const StatSegment* segments, int count,
                                 float boxX, float boxBottomY, float uiScale, bool anchorRight = false, bool alignTop = false,
                                 bool registerForLayout = false,
@@ -850,7 +864,7 @@ namespace
         const float textHeightPx = cfg.textHeightPx * uiScale;
         // Floored to a fraction of the text size itself rather than trusting
         // the configured pixel value alone -- tall glyphs (parentheses,
-        // ascenders/descenders in "stable cap", "%") sit outside the plain
+        // ascenders/descenders, "%") sit outside the plain
         // text-height box, and a small configured padding (or a bigger font
         // at a higher UI scale) previously clipped them against the edge of
         // the plate. This way the box is always big enough for what's
@@ -903,7 +917,7 @@ namespace
         // Registered whichever alignment mode is in force. The three align
         // flags each OVERRIDE the position fractions, so a drag would be
         // silently undone next frame while one is set -- hence the drag hook
-        // below, which turns them off (and persists that) the moment the
+        // above, which turns them off (and persists that) the moment the
         // panel is grabbed. Flag and drag are two things fighting over one
         // position; grabbing it settles the argument in favour of the drag.
         if (registerForLayout)
@@ -1016,7 +1030,7 @@ namespace
         const float uiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.scale;
         const float textPx = cfg.textHeightPx * uiScale;
 
-        // Flush into the bottom-LEFT corner. posYFraction is the BOTTOM edge
+        // posXFraction is the left edge, posYFraction the BOTTOM edge
         // (1.0 = the very bottom), so the glyph height comes off it here --
         // AddText takes the text's TOP y.
         {
@@ -1035,7 +1049,7 @@ namespace
         }
 
         // Matches every other readout's grey plate now (this used to
-        // suppress it to sit flush in the corner, but it should get the
+        // suppress it to sit flush in the corner, but the user wants the
         // same legibility treatment here as everywhere else -- the plate's
         // own padding pushing it a few pixels off the exact corner is an
         // acceptable trade for that).
@@ -1044,6 +1058,15 @@ namespace
                            buf, textPx, cfg.r, cfg.g, cfg.b, 1.0f, Renderer::HAlign::Left);
     }
 
+    // The performance line: FPS, frame time, CPU/GPU ms, RAM, VRAM, GPU power
+    // and the replay recording, joined into one row ("stat | stat | stat").
+    //
+    // The values themselves are smoothed every frame or polled on the stats
+    // thread (FrameRate.cpp, FrameLatency.cpp, PerfStats.cpp); the ON-SCREEN
+    // text only refreshes [Performance] UpdateHz times a second (2 by
+    // default) -- fast enough to track real changes, slow enough to read
+    // without flickering digit-to-digit. No RenderThrottle needed: between
+    // refreshes the texts are kept in the statics below.
     void DrawPerfOverlay(int screenWidth, int screenHeight)
     {
         const FrameLatencyConfig& cfg = g_frameLatencyConfig;
@@ -1070,10 +1093,10 @@ namespace
         static bool s_haveInputLag = false;
         static bool s_haveFpsRange = false, s_haveCpu = false, s_haveGpu = false, s_haveRam = false, s_haveVram = false;
         static bool s_haveGpuPower = false;
-        // Which of the two FPS width references currently applies -- see
-        // where it's set below for why this can't just be one fixed string.
+        // Set below but shown nowhere: the "stable cap" text it belonged to
+        // was taken out of the line.
         static bool s_fpsIsCapped = false;
-        // Same idea for Display Latency: the numeric case ("8.2 ms") and the
+        // Which width to reserve for Display Latency: the numeric case ("8.2 ms") and the
         // "(needs fullscreen)" fallback are wildly different lengths, and
         // reserving worst-case space for the rare fallback would leave a
         // large dead gap after the far more common short numeric text.
@@ -1098,10 +1121,9 @@ namespace
 
             char valBuf[16];
 
-            // Cap detection is fed at this same [Performance] UpdateHz
-            // cadence (real-time-windowed internally, see FrameRate.cpp) --
-            // see there for why the CPU/GPU busy% budget below is judged
-            // against this detected ceiling rather than the live FPS above.
+            // Frame cap detection, fed at this same [Performance] UpdateHz
+            // cadence (real-time-windowed internally, see FrameRate.cpp).
+            // Nothing on screen uses the answer at the moment.
             double capFps = 0.0;
             bool isCapped = false;
             if (haveFps)
@@ -1115,12 +1137,6 @@ namespace
             {
                 sprintf_s(s_fpsBuf, "FPS %.0f", fps);
                 sprintf_s(s_frameBuf, "Frame %.1f ms", 1000.0 / fps);
-                // "Stable cap" is a rare, meaningful state CHANGE (only
-                // flips when the cap is gained/lost), not per-frame noise --
-                // so unlike a digit count, it's fine for its width slot to
-                // actually change size on the (infrequent) transition,
-                // rather than always reserving room for the longer variant
-                // and leaving a visible gap the rest of the time.
                 s_fpsIsCapped = isCapped;
             }
 
@@ -1170,11 +1186,10 @@ namespace
                 }
             }
 
-            // Extra diagnostic stats -- polled here at the same refresh
-            // cadence as everything else above (see PerfStats.h for why
-            // this shouldn't run every frame).
-            // (RAM / VRAM / GPU counters / AMD power are polled on their
-            // own thread now -- see PerfStats::StartPoller.)
+            // Extra stats. The calls below only read the last values: RAM,
+            // VRAM, GPU counters and AMD power are asked for on the stats
+            // thread (PerfStats::StartPoller), because asking Windows or the
+            // driver here cost about 6 ms at a time.
 
             char valBuf2[16], valBuf3[16];
 
@@ -1345,14 +1360,10 @@ namespace
             && !s_havePluginRam && !s_havePcRam && !s_haveReplay)
             return;
 
-        // Colors (and the flash animation) are recomputed every frame even
-        // though the underlying text only refreshes twice a second, so the
-        // white<->orange/red flash animates smoothly.
         // Each widthRef is the longest plausible real value for that segment
         // -- sized from these FIXED strings rather than the live text (see
         // StatSegment's comment), so the box's width and every segment's
-        // position stay put regardless of which vsync phrase, digit count,
-        // etc. actually shows this frame.
+        // position stay put whatever digits show this frame.
         StatSegment segs[16];   // one per stat below, with room to spare
         int segCount = 0;
         // Which stats appear is chosen in the INI ([FrameLatency] Show* keys),
@@ -1436,7 +1447,10 @@ namespace
 
     // Per-panel vertex counts, logged every 30 s: which panel fills the
     // vertex buffer (the cost shows up as "Renderer upload" in the DLL-cost
-    // panel, not under the panel that queued the geometry).
+    // panel, not under the panel that queued the geometry). 32 places, and 31
+    // DRAWN boxes exist now: raise it (and the 32 in VertexTally) with the
+    // next box. Log::Write also cuts the line at 512 bytes, so the last
+    // boxes do not reach the log.
     struct PanelVertices { const char* name; size_t shape; size_t text; };
     PanelVertices g_panelVerts[32];
     int g_panelVertCount = 0;
@@ -1471,7 +1485,6 @@ namespace
         g_panelVertCount = 0;
     }
 
-// A panel's draw: timed (PROF) and its vertices counted (VertexTally).
 // Box-stats labels (user, 2026-11-24): per drawn box, how often it really
 // rebuilds (a RenderThrottle replay does not count) and what it costs per
 // frame, shown in the corner of the rectangles it registers with Layout.
@@ -1550,6 +1563,10 @@ namespace BoxStats
         for (int i = 0; i < g_count; ++i) g_e[i].drawnThisFrame = false;
     }
 }
+// Put this first in the { } around every box's Draw call. It times the box
+// (PROF), counts its vertices (VertexTally), feeds the rate and cost labels
+// (BoxStats) and tells layout mode which box owns what is drawn. A box drawn
+// without it works, but is missing from all four.
 #define DRAWN(name) PROF(name); VertexTally PROF_CONCAT(prof_verts_, __LINE__)(name); \
     static const int PROF_CONCAT(bs_tag_, __LINE__) = BoxStats::Tag(name); BoxStats::Scope PROF_CONCAT(bs_scope_, __LINE__)(PROF_CONCAT(bs_tag_, __LINE__))
 
@@ -1560,7 +1577,8 @@ namespace BoxStats
             return;
 
         // Ignore tiny/offscreen swapchains (CEF UI surfaces etc.) -- only draw on
-        // something plausibly the main game view.
+        // something plausibly the main game view. 640x480 is a chosen limit:
+        // above any small interface surface, below any real game resolution.
         if (desc.BufferDesc.Width < 640 || desc.BufferDesc.Height < 480)
             return;
 
@@ -1619,7 +1637,8 @@ namespace BoxStats
         g_context->DSSetShader(nullptr, nullptr, 0);
         if (trace) Log::Write("  step 5: state saved");
 
-        // One frame, both widgets. EndFrame is a no-op if neither drew anything.
+        // One BeginFrame/EndFrame for all boxes. EndFrame draws nothing if no
+        // box queued anything.
         const int sw = static_cast<int>(desc.BufferDesc.Width);
         const int sh = static_cast<int>(desc.BufferDesc.Height);
         g_renderer.BeginFrame(g_context, g_rtv, sw, sh);
@@ -1653,10 +1672,6 @@ namespace BoxStats
             FrameLatency::SetWanted(Shortcuts::OverlayEnabled() && Shortcuts::Visible(Shortcuts::Perf) && fl.enabled
                                     && (fl.showDisplayLatency || fl.showInputLagEstimate));
         }
-
-        // Diagnostics are driven from HERE, the one path known to run during
-        // a standalone replay, rather than from the scoring callback, which
-        // does not fire there at all.
 
         // Text plate style is pushed once per frame from config, then left
         // on -- widgets that paint their own panel switch it off around their

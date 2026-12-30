@@ -62,7 +62,7 @@ namespace
         bool saveDirty = false;               // a learned profile is waiting to be written
         char savePath[MAX_PATH] = "";
         float save[4][kBins + 1] = {};
-        bool loadPending = false;             // Draw wants loadPath read
+        bool loadPending = false;             // Update wants loadPath read
         char loadPath[MAX_PATH] = "";
         char seedPath[MAX_PATH] = "";
         bool loadDone = false;                // read: result below, for loadPath
@@ -70,7 +70,7 @@ namespace
         float loaded[4][kBins + 1] = {};
     } s_io;
     std::atomic<bool> s_loadReady{ false };      // loadDone, checked without the lock
-    bool s_loadWaiting = false;                  // render thread: s_profilePath's file not applied yet
+    bool s_loadWaiting = false;                  // scoring thread: s_profilePath's file not applied yet (nothing is learned until it is)
 
     // Update: a new car+track's profile (s_profilePath already set).
     // Until it arrives each tyre's share is the plain distance fraction,

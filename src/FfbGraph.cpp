@@ -1,3 +1,5 @@
+// See FfbGraph.h. First the sample store, then the spectrum (render thread),
+// then the drawing.
 #include "FfbGraph.h"
 #include "Renderer.h"
 #include "Config.h"
@@ -380,6 +382,7 @@ namespace
             ClearLap();
             g_an.currentLap = lap;
         }
+        // 15 m/s = 54 km/h.
         if (g_ffbSpectrum.SpeedMs() > 15.0f)
         {
             for (int k = 0; k < g_an.binCount; ++k) g_an.lapSumAmp2[k] += seg.amp2[k];

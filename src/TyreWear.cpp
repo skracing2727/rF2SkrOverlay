@@ -4,6 +4,8 @@
 #include "Persist.h"
 #include <algorithm>
 
+// What this store is for and its threads: see TyreWear.h.
+
 TyreWearStore g_tyreWear;
 
 void TyreWearStore::Init()

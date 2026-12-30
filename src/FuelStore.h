@@ -3,22 +3,33 @@
 #include <atomic>
 #include <string>
 
-// Fuel time-left: current fuel load divided by a learned per-lap
-// consumption rate, converted into a time estimate via the clean-lap pace
-// (median of this session's recent laps without pit-lane time). Consumption is learned from laps completed THIS
-// session (EMA-smoothed so one odd lap doesn't swing it), and persisted per
-// car+track so a fresh session still starts with a sane estimate before the
-// driver has completed a lap in it.
+// The one place that knows your litres per lap, clean-lap pace, stint and
+// laps left to the flag. FuelSave, FuelTyrePanel, TyreSave, LastLap and the
+// standings read it through Read().
+//
+// Fuel per lap = median of the last 10 good laps of THIS session (a median,
+// so one odd lap doesn't swing it), pace = median of the last 5. Both are
+// saved per car+track, so a fresh session starts with a sane estimate before
+// the driver has completed a lap in it.
+//
+// Threads: OnTelemetry (telemetry) measures the litres, OnScoring (scoring)
+// judges the lap and works out stint and race; neither can do both, see
+// kPairWindowSeconds below. FlushIfDirty runs on the save thread.
+//
+// File: FuelStats\<car>__<track>.txt beside the DLL, three lines: litres per
+// lap at a 1x fuel multiplier, pace in seconds, the word "norm".
 class FuelStore
 {
 public:
     void Init();
     // Called from the game's telemetry callback (player car only).
     void OnTelemetry(const struct TelemInfoV01& info);
-    // Called from the game's scoring callback (~5Hz) purely for session-wide
-    // race-remaining info (laps or time left in the RACE itself, not fuel) --
-    // shown alongside the fuel estimate so the driver can compare the two.
+    // Called from the game's scoring callback (~5Hz): was the lap just
+    // finished good enough to learn from, clean-lap pace, pit visits and
+    // stint, the leader's pace, and the laps or time left in the race.
     void OnScoring(const struct ScoringInfoV01& info);
+    // New session (or the HUD switched back on): forgets everything learned.
+    // OnTelemetry then reads the saved file again.
     void Clear();
     // Writes the learned fuel rate if it's changed since the last flush.
     // Called from the save thread (Persist.cpp) at any moment: it works out
@@ -32,12 +43,13 @@ public:
     {
         bool valid = false;
         double fuelLoad = 0.0;          // liters remaining right now
-        // The load the car STARTED this stint on, captured at pit exit (or at
-        // the first sample of the session). Fixed for the stint, so pairing
-        // it with fuelLoad above shows what was put in versus what is left.
+        // The load the car STARTED this stint on, captured at pit exit after a
+        // real stop (or at the first sample of the session). Fixed for the
+        // stint, so pairing it with fuelLoad above shows what was put in
+        // versus what is left.
         double stintStartFuel = -1.0;
         // Laps completed in the session, and in the current stint (since
-        // leaving the pits). The SDK gives the first directly; the second has
+        // leaving the pits after a real stop). The SDK gives the first directly; the second has
         // to be counted here, since there is no "laps since pit exit" field.
         int sessionLaps = 0;
         int stintLaps = 0;
@@ -218,12 +230,11 @@ private:
     // a new one, so two paces are never mixed.
     char m_leaderClass[32] = {};
 
-    // Moving average of the last kFuelHistorySize completed laps' fuel
-    // consumption. Persisted (as the resulting average) per car+track, and
-    // on load that average seeds the WHOLE window -- so a fresh stint/race
-    // already has a sane estimate from previous sessions instead of
-    // starting blank, with real laps this session then displacing the
-    // seeded ones one at a time.
+    // Fuel used on the last kFuelHistorySize good laps; the learned rate is
+    // their median. Saved per car+track, and on load that value seeds the
+    // WHOLE window -- so a fresh stint/race already has a sane estimate from
+    // previous sessions instead of starting blank. The first real lap this
+    // session throws all the seeded ones away (see m_historySeeded).
     static const int kFuelHistorySize = 10;
     double m_fuelHistory[kFuelHistorySize] = {};
     int m_fuelHistoryCount = 0;
@@ -308,8 +319,8 @@ private:
     int m_rejectCount = 0;
     bool m_rejectHigh = false;
 
-    // Folds one lap's consumption into the learned history. Caller must
-    // already hold m_lock.
+    // Folds one lap's consumption (litres) into the learned history, or
+    // refuses it as an outlier. Caller must already hold m_lock.
     void ApplyLearnedLap(double consumed);
     double MedianOfHistory() const;
 

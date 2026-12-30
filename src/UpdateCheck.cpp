@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+
+// What is asked, when, and on which thread: see UpdateCheck.h.
 #pragma comment(lib, "winhttp.lib")
 
 namespace

@@ -1,3 +1,5 @@
+// CPU time per frame, RAM and VRAM, the stats poller thread, and the two
+// shared memory blocks other programs read. Threads and purpose: PerfStats.h.
 #include "PerfStats.h"
 #include "PenaltyReplay.h"
 #include "EcoThread.h"
@@ -244,10 +246,11 @@ namespace
     // The block above carries the SMOOTHED value (what RTSS shows). The
     // telemetry plugin records every frame instead, so each frame's raw
     // render-thread CPU time also goes into a ring with its QPC timestamp.
-    // Writer: this thread only. Reader: rF2SkrTelemetry, polling ~10 times a
-    // second; it reads [lastRead, writeCount) and drops anything the writer
-    // may have lapped (writeCount re-checked after copying). Interface shared
-    // with rF2SkrTelemetry's Frames.cpp -- change both together.
+    // Writer: the render thread only. A reader takes [lastRead, writeCount)
+    // and drops anything the writer may have lapped (writeCount re-checked
+    // after copying). Made for rF2SkrTelemetry, whose current source measures
+    // the frames itself and no longer opens this (looked up 2026-12-30). Raise
+    // the version if the layout changes: an older reader may still be about.
 #pragma pack(push, 8)
     struct SkrFrameEntry
     {

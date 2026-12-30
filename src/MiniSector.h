@@ -2,14 +2,23 @@
 #include <atomic>
 #include <Windows.h>
 
-// Two horizontal strips sitting above the lap-delta bar, each representing one
-// whole lap left-to-right: the previous completed lap on top, the lap being
-// driven right now below it, filling in as you go.
+// A horizontal strip sitting above the lap-delta bar, representing one whole
+// lap left-to-right: the lap being driven right now, filling in as you go.
+// (The previous lap had a second strip above it once. It is still kept in
+// State::previous, but nothing draws it.)
+//
+// In: lap distance from scoring, speed and pedals from telemetry, and the
+// reference lap from LapDelta. Out: State, for drawing. Nothing on disk.
+// Threads: OnScoring = scoring callback, OnTelemetry = telemetry callback
+// (they share the few position fields without a lock: each is one aligned
+// value, and a mixed pair is at worst one tick old), Read, Draw and
+// InvalidateReference = render thread. m_lock guards m_state only.
 //
 // The lap is chopped into a fixed NUMBER of equal mini-sectors (so the strip
 // always spans exactly one lap whatever the track length). Each mini-sector
-// is coloured by AVERAGE SPEED through it versus the same reference lap
-// LapDelta compares to -- carrying more speed than the reference is green,
+// is coloured by AVERAGE SPEED through it versus a reference lap taken from
+// LapDelta (the session best; your saved best with UseSessionReference=0)
+// -- carrying more speed than the reference is green,
 // less is red. Same distance, so more average speed = less time there. This is a different question from the delta bar's running
 // total: it shows WHERE you were quicker or slower through the corner itself,
 // not where lap time accumulated (the two can disagree -- braking a little
@@ -24,7 +33,7 @@
 // Two colours only: green where you carried more speed than the reference
 // through that segment, red where you carried less. (It used to be a
 // red-to-green gradient on a dynamic km/h scale with a +/- label beside the
-// strip; that was harder to read than a plain faster/slower.)
+// strip; the user found that harder to read than a plain faster/slower.)
 class MiniSectorStore
 {
 public:
@@ -32,7 +41,7 @@ public:
     // ~5Hz: authoritative lap distance (resync), track length, and the
     // once-per-lap snapshot of the reference lap's segment times.
     void OnScoring(const struct ScoringInfoV01& info);
-    // Physics rate: distance extrapolation and the actual segment timing.
+    // Telemetry rate (~100 a second): distance extrapolation and the actual segment timing.
     // Lap distance is not in telemetry, so it is extrapolated from speed
     // between scoring resyncs.
     void OnTelemetry(const struct TelemInfoV01& info);
@@ -198,7 +207,7 @@ class Renderer;
 
 namespace MiniSector
 {
-    // Draws both strips. Returns false if there is nothing to show (disabled,
+    // Draws the current lap's strip. Returns false if there is nothing to show (disabled,
     // or no reference lap to compare against yet).
     bool Draw(Renderer& renderer, int screenWidth, int screenHeight);
 }

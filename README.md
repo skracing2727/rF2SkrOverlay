@@ -54,6 +54,12 @@ headers in this order:
 2. `C:\Program Files (x86)\Steam\steamapps\common\rFactor 2\Support\Tools\Plugins`
 3. `sdk\` in this repository
 
+## For programmers
+
+- [HOW-IT-WORKS.md](HOW-IT-WORKS.md): what each file does, why it is built this way, problems solved, what failed, file formats, known problems
+- [SPECIFICATION.md](SPECIFICATION.md): requirements and rules
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to change it safely, how to add a setting or a box
+
 ## Licence
 
 GPL-3, see [LICENSE.html](LICENSE.html). The built-in DejaVu Sans Mono font is under its own free licence, see

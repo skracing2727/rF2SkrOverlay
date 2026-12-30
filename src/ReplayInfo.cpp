@@ -1,3 +1,6 @@
+// Reads the game's replay settings and the size of the recording file. What it
+// reads and why is in ReplayInfo.h. Everything but Get() runs on the stats
+// poller thread (PerfStats.cpp).
 #include "ReplayInfo.h"
 #include "Log.h"
 #include <Windows.h>

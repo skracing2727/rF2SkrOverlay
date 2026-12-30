@@ -1,3 +1,4 @@
+// See ButtonLog.h.
 #include "ButtonLog.h"
 #include "Config.h"
 #include "Layout.h"
@@ -11,7 +12,7 @@ namespace
 {
     // rF2's binding for a wheel button: [device, code] with device = the
     // number N of "Device Name N" (1-based) and code = button + 31
-    // (confirmed on the Moza: button 23 = code 54). Codes below 32 are axes.
+    // (confirmed on a real wheel: button 23 = code 54). Codes below 32 are axes.
     const int kButtonCodeOffset = 31;
 
     struct Binding { GUID device; int button; std::string names; bool shift; };
@@ -149,7 +150,7 @@ void ButtonLog::OnPress(const GUID& device, int button)
         return;
     }
     // Same button while its line is still up: counted on that line, which
-    // moves back to the top.
+    // becomes the newest again (index 0; drawn at the top).
     int at = -1;
     for (int i = 0; i < g_lineCount; ++i)
         if (g_lines[i].button == button && nowMs - g_lines[i].lastMs < holdMs) { at = i; break; }

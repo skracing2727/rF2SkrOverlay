@@ -1,3 +1,7 @@
+// See SettingsBox.h. A new setting needs nothing here to appear; the tables
+// below only say which box it belongs to when a section is shared (kSources),
+// its limits (kLimits), named choices (kChoices), whether it is one of the
+// main ones, and what is hidden (kUnused).
 #include "SettingsBox.h"
 #include "Config.h"
 #include "Layout.h"

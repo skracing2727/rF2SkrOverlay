@@ -8,11 +8,26 @@
 // commented default is written out on first load.
 //
 // Changing values only needs the file saved and the game restarted (or the
-// plugin re-ticked in Settings -> Gameplay -> Plugins) -- no rebuild.
+// plugin re-ticked in Settings -> Gameplay -> Plugins) -- no rebuild. Most of
+// them can also be changed in the game: click a box in layout mode
+// (SettingsBox.h).
 //
 // Deliberately NOT included here: anything that sizes a fixed-size array at
 // compile time (pedal trace history length, vertex buffer capacity). Those stay
 // as source constants since changing them needs a rebuild regardless.
+//
+// How it works: each struct below holds the built-in defaults, and one global
+// of it (g_xxxConfig) holds the live values. Load() (Config.cpp) fills them
+// once, in the plugin's Startup. After that the render thread changes them
+// (settings window, layout mode, list, knobs, car change) and any of our
+// threads and rF2's callbacks may read them, without a lock: they are single
+// numbers, and a value that arrives a moment late does no harm.
+// Every struct field that is read from the INI must be read in the form
+// x = ReadFloat(section, key, x) -- see ReadFloat in Config.cpp for why.
+//
+// Some fields are read but used by nothing any more. They stay so that an INI
+// that has them still loads; they are marked "Not used" below. The settings
+// window hides those listed in SettingsBox.cpp kUnused (most of them).
 
 // A translucent plate drawn behind text so it stays readable over bright
 // track, sky or a white car. Applied by Renderer::AddText itself rather than
@@ -52,7 +67,7 @@ struct ClockConfig
     float posYFraction = 1.0f;   // 1.0 = bottom edge; the text height is subtracted at draw time
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -93,15 +108,16 @@ struct DllCostConfig
 extern DllCostConfig g_dllCostConfig;
 
 // Per-element Ctrl+Shift+<letter> visibility toggles. Each letter is a single
-// character in the INI, so the whole scheme can be remapped without a
-// rebuild. Ctrl+Shift+<list> shows the full list on screen, and the same list
-// is briefly advertised when you start driving.
+// character in the INI (or F1..F12), so the whole scheme can be remapped
+// without a rebuild. Ctrl+Shift+<list> shows the full list on screen, and the
+// same list is briefly advertised when you start driving.
 struct ShortcutConfig
 {
-    // The rotary lists (left knob's on the left; right knob's and the on/off
-    // list on the right): edge anchor x (left list: its left edge; right:
-    // its right edge) and centre y, and one size for all of them. Dragged /
-    // resized in layout mode (user, 2026-11-25).
+    // The wheel menus (on/off list, and the function lists of the five
+    // controls): edge anchor x and centre y, and one size. Since 2026-12-14
+    // they share ONE box in Moza KS mode, at the "Left" place (x = its left
+    // edge). The two-rotary menu also uses the "Right" pair, for its second list.
+    // Dragged / resized in layout mode (user, 2026-11-25).
     float rotaryLeftXFraction = 0.012f;
     float rotaryLeftYFraction = 0.45f;
     float rotaryRightXFraction = 0.988f;
@@ -120,13 +136,14 @@ struct ShortcutConfig
     // GetAsyncKeyState for it entirely, so an unassigned element simply
     // cannot be triggered by a keypress until you give it one in the INI.
     //
-    // Only List and LayoutMode ship with a default binding: everything else
-    // is reachable FROM the list (open it, click the row), so the list
-    // itself and the means to reposition things are the only two keys that
-    // have to work before you have ever opened the list. Every other
+    // Built in, only List, LayoutMode and MasterToggle have a key: everything
+    // else is reachable FROM the list (open it, click the row). Every other
     // element still has its own key SLOT here -- assign one in the INI (a
-    // letter, a digit, or "F1".."F12") and it works exactly the same as
-    // these two.
+    // letter, a digit, or "F1".."F12") and it works exactly the same.
+    // Beware: these values only count for a key the INI does not have. The
+    // INI written on a first start (kDefaultIni in Config.cpp) gives most
+    // elements a key of their own (Radar=F1 ...), so a new install has more
+    // keys than this list says (review F324, never settled).
     int radar = 0;
     int pedalTrace = 0;
     int perf = 0;                // frametime / FPS stats
@@ -135,20 +152,18 @@ struct ShortcutConfig
     int bestDelta = 0;           // PB (all-time) delta row
     int miniSector = 0;          // delta-speed strip
     int relativeTiming = 0;
-    int fuelTyre = 0;
+    int fuelTyre = 0;            // not used: was the switch for the three boxes below together
     int brakeCue = 0;            // brake cue info AND its beep, together
     int drs = 0;                 // DRS beep AND the on-screen "OPEN DRS"/"DRS ENGAGED" sign, together
     // List and LayoutMode are the two most important bindings -- everything
     // else can be rediscovered from the on-screen list, but you need one of
     // these two to get there in the first place -- so they sit first, on 1
-    // and 2, rather than wherever they landed alphabetically. The only two
-    // bindings that ship assigned by default.
+    // and 2, rather than wherever they landed alphabetically.
     int list = '1';              // show the shortcut list
     int layoutMode = '2';        // drag-to-position mode on/off
     int clock = 0;
     int sideBar = 0;             // side proximity bars, independent of the radar itself
-    // Independent toggles for the three FuelTyre boxes -- fuelTyre above
-    // remains a master switch for all three at once.
+    // Independent toggles for the fuel, tyres and brake bias boxes.
     int fuelPanel = 0;
     int tyresPanel = 0;
     int brakeBiasPanel = 0;
@@ -198,8 +213,8 @@ struct ShortcutConfig
     bool showCoverBoxes = false;  // off until wanted: an unplaced box sits mid-screen
     bool showOverlay = true;     // master switch, persisted like the rest
 
-    // How long the "press Ctrl+Shift+I" hint stays up after you start
-    // driving, and how long a toggle confirmation lingers.
+    // How long the hint naming the list and layout-mode keys stays up after
+    // you start driving, in seconds; 0 = no hint.
     float startupHintSeconds = 6.0f;
 
     // How long a destructive reset stays armed waiting for its second press.
@@ -214,11 +229,15 @@ struct ShortcutConfig
     float messageScale = 1.0f;
 
     // The rotary setting box: the setting each side rotary changes and its
-    // value; while a rotary is being turned it lists the settings instead.
+    // value (in Moza KS mode the function and value of each of the five
+    // controls). Always shown while driving if knob buttons are set, else for
+    // a few seconds after a knob key is used.
     bool showKnobBox = true;
     float knobBoxCenterXFraction = 0.5f;
     float knobBoxCenterYFraction = 0.80f;
     float knobBoxScale = 1.0f;
+    // Two-rotary menu only: how long the settings either side of the chosen
+    // one stay listed after a turn, s.
     float knobNeighbourSeconds = 5.0f;
     // Keys some rotary settings press (DirectInput scan codes, e.g. 0x1B for
     // ]; 0 = none). Bind the same keys in rF2 to the matching controls:
@@ -331,7 +350,7 @@ struct RadarConfig
     float centerYFraction = 1.0f / 3.0f;
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -352,7 +371,7 @@ struct RadarConfig
     // so a touring car and a GT3 car on the same grid read as the different
     // sizes they actually are. The box above remains the fallback for any car
     // that matches nothing, and is used for everyone when this is off. See
-    // Radar.cpp's LookupCarFootprint for the table.
+    // LookupCarFootprint in Overlay.cpp for the table.
     bool useRealCarSize = true;
 
     // Each car's real size and top-down outline from its own 3D model
@@ -422,7 +441,9 @@ struct RadarConfig
 
     // --- On-screen side indicator (the red bars down the screen edges) ---
     // Which cars trigger a bar is NOT set here: that is the shared danger
-    // window above, so the bars and the red radar blips can never disagree.
+    // window above. The bars have a few rules of their own on top (side
+    // offset, hold time, closing speed, off in the pit lane), so a red blip
+    // without a bar is possible, on purpose since 2026-11-24.
     // Everything below is purely how a bar looks once it is showing.
     //
     // Maximum width of one bar, as a fraction of screen width. This is the
@@ -479,7 +500,7 @@ struct RadarConfig
     // away), the bar's colour shifts continuously from red toward this
     // colour instead of just dimming to nothing -- a "returning to safe"
     // cue built into the bar itself. Replaces an earlier separate green
-    // "all clear" flash, which was dropped in favour of this.
+    // "all clear" flash, which the user dropped in favour of this.
     bool sideBarFadeToGreenEnabled = true;
     float sideBarFadeToGreenR = 0.15f, sideBarFadeToGreenG = 1.0f, sideBarFadeToGreenB = 0.15f;
 
@@ -512,7 +533,7 @@ struct PedalConfig
     float centerYFraction = 0.9516f;
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -550,8 +571,8 @@ struct PedalConfig
     // Also on the centre knob ("Pedal trace time").
     float windowSeconds = 10.0f;
     // Pedal line drawn in the ABS / TC colour where the electronics cut the
-    // pedal by more than electronicsMinGap (0..1), and the faint
-    // after-ABS/TC line underneath where it differs.
+    // pedal by more than electronicsMinGap (0..1) (a tester, 2026-12-02), and
+    // the faint after-ABS/TC line underneath where it differs.
     bool showElectronicsColour = true;
     bool showElectronicsLine = true;
     // ABS in the trace (colour and after-ABS line), per car, 1 = on (user,
@@ -562,10 +583,8 @@ struct PedalConfig
     float absR = 1.00f, absG = 0.25f, absB = 0.65f;   // pink, on the amber brake
     float tcR = 0.70f, tcG = 0.45f, tcB = 1.00f;      // violet, on the cyan throttle
 
-    // Force-feedback line (was steering input), drawn across the same plot
-    // area as throttle/brake but bipolar (-1..1 mapped to the full plot
-    // height, 0 = dead centre) rather than 0..1 from the floor. INI keys
-    // kept as SteeringR/G/B so existing colour tuning carries over.
+    // Not used: colour of the force-feedback line (steering before that),
+    // which the user had removed from the trace on 2026-11-27.
     float steeringR = 0.95f, steeringG = 0.15f, steeringB = 0.15f; // red
 
     // Wheel slip sensitivity, as a fraction difference between wheel surface
@@ -613,7 +632,7 @@ struct PedalConfig
     // pixels). Lower = finer and more vertices to upload each frame.
     float pointSpacingPx = 2.0f;
 
-    // Pedal lines: width in pixels on a 1440-line screen
+    // Pedal lines (a tester, 2026-12-08): width in pixels on a 1440-line screen
     // (scales with the screen and the panel), and smoothing
     // in samples each side (0 = off .. 8).
     float lineThickness = 4.0f;
@@ -622,7 +641,7 @@ struct PedalConfig
     float valueTextSize = 30.0f;
     // Width of the thin after-ABS/TC line, same pixels.
     float resultLineThickness = 2.0f;
-    // Shaded area under each pedal line (Micha, 2026-12-14): opacity at the
+    // Shaded area under each pedal line (a tester, 2026-12-14): opacity at the
     // line, fading to almost nothing at the floor of the graph (0 = off .. 1).
     float fillAlpha = 0.5f;
 };
@@ -813,25 +832,23 @@ struct GearDisplayConfig
     // "locking at all" cutoff; tyreLockupFullScale is where a quadrant
     // reaches full intensity. Independently positioned (sentinel auto-anchor,
     // same convention as shiftStats below) rather than welded to the gear
-    // panel, since it may be wanted somewhere else entirely once
-    // it has been seen in place.
+    // panel, since the user may want it somewhere else entirely once they
+    // have seen it in place.
     bool tyreLockupBoxEnabled = true;
     float tyreLockupPosXFraction = -1.0f;
     float tyreLockupPosYFraction = -1.0f;
     float tyreLockupScale = 1.0f;
     // How far past lockSlipThreshold a wheel's raw slip needs to be for that
     // quadrant to read as FULLY lit -- the intensity in between is a linear
-    // ramp (a scale) rather than a flat on/off.
+    // ramp, which is the "scale" the user asked for rather than a flat on/off.
     float tyreLockupFullScale = 0.6f;
-    // Once a corner stops locking it does not vanish instantly: its
-    // intensity fades linearly to zero over this many seconds, so a lockup
-    // on corner entry is still visible on corner exit / into the next
-    // braking zone, not just for the instant it happened.
+    // Not used any more. It was the time a corner's intensity took to fade to
+    // zero after the lockup.
     float tyreLockupFadeSeconds = 5.0f;
     float tyreLockupR = 1.00f, tyreLockupG = 0.70f, tyreLockupB = 0.00f; // matches lockSlipR/G/B above
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -840,8 +857,9 @@ struct GearDisplayConfig
 
     float normalR = 1.0f, normalG = 1.0f, normalB = 1.0f; // white
 
-    // No SDK field gives an explicit "optimal shift RPM" -- this is a
-    // fraction of the engine's actual rev limit instead.
+    // Not used (the fixed shift flash was removed, see GearDisplay.cpp): no
+    // SDK field gives an explicit "optimal shift RPM" -- this was a fraction
+    // of the engine's actual rev limit instead.
     float shiftRpmFraction = 0.93f;
     float shiftR = 1.0f, shiftG = 0.15f, shiftB = 0.15f;   // red
 
@@ -856,11 +874,11 @@ struct GearDisplayConfig
     float revLimiterR = 0.25f, revLimiterG = 0.5f, revLimiterB = 1.0f; // blue: the "shift now" cue
 
     // A THIRD state, above the blue cue: you are genuinely about to hit the
-    // physical rev limiter, regardless of what the adaptive target thinks --
+    // physical rev limiter, regardless of what the shift target says --
     // e.g. holding a gear on purpose, or the cue's own target having drifted
     // somewhere that leaves too little margin. Checked directly against
-    // maxRpm, never against the learned target, so it can't be tuned away by
-    // the same learning that drives the blue cue. Takes priority over both
+    // maxRpm, never against the shift target or the learned timing, so
+    // neither can tune it away. Takes priority over both
     // the blue cue and the red warning.
     float trueLimiterWarnFraction = 0.995f;
     float trueLimiterR = 0.6f, trueLimiterG = 0.0f, trueLimiterB = 0.8f; // purple
@@ -906,7 +924,7 @@ struct GearDisplayConfig
 
     // A shift landing further than this from the target it was aiming at
     // (as a fraction of maxRpm) is treated as an outlier and excluded from
-    // learning and stats alike (see gearLearnMinThrottle below for the more
+    // learning. The shift statistics do include it (see gearLearnMinThrottle below for the more
     // common case this doesn't catch). Without this one 72%-of-redline shift
     // moves the target by ~3.7% in a single step at the current learn rate.
     float shiftLearnOutlierBand = 0.10f;
@@ -955,7 +973,8 @@ struct GearDisplayConfig
     // panel's shift/rev-limiter flash) flashes this colour while ABS or TC
     // is actually intervening -- detected as the SDK's filtered (post-
     // electronics) brake/throttle sitting meaningfully below the raw input,
-    // since there's no direct "ABS/TC active" telemetry field.
+    // since there's no direct "ABS/TC active" telemetry field. The three
+    // colour values are not used any more; the threshold is.
     float absTcFlashR = 1.0f, absTcFlashG = 0.9f, absTcFlashB = 0.1f; // yellow
     float absTcThreshold = 0.05f;
     // rF2 also cuts throttle through the SAME filtered channel during a gear
@@ -1075,14 +1094,14 @@ struct TrackAlertConfig
     // before the warning clears -- so a car that just runs wide or a spin
     // that is over in a moment does not flash up.
     float dwellSeconds = 1.0f;
-    // Inside this distance the warning flashes.
+    // Not used: the warning no longer flashes (user, 2026-11-25).
     float flashWithinMeters = 200.0f;
     // Which sector has a yellow flag (needs local yellows on the server).
     bool showSectorYellow = true;
     // "PIT LIMIT 60 km/h" above the speed box once a pit stop is requested.
     bool showPitLimitReminder = true;
     // "Name: DRIVE-THROUGH (Speeding In Pitlane)" when another car is given
-    // a penalty, and for how long (PenaltyReplay.h).
+    // a penalty, and for how long.
     bool showOthersPenalties = true;
     float othersPenaltySeconds = 8.0f;
     // Text height (at 2160p, scaled with the dashboard) and the gap above
@@ -1100,13 +1119,13 @@ struct LapDeltaConfig
     // Positioned well clear of the in-game rearview mirror at the top --
     // increased from 0.18 to avoid overlap at various resolutions/mirror sizes.
     // The MiniSector strips anchored above it move along with it. Raised
-    // again from 0.30 to clear it by a further 2cm on a
+    // again from 0.30 at the user's request to clear it by a further 2cm on a
     // 32" 16:9 panel -- that screen is ~39.9cm tall, so 2cm is ~0.050 of
     // screen height. Then a further 1cm (~0.025) on top of that.
     float centerYFraction = 0.225f;
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -1120,7 +1139,7 @@ struct LapDeltaConfig
     // separate grey panel), so a bar thinner than its own text just looks
     // like the text is spilling out of it.
     float barHeightPx = 54.0f;
-    float numberGapPx = 6.0f;
+    float numberGapPx = 6.0f;   // Not used
     float textHeightPx = 41.6f;        // 20% smaller than the doubled 52.0
     float rowGapPx = 10.0f;            // between the stacked Session and Best rows
 
@@ -1252,7 +1271,7 @@ struct LapDeltaConfig
     // mode. Scale above governs the delta bar itself and no longer reaches
     // these two.
     float drsScale = 1.0f;
-    float bestScale = 1.0f;
+    float bestScale = 1.0f;   // Not used: kept so an INI that has it still loads (see LapDelta.cpp)
 
     // Small live readout of rF2's own lap-validity state (mCountLapFlag,
     // mPitState) below the bar -- added after a session where every lap
@@ -1277,10 +1296,10 @@ struct MiniSectorConfig
     // trackLength/count metres. Capped by MiniSectorStore::kMaxSegments.
     int segmentCount = 200;
 
-    // Width follows the delta bar's own (LapDeltaConfig::barWidthFraction) so
-    // the strips and the bar under them always line up, however that one is
-    // nudged. Set MatchDeltaBarWidth=0 to size them independently via
-    // widthFraction instead.
+    // Width, place and size always follow the delta bar's own (LapDeltaConfig),
+    // so the strips and the bar under them line up. The fields from here down
+    // to 'scale' are not used any more (see MiniSector::Draw); they are kept
+    // so an INI and a saved layout that have them still load.
     bool matchDeltaBarWidth = true;
     float widthFraction = 0.3333f;
     float centerXFraction = 0.5f;
@@ -1294,7 +1313,7 @@ struct MiniSectorConfig
 
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -1308,7 +1327,10 @@ struct MiniSectorConfig
     // LapDelta itself shows.
     bool useSessionReference = true;
 
-    // The colour scale is a fixed LADDER of rungs (scaleStepKmh, 2x, 3x, ...
+    // Not used, down to the labels' gap below (nor UseTriColorScale, TriMid,
+    // Neutral, MidFaster, MidSlower and NeutralDeadband further on): an older
+    // colour scale of the strip. Kept so an INI that has them still loads.
+    // The colour scale was a fixed LADDER of rungs (scaleStepKmh, 2x, 3x, ...
     // up to scaleStepCount rungs), not a value that fits smoothly to the
     // data -- full green/red saturation sits at +/- the SMALLEST rung that
     // still covers scalePercentile% of |speed delta| currently on screen
@@ -1418,7 +1440,7 @@ struct RelativeTimingConfig
     float posYFraction = 0.0f;
 
     // Panel size multiplier, dragged from the corner handle in layout mode
-    // (Ctrl+Shift+5) and clamped there to 0.5-2.5. Folded into this panel's
+    // (Ctrl+Shift+2) and clamped there to 0.5-2.5. Folded into this panel's
     // own uiScale, so text, padding, gaps and corner radii all scale in
     // exact proportion rather than the box growing around fixed-size text.
     float scale = 1.0f;
@@ -1436,10 +1458,9 @@ struct RelativeTimingConfig
     // A car a lap or more AHEAD of you (lapping you, or will).
     float lapUpR = 1.0f, lapUpG = 0.45f, lapUpB = 0.35f;            // red
 
-    // Gap-number colour follows the TREND, same idea as LapDelta's bar: a
-    // positive trend always means the gap is moving in the player's favour
-    // (closing on a car ahead, pulling away from one behind, or closing on
-    // the leader in the player's own row) -- one rule colours every row.
+    // Gap-number colour, judged once per sector (not from a trend any more):
+    // when the second of the two cars finishes the sector, green if you were
+    // faster through it, red if slower, purple for the session's best sector.
     float gainingR = 0.15f, gainingG = 1.0f, gainingB = 0.15f;      // green
     float losingR = 1.0f, losingG = 0.15f, losingB = 0.15f;         // red
 
@@ -1450,13 +1471,9 @@ struct RelativeTimingConfig
     float lapFasterR = 1.0f, lapFasterG = 0.15f, lapFasterB = 0.15f; // red -- their lap beat yours
     float lapSlowerR = 0.15f, lapSlowerG = 1.0f, lapSlowerB = 0.15f; // green -- yours beat theirs
 
-    // How often the gaining/losing colour re-judges direction: measured as
-    // (gap now - gap this many seconds ago) / that same span. The gap NUMBER
-    // itself updates continuously (every ~5Hz scoring tick, smoothly
-    // interpolated for display) -- only the colour is held to this cadence,
-    // so a short value keeps the colour changing in step with the number
-    // rather than visibly lagging behind it by however long the old, longer
-    // window took to next re-judge.
+    // No visible effect any more. The trend over this many seconds is still
+    // worked out, but nothing draws it since the colour is judged per sector
+    // (see above).
     float trendWindowSeconds = 0.5f;
 
     // In a race, a car on a DIFFERENT lap that is within this many seconds
@@ -1522,13 +1539,13 @@ struct RelativeTimingConfig
     int pitTimeMode = 0;
     bool showPenalties = true;
     // "DT" / "SG 10" on the red square instead of just the count, from the
-    // replay rF2 is recording (PenaltyReplay.h).
+    // replay rF2 is recording.
     bool showPenaltyKind = true;
     bool showTyreIcon = true;
     bool showClassLine = true;
     // Last 5 minutes of qualifying: time left to start a flying lap, in the header.
     bool showLastFlyer = true;
-    // Only cars of your own class, with class positions (Micha, 2026-12-14).
+    // Only cars of your own class, with class positions (a tester, 2026-12-14).
     bool ownClassOnly = false;
     // Decimals of lap times and gaps in the table, 1-3.
     int timeDecimals = 1;
@@ -1700,7 +1717,7 @@ struct BrakeCueConfig
     // OFF by default: it cannot tell a slow reaction from braking later than
     // the reference ON PURPOSE. Braking later and later as you find time
     // reads as an ever slower "reaction", so the beep moves earlier, the gap
-    // grows again, and it runs away. A fixed
+    // grows again, and it runs away (user, 2026-10-29). A fixed
     // leadTimeSec does not drift; the reference points themselves still move
     // later whenever a faster lap is recorded.
     bool adaptiveLeadTimeEnabled = false;
@@ -1764,8 +1781,8 @@ struct TyreTempsConfig
     // logged with the raw values so it can be checked. Flip here if the
     // labels turn out to be mirrored.
     bool swapInsideOutside = false;
-    int showMeans = 1;       // beside each tyre's bars: 0 nothing, 1 the zones' mean, 2 their max and min (Micha)
-    bool showCarcass = true; // carcass temperature under each tyre (Micha, 2026-12-14)
+    int showMeans = 1;       // beside each tyre's bars: 0 nothing, 1 the zones' mean, 2 their max and min
+    bool showCarcass = true; // carcass temperature under each tyre (a tester, 2026-12-14)
     // false: the last completed corner (peak surface temps, carcass at its
     // end). true: the temperatures right now.
     bool liveValues = false;
@@ -1782,9 +1799,8 @@ struct TyreTempsConfig
     float tailSeconds = 0.7f;
     float minCornerSeconds = 0.6f;
 
-    // Inside minus outside, in degrees C. Inside a little hotter than
-    // outside is the usual camber target; the band below is a starting
-    // guess, not a rule -- tune it to what works for the car.
+    // Not used. Inside minus outside, in degrees C: inside a little hotter
+    // than outside is the usual camber target; the band was a starting guess.
     float spreadGoodMinC = 3.0f;
     float spreadGoodMaxC = 15.0f;
 
@@ -1884,9 +1900,8 @@ struct TrackMapConfig
     // -- or purple when it matches or beats the
     // session's fastest time through that mini-sector by anyone in your
     // class (from every valid lap). The lap being driven colours as you go; the
-    // stretch still ahead shows the last lap, fainter. Wheel buttons step
-    // through the modes: deltaPrevButton back, deltaNextButton on, wrapping
-    // through off (0 = no button).
+    // stretch still ahead shows the last lap, fainter. Changed from the
+    // options list or with the wheel function "Track map colour".
     int   deltaColourMode = 0;   // 0 off, 1 PB, 2 SB, 3 session fastest
     int   deltaPrevButton = 0;   // review F299: unbound by default, like every other public button
     int   deltaNextButton = 0;
@@ -1944,7 +1959,7 @@ struct TrackMapConfig
 };
 extern TrackMapConfig g_trackMapConfig;
 
-// Plain rounded boxes for blanking out parts of the car's own in-car display
+// Plain square-cornered boxes for blanking out parts of the car's own in-car display
 // that compete with this overlay. Up to kMaxBoxes, each placed by its
 // top-left corner and sized in width and height independently in layout
 // mode (its corner handle). Drawn first, under every other panel. Shown or
@@ -1961,7 +1976,7 @@ struct CoverBoxConfig
     // The boxes' shade, 0 = black .. 1 = white -- their own, separate from
     // every other panel's background. A slider in the options list.
     float grey = 0.04f;
-    float cornerRadiusPx = 12.0f;
+    float cornerRadiusPx = 12.0f;   // Not used: the corners are drawn square
     float a = 1.0f; // opaque: it is there to hide things
 };
 extern CoverBoxConfig g_coverBoxConfig;
@@ -2052,10 +2067,10 @@ struct GForceConfig
     float centerYFraction = 0.80f;
     float scale = 1.0f;
     float maxG = 3.0f;        // the outer ring, g
-    bool ringLabels = true;   // g value on each ring (Micha, 2026-12-05)
+    bool ringLabels = true;   // g value on each ring (a tester, 2026-12-05)
     bool showTrail = true;    // a blur of where the dot has been
     float trailSeconds = 5.0f; // how long the blur takes to fade, 0.5..10 s
-    // Micha, 2026-12-14: dot smoothing, trail as a line, widths, vertical bar.
+    // A tester's additions, 2026-12-14: dot smoothing, trail as a line, widths, vertical bar.
     float smoothMs = 60.0f;    // dot smoothing, ms (20..400): higher = steadier, slower
     bool trailLine = false;    // trail as one fading line instead of the blur
     float gridWidth = 1.0f;    // thickness of rings and cross hairs, x the default (0.5..5)
@@ -2153,7 +2168,9 @@ namespace Config
     const char* SettingNote(const char* section, const char* key);
 
     // Reads the INI next to the DLL, writing a default one first if it's
-    // missing. Call once, from plugin Startup().
+    // missing, and adds the settings an older INI lacks. Call once, from
+    // plugin Startup(): the only place that writes the INI outside the
+    // Persist thread.
     void Load();
     // Backing colour/opacity of a box with no Background* keys of its own
     // ([section] BoxColorR/G/B/A).
@@ -2175,8 +2192,9 @@ namespace Config
 
     // Same single-key deferred write, for a position fraction -- used by the
     // drag-to-position layout mode and the keyboard nudges, so a panel moved
-    // in-game stays where it was put. Written with four decimals, which is
-    // finer than one screen pixel at any resolution anyone runs.
+    // in-game stays where it was put. Written with six significant digits
+    // (%.6g), which is finer than one screen pixel. Not a number / infinite
+    // values are refused.
     bool WriteFloat(const char* section, const char* key, float value);
 
     // Same deferred single-key write, for a word (the text font's name).
@@ -2185,7 +2203,7 @@ namespace Config
     // but not flushed yet, the value still waiting in the queue.
     void ReadStringLive(const char* section, const char* key, char* buf, size_t bufSize);
 
-    // Actually performs every write queued by WriteBool/WriteFloat above
+    // Actually performs every write queued by WriteBool/WriteFloat/WriteString
     // since the last call, in one batch, then clears the queue. This is the
     // ONLY place either of those touches disk, and it runs only on the
     // Persist thread, out of the car (the disk rule, Persist.cpp): a write
@@ -2213,6 +2231,7 @@ namespace Config
     // "?" rather than an unprintable byte.
     // A Ctrl-only key (ShortcutConfig::kCtrlOnly) comes back as "Ctrl+X".
     void KeyName(int vk, char* out, size_t outSize);
+    // key: a value from ShortcutConfig, so it may carry kCtrlOnly.
     // The whole key combination for on-screen text: "Ctrl+Shift+F5", "Ctrl+X",
     // or "Unassigned".
     void ShortcutText(int key, char* out, size_t n);
@@ -2227,6 +2246,10 @@ namespace Config
     // device other than the keyboard, or the file could not be found/parsed
     // -- all three read the same to a driver ("I do not have a keyboard key
     // for this"), so they are not distinguished on screen.
+    // Reads the file, so call it on Shortcuts' input thread only: on the
+    // render thread it was the best guess for 8-26 ms spikes (spike log,
+    // 2026-11-23; never proven). Always looks in the profile named "player"
+    // (review F223).
     void ReadToggleCursorKeyName(char* out, size_t outSize);
 
     // Same lookup as ReadToggleCursorKeyName, but returns the raw DirectInput

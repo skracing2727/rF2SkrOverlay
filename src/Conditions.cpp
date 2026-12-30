@@ -1,3 +1,4 @@
+// See Conditions.h.
 #include "Conditions.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -21,9 +22,9 @@ namespace
     std::deque<Sample> s_hist;   // one sample every kStep seconds, kKeep seconds kept
 
     const double kStep = 5.0;
-    const double kKeep = 660.0;
+    const double kKeep = 660.0;   // the longest trend (600 s, track temperature) plus a minute
 
-    // Value of the field kAgo seconds before the newest sample (or the oldest
+    // The sample 'ago' seconds before the newest one (or the oldest
     // there is if at least half that time is covered), else false.
     bool Ago(double ago, Sample& out)
     {
@@ -109,6 +110,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Compared with both the node in force and the next one (the game blends
     // between them), with hysteresis so it does not flicker; when hidden the
     // title stays with a status line (review F141).
+    // Over 6 C apart = not in force, back under 4 C = in force again.
     static bool s_gameInForce = true;
     if (ng > 0 && valid)
     {

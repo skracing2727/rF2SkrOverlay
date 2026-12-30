@@ -7,6 +7,9 @@ struct ScoringInfoV01;
 // from the garage to the line is measured on your own out laps, in any
 // session at this track, and kept in memory only. Until one was measured it
 // is estimated from the lap time.
+//
+// Drawn by RelativeTiming in the standings' header. Read() may be called from
+// any thread. All times in seconds.
 namespace LastFlyer
 {
     struct State

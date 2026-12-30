@@ -1,3 +1,6 @@
+// See GearDisplay.h for what this is and which thread calls what. In order:
+// the saved files, Update() (all detection and learning), the save and knob
+// functions, then the three draw functions.
 #include "GearDisplay.h"
 #include <initializer_list>
 #include "FfbGraph.h"
@@ -467,7 +470,8 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
         {
             double rawRate = (rpmNow - m_lastRpmForRate) / dtRate;
             if (rawRate < 0.0) rawRate = 0.0;
-            constexpr double kRateSmoothing = 0.2; // ~5 samples of time constant at this callback rate
+            // ~5 samples, about 0.05 s at rF2's ~100 telemetry calls a second.
+            constexpr double kRateSmoothing = 0.2;
             m_rpmRateSmoothed = m_rpmRateSmoothed * (1.0 - kRateSmoothing) + rawRate * kRateSmoothing;
         }
     }
@@ -477,7 +481,10 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
 
     // ABS/TC "active right now" isn't a direct telemetry field -- inferred
     // from the filtered (post-electronics) brake/throttle sitting
-    // meaningfully below what was actually pressed.
+    // meaningfully below what was actually pressed (absTcThreshold, 0.05 =
+    // 5% of the pedal travel; where that number came from: reason not found).
+    // The brake half only ever sees the game's own ABS driving aid; a car's
+    // built-in ABS needs the pressure check below.
     const double absCut = info.mUnfilteredBrake - info.mFilteredBrake;
     const double tcCut = info.mUnfilteredThrottle - info.mFilteredThrottle;
 
@@ -502,6 +509,12 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
     // still at its normal level. (All four lagging together is just the
     // pressure catching up with a fast pedal stab, not ABS.) Confirmed from
     // a logged test, 2026-10-21: dips to 10-30% of expected under ABS.
+    // So one wheel under 85% while another is over 95% is well clear of
+    // both. It stays a guess: it also needs mBrakePressure and the bias to be
+    // linear, which not every car's brakes are, and false alarms were
+    // reported on a car with ABS (2026-12-15). Hence the "ABS detection"
+    // switch (absFromPressure); off, only the driving aid above counts.
+    // PedalTrace.cpp has its own, different ABS check for the brake trace.
     bool absFromPressure = false;
     if (g_gearDisplayConfig.absFromPressure && info.mUnfilteredBrake > 0.05)
     {
@@ -511,6 +524,7 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
         {
             const double share = (w < 2) ? (1.0 - bias) : bias;
             const double expected = info.mUnfilteredBrake * share;
+            // Under 2% expected pressure the ratio is mostly noise: call it normal.
             ratio[w] = (expected > 0.02) ? info.mWheel[w].mBrakePressure / expected : 1.0;
         }
         double lo = ratio[0], hi = ratio[0];
@@ -574,6 +588,9 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
     constexpr double kMinPlausiblePitLimitKmh = 20.0;
     if (limiterOn)
     {
+        // Chosen with review F32, not measured. The band keeps out a car that
+        // is still slowing down to the limit; wider or shorter would let the
+        // old wrong values back in.
         constexpr double kPlateauBandKmh = 0.3;
         constexpr double kPlateauSeconds = 0.75;
         const bool pushing = info.mUnfilteredThrottle >= 0.95 && info.mUnfilteredBrake < 0.01;
@@ -659,6 +676,9 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
         // drops it (wantsToAccelerate) a moment before the gear changes.
         // Not if the cue timed out first (review F31): a shift after holding
         // the limiter is not a reaction to it.
+        // Known gap: m_shiftCueArmedET is not cleared by a gear change, so a
+        // second upshift within shiftReactionMaxSeconds of the first cue
+        // still counts as cued.
         const bool wasCued = m_shiftCuePending
             || (!m_shiftCueExpired && m_shiftCueArmedET > 0.0 && info.mElapsedTime - m_shiftCueArmedET >= 0.0
                 && info.mElapsedTime - m_shiftCueArmedET <= g_gearDisplayConfig.shiftReactionMaxSeconds);
@@ -704,7 +724,8 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
             m_state.shiftSampleCountByGear[fromGear] = m_shiftCountByGear[fromGear];
 
             // Outlier gate: a shift this far off the target is a different
-            // event (missed gear, lifting off a spinning wheel ...).
+            // event (missed gear, lifting off a spinning wheel ...). The band
+            // is a share of max RPM (0.10 = 10%); 0 switches the gate off.
             const double outlierBand = g_gearDisplayConfig.shiftLearnOutlierBand;
             if (!wasCued)
             {
@@ -720,7 +741,9 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
             {
                 // Landed late -> fire earlier next time, and the reverse.
                 // A fraction of the error each time, so one odd shift does
-                // not swing it; within ~0.3% is on target.
+                // not swing it; within ~0.3% is on target. Why these
+                // two values: reason not found.
+                // Clamped to -5%..+10% of max RPM (kCueCorrMin/Max).
                 constexpr double kToleranceFraction = 0.003;
                 constexpr double kLearnRate = 0.3;
                 double& corr = m_state.cueCorrectionByGear[fromGear];
@@ -840,6 +863,7 @@ void GearDisplayStore::Update(const TelemInfoV01& info)
                 if (leadRpm > m_state.maxRpm * kMaxLeadFraction) leadRpm = m_state.maxRpm * kMaxLeadFraction;
                 // Reaction-time lead, plus this gear's learned correction so
                 // the shift actually lands on the target.
+                // Never below half of max RPM, whatever the numbers say.
                 double cueRpm = targetRpm - leadRpm - gearCorr * m_state.maxRpm;
                 if (cueRpm < m_state.maxRpm * 0.5) cueRpm = m_state.maxRpm * 0.5;
                 cueActive = m_state.rpm >= cueRpm;
@@ -1201,22 +1225,23 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Three states, in priority order -- you can only usefully be told the
     // most urgent one at a time:
     //   purple: genuinely about to hit the PHYSICAL rev limiter. Checked
-    //     directly against maxRpm, never against the learned target, so it
-    //     can't be tuned away by the same adaptive learning that drives the
-    //     blue cue -- if the target has drifted somewhere leaving too little
-    //     margin, or you're holding a gear on purpose, this still fires.
+    //     directly against maxRpm, never against the shift target, so it
+    //     can't be tuned away by the setting that drives the blue cue -- if
+    //     the target leaves too little margin, or you're holding a gear on
+    //     purpose, this still fires.
     //   blue: the "shift now" cue. shiftCueActive is computed in
     //     GearDisplayStore::Update() (the telemetry thread), NOT from a
     //     fixed RPM fraction checked here: it fires LED BACK from the
-    //     learned target RPM by your own measured reaction time, so the
+    //     target RPM you set by your own measured reaction time, so the
     //     actual shift lands ON the target once you react to it (see
     //     GearDisplay.h's class comment).
-    //   red: getting close, nothing urgent yet -- SOLID, not flashing.
+    //   neutral / first gear: solid warning colours, see below.
     // Flashes the GEAR PANEL'S BACKGROUND, not the digit itself -- the
     // number stays a plain, always-legible white; the box is what flags it.
     float gearBgR = cfg.bgR, gearBgG = cfg.bgG, gearBgB = cfg.bgB;
-    // Neutral / first-gear warnings take priority over the RPM-based ones
-    // below: being in neutral or first gear is itself worth flagging
+    // The neutral warning takes priority over the RPM-based ones below (the
+    // first-gear one no longer does, see the order further down): being in
+    // neutral or first gear is itself worth flagging
     // regardless of what the RPM happens to be doing (idling in neutral is
     // never near the limiter, so the checks below would never fire for it
     // anyway) -- e.g. an accidental downshift to neutral, or forgetting
@@ -1267,11 +1292,11 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         gearBgR = cfg.firstGearWarnR; gearBgG = cfg.firstGearWarnG; gearBgB = cfg.firstGearWarnB;
     }
     // The solid-red "getting close, nothing urgent yet" state that used to
-    // sit here (cfg.shiftRpmFraction/cfg.shiftR) has been removed by
-    // request: the blue "shift now" cue above is the only timing
+    // sit here (cfg.shiftRpmFraction/cfg.shiftR) has been removed at
+    // the user's request: the blue "shift now" cue above is the only timing
     // aid wanted, and the extra red state ahead of it was just noise. The
-    // purple true-limiter warning above and the neutral/first-gear warnings
-    // below are unrelated states, kept as they were.
+    // purple true-limiter and the neutral/first-gear warnings above are
+    // unrelated states, kept as they were.
 
     // Same convention as the gear panel above: colour the BOX, never the
     // digits, so the number stays plain and always legible.
@@ -1362,8 +1387,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     else if (tcOn) strcpy_s(absTcBuf, "TC");
     // Pit limiter on: the box shows the whole time it is engaged (coloured
     // by speed vs the pit-lane limit, see below), not only during a cut.
-    // The pit-lane limit: the one set for this track, else the learned one.
-    // Yours for this track, else the track's own (its .gdb, TrackAiw.h),
+    // The pit-lane limit, km/h: yours for this track, else the track's own (its .gdb, TrackAiw.h),
     // else where the limiter has been seen to hold.
     const double trackPitKmh = TrackAiw::PitLimitKmh();
     const double pitLimitKmh = state.pitLaneLimitKmh > 0.0 ? state.pitLaneLimitKmh
@@ -1372,6 +1396,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // player's mInPits, not speed alone, so the pit-entry road before the lane
     // proper does not flash it.
     const bool inPitLane = g_tyreWear.PlayerInPits();
+    // 0.5 km/h of tolerance, so sitting right at the limit does not flash.
     const bool pitOverSpeed = (state.speedLimiterOn || inPitLane) && pitLimitKmh > 0.0 && state.speedMs * 3.6 > pitLimitKmh + 0.5;
     const bool pitBox = state.speedLimiterOn || pitOverSpeed;
     // "PIT LIMITER ON" spelled out (user, 2026-11-25; was just "PIT").
@@ -1387,7 +1412,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float absTcGapPx = cfg.absTcBoxGapPx * uiScale;
     // Half the gear digit's own text size -- this box just names which
     // system is intervening, it doesn't need to be as loud as the gear
-    // number itself, and the box itself was made narrower.
+    // number itself, and the user asked for the box itself narrower.
     const float absTcTextHeightPx = gearTextHeightPx * 0.5f;
     // Sized to the widest string it can ever hold, not to the live text, so
     // the box does not change width as ABS and TC come and go.
@@ -1418,11 +1443,11 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                          &g_gearDisplayConfig.scale, "Scale");
     }
 
-    // Pit limiter on: the ABS/TC box steps aside; the PIT LIMITER bar drawn
-    // across the whole dashboard row further down takes over.
-    // The full-width PIT LIMITER bar is retired (2026-11-21): the limiter now
-    // shows only as "PIT" flashing in the ABS/TC box, so gear and speed stay
-    // visible.
+    // The full-width PIT LIMITER bar that used to cover this whole row is
+    // retired (2026-11-21): the limiter now shows only as "PIT LIMITER ON" /
+    // "OVER SPEED" flashing in the ABS/TC box, so gear and speed stay visible.
+    // pitSquare is therefore always false and everything below that depends on
+    // it (and on pitBarPlaceholder) never runs. Left in, not needed.
     const bool pitSquare = false;
     if (pitSquare) {}
     else if (showAbsTc)
@@ -1458,10 +1483,8 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             else if (pitBox)
             {
                 // Pit limiter on: green at or under the pit-lane limit, red
-                // reading OVER SPEED above it. The limit is the one set for
-                // this track (wheel knob), else the one learned from driving
-                // with the limiter on (PitLimits\<car>_<track>.txt); with
-                // neither, amber.
+                // reading OVER SPEED above it; amber while no limit is known.
+                // Where the limit comes from: see pitLimitKmh above.
                 // Flashes the whole time the limiter is on; twice as fast
                 // while over the limit.
                 const bool fastBlink = TickBlink(cfg.blinkPeriodSeconds * 0.5) < 0.5f;
@@ -1563,6 +1586,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Warning lines above the dashboard: GearDisplay::DrawAlerts, called on
     // its own so they show with this panel hidden (review F47).
 
+    // RETIRED, never drawn (see pitSquare above).
     // Pit limiter engaged: one red-orange bar laid across the whole
     // ABS/TC + gear + speed row (in the line of sight, unlike a side box),
     // reading "PIT LIMITER" and speed minus the pit-lane limit. Flashes once
@@ -1884,7 +1908,8 @@ bool GearDisplay::DrawExtras(Renderer& renderer, int screenWidth, int screenHeig
     {
         // Car-wide average and 1st percentile, plus -- once the gear
         // currently engaged has shifts of its own on record -- that gear's
-        // own average, which is the number the cue is actually using.
+        // own average (what you did, not what the cue aims at: that is the
+        // target you set plus the learned timing).
         // The gear part is always there, so the line does not change length
         // (and the box size) at every gear change: in neutral -- which every
         // shift passes through -- it keeps the last gear's figure, and a
@@ -2139,7 +2164,8 @@ bool GearDisplay::DrawAlerts(Renderer& renderer, int screenWidth, int screenHeig
         drawLine(midX, "BLUE FLAG", true, 0.25f, 0.55f, 1.0f);
 
     // Penalty (user, 2026-11-24: the full line sat in the view for laps):
-    // the PENALTY line shows for 8 s when the count first appears or rises,
+    // the PENALTY line shows for 8 s when the count first appears or rises
+    // (it was 5 s until the kind and reason were added to the line),
     // then shrinks to a small red "P" / "P2" tag on the gear box's top-right
     // corner until it is served. Render thread only, so plain statics.
     {

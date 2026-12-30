@@ -1,3 +1,4 @@
+// See DamageStore.h.
 #include "DamageStore.h"
 #include "InternalsPlugin.hpp"
 #include <atomic>

@@ -13,7 +13,11 @@
 // rather than a truncated one that would load as garbage next session.
 //
 // Only ever called from the save thread (see Persist.cpp), never while
-// holding a lock that a game callback or the render thread takes.
+// holding a lock that a game callback or the render thread takes. (The one
+// exception is Persist::FlushAllNow's fallback when there is no save thread.)
+//
+// File names are part of the users' saved data: changing how a name is made
+// here means old files are no longer found.
 namespace StoreFile
 {
     // Room for any MAX_PATH path plus the ".tmp" suffix.

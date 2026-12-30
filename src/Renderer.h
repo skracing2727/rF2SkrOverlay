@@ -3,9 +3,19 @@
 #include <vector>
 #include <functional>
 
-// Minimal immediate-mode 2D shape renderer, drawn directly into the game's own
-// back buffer. No text, no images -- just colored triangles. Positions are
-// given in screen pixels and converted to NDC internally.
+// Minimal immediate-mode 2D renderer, drawn directly into the game's own back
+// buffer: colored triangles, and text from a font atlas. No images.
+//
+// How it is used: Overlay.cpp calls BeginFrame, every box calls the Add...
+// functions (which only append vertices to a list in memory), then EndFrame
+// uploads the lists and draws them in a few calls. Nothing is remembered
+// between frames unless a box does it: RenderThrottle.h replays a box's last
+// vertices, StaticBatch (below) keeps big shapes on the GPU.
+//
+// Units: screen pixels, x to the right, y DOWN, origin top left; converted to
+// NDC internally. Colours and alpha 0..1 (alpha may be above 1, see PackColor
+// in Renderer.cpp). Order: within a layer all shapes first, then all text;
+// see BeginTopLayer. Render thread only, no locks.
 class Renderer
 {
 public:
@@ -65,7 +75,9 @@ public:
 
     // Text is a separate textured batch (see EndFrame) -- shapes and text can
     // be freely interleaved in the same frame. 'pixelHeight' is the rendered
-    // glyph height in screen pixels. ASCII 32..126 only.
+    // glyph height in screen pixels, y the TOP of the text. The atlas holds
+    // ASCII 32..126; accented Latin letters are drawn without their accent,
+    // other scripts are left out.
     float MeasureText(const char* text, float pixelHeight) const;
     void AddText(float x, float y, const char* text, float pixelHeight, float r, float g, float b, float a, HAlign align = HAlign::Left);
     // Text turned 90 degrees anticlockwise, reading bottom to top. (x, y) is

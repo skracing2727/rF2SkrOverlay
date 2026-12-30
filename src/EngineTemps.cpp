@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdio>
 
+// What the box shows and its threads: see EngineTemps.h.
+
 namespace
 {
     std::atomic<float> s_water{ 0.0f };
@@ -16,7 +18,9 @@ namespace
     std::atomic<bool> s_overheating{ false };
     std::atomic<bool> s_valid{ false };
     // Learned normal: set once the engine has warmed up (both temperatures
-    // settled), then a slow average while driving at speed.
+    // settled), then a slow average while driving at speed. Not simply after
+    // a fixed time: a cold start then gave a normal far too low, and the box
+    // stayed amber all session (review 2026-12-23, map-perf1).
     std::atomic<float> s_waterNorm{ 0.0f };
     std::atomic<float> s_oilNorm{ 0.0f };
     std::atomic<bool> s_learned{ false };

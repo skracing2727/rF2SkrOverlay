@@ -3,20 +3,34 @@
 #include <vector>
 #include <utility>
 
-// Relative timing table: in a race, the leader (P1) plus a window of two
-// places ahead and two behind the player; in practice/qualy/warmup (where
-// "place" is just a best-lap ranking and says nothing about who is near you)
-// the physically closest cars instead. Deduplicated either way, so a small
-// field or a player near the front/back naturally shows fewer than the usual
-// 6 rows rather than padding with something meaningless.
+// The standings table and the gap box. The table shows the cars NEAREST you on
+// the track, ahead above you and behind below; in a race too, by default
+// (RelativeTimingConfig::raceTrackOrder), with the leader's row pinned on top.
+// With that off, a race shows a window of places around you instead. In
+// practice/qualy/warmup "place" is just a best-lap ranking and says nothing
+// about who is near you, so there it is always the nearest cars. The number of
+// rows is the user's "cars shown". The gap box shows the places just ahead of
+// and behind you, in your own class.
 //
-// Each row's "gap" is a TIME gap derived from a lap-distance -> time trace of
-// the player's own most recent complete lap: look up when that lap passed the
+// Which gap a row shows:
+//  - Race, car on your lap: rF2's own timing (the difference of the two cars'
+//    mTimeBehindLeader).
+//  - The "race interval": that plus whole laps, each worth the median of your
+//    recent laps (SteadyLapTime). In a race by places for every car, and always
+//    in a race for the pinned leader and the gap box.
+//  - Gap box outside a race: the difference of the two best laps, blank while
+//    either is missing.
+//  - Everything else, and the "+1L" rows: the track gap below.
+//
+// The TRACK GAP is a time gap derived from a lap-distance -> time trace of
+// the player's own last clean lap: look up when that lap passed the
 // player's current distance, look up when it passed the other car's, and the
 // difference is how many seconds of driving separate the two track positions.
+// Without a clean lap yet: the saved personal best's trace; without that
+// either: distance / current speed.
 //
-// The naive alternative -- (distance between the cars) / (current speed) --
-// is what this replaced, and it was badly wrong: the SAME physical separation
+// That last one -- (distance between the cars) / (current speed) -- is what
+// this replaced as the normal way, and it was badly wrong: the SAME physical separation
 // reads as a huge gap while you crawl through a chicane and a tiny one once
 // you are on the straight, so the number lurched around constantly with no
 // real change in the race situation. Dividing by a single instantaneous speed
@@ -24,9 +38,13 @@
 // actual lap accounts for the corners and straights genuinely lying between
 // the two cars.
 //
-// The SDK's own mTimeBehindLeader isn't usable either -- it only refreshes
-// when a car crosses the start/finish line, which left the table looking
-// frozen most of the time.
+// Why not mTimeBehindLeader everywhere: it says how far apart two cars are in
+// the race, not on the track, and means nothing outside a race. (An early
+// note here said it only refreshes at the start/finish line; that was a guess,
+// never measured.)
+//
+// Everything is worked out on the scoring thread (OnScoring) and copied out
+// under a lock; the render thread only draws. Nothing is saved to disk.
 class RelativeTimingStore
 {
 public:
@@ -114,7 +132,10 @@ public:
         // row shows the number that would otherwise have lived there
         // (gap between the player and the leader), via this same formula.
         double gapSeconds = 0.0;
-        double trendPerSecond = 0.0; // d(gapSeconds)/dt, see RelativeTiming.cpp for sign convention; always 0 for the player's own row
+        // d(gapSeconds)/dt; always 0 for the player's own row. Worked out but
+        // not shown: the gap's colour is judged per sector (sectorVerdict).
+        // The same goes for trackRelativeTrendPerSecond above.
+        double trendPerSecond = 0.0;
         LARGE_INTEGER updatedAt = {};
 
         // For smooth (rather than steppy) display: gapSeconds above is the

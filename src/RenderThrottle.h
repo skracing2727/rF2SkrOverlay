@@ -11,11 +11,16 @@
 // last real frame's output on the frames in between, skipping the
 // sprintf/MeasureText/tessellation work on those skipped frames.
 //
-// Radar, the side proximity bars and the pedal trace are deliberately NOT
-// throttled -- they track fast-changing positions/timing where a lower rate
-// would be visible.
+// Radar, the side proximity bars, the pedal trace and the brake cue are
+// deliberately NOT throttled -- they track fast-changing positions/timing
+// where a lower rate would be visible or, for the brake cue, would delay a
+// timing-critical cue. The pedal trace was tried at 60 Hz (26.11.22.5/.6): its
+// lines jumped and flickered at 144 fps, so it draws every frame again.
 //
 // One instance per widget, held as a function-local static in its Draw().
+// Render thread only. Put TryReplay AFTER the widget's own "am I switched on"
+// checks: a replay before them keeps a hidden box on screen. It saves building
+// the vertices, not uploading them.
 //
 // Staggered (2026-11-24): each instance starts its schedule at a different
 // fraction of its interval (golden-ratio steps), so throttles on the same
@@ -33,7 +38,7 @@ public:
     // click that changes what the box shows).
     void ForceNext() { m_force = true; }
 
-    // Call first, before anything else in Draw(). Returns true if this frame
+    // Call before any drawing work in Draw(). Returns true if this frame
     // is not due for a real update -- the last captured geometry has already
     // been replayed into 'renderer' and the caller should return immediately
     // without doing any of its own work. Returns false if it's due: proceed

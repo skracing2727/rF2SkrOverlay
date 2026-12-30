@@ -1,3 +1,4 @@
+// Present-to-display time from DXGI frame statistics. Method: FrameLatency.h.
 #include "FrameLatency.h"
 #include "Log.h"
 #include <Windows.h>
@@ -40,8 +41,10 @@ namespace
     }
 
     FrameLatency::UnavailableReason g_reason = FrameLatency::UnavailableReason::None;
-    // Required run of consecutive INVALID_CALLs before concluding it's the
+    // Required run of consecutive "not fullscreen" errors (see
+    // OnAfterPresent for the two codes) before concluding it's the
     // window mode and not just a one-off around a mode switch/focus change.
+    // 30 is a chosen count: about 0.2 s at 144 fps.
     int g_consecutiveInvalidCall = 0;
     const int kInvalidCallThreshold = 30;
 

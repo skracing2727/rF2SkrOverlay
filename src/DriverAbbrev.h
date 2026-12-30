@@ -7,7 +7,7 @@
 // DriverAbbrev::ScoringInfoV01 rather than referring to the SDK one.
 struct ScoringInfoV01;
 
-// Three-letter driver codes (VER, HAM, LEC) for labelling car dots on the
+// Three-letter driver codes (Smith = SMI) for labelling car dots on the
 // track map, and for any table too narrow to carry a full name.
 //
 // The abbreviation itself is the easy half. Two things make this worth its
@@ -16,8 +16,8 @@ struct ScoringInfoV01;
 // UNIQUENESS. Two drivers must never share a code, or the map lies about who
 // is where. Codes are therefore assigned against the WHOLE field at once,
 // with collisions resolved by falling back through a fixed ladder of
-// alternatives (Michael and Ralf Schumacher become MSC and RSC rather than
-// both being SCH).
+// alternatives (of Anna and Bert Schumann the first, in order of car ID,
+// keeps SCH and the second becomes BSC, or ASC if it is Anna).
 //
 // STABILITY. rFactor 2 REORDERS ScoringInfoV01::mVehicle[] between ticks --
 // generally by running order -- as CarState.h already documents. Resolving
@@ -29,10 +29,14 @@ struct ScoringInfoV01;
 //
 // The renderer's font atlas is ASCII 32..126 only, and Renderer::AddText
 // silently SKIPS anything outside it rather than drawing a placeholder. So
-// "Raikkonen" spelled with the real glyphs would abbreviate to RIK -- wrong,
-// and wrong invisibly. Names are therefore folded to ASCII first, accepting
+// "Muller" spelled with its umlaut would abbreviate to MLL -- wrong, and
+// wrong invisibly. Names are therefore folded to ASCII first, accepting
 // either UTF-8 or Windows-1252 input since which one rFactor 2 hands over
 // has not been confirmed.
+//
+// Threads: OnScoring = scoring thread; everything else may be called from the
+// render thread. One lock guards the field; the first OnScoring creates it,
+// until then the lookups simply answer "unknown". Nothing on disk.
 namespace DriverAbbrev
 {
     // Called from the scoring thread every tick. Cheap when nothing has
@@ -98,7 +102,7 @@ namespace DriverAbbrev
 
     void Clear();
 
-    // The name folded to printable ASCII with its case kept ("Kimi Raikkonen"),
+    // The name folded to printable ASCII with its case kept ("Zoe Muller"),
     // for tables that show the full name. Pure function, any thread.
     void FoldToAscii(const char* src, char* out, size_t outSize);
 }

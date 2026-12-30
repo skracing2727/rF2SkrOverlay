@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstdio>
 
+// What the box shows: see WearSpread.h. The numbers come from TyreWear.
+
 namespace
 {
     const char* const kWheel[4] = { "FL", "FR", "RL", "RR" };
@@ -152,6 +154,9 @@ bool WearSpread::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     }
 
     // The worst tyre on its own scale, with this lap's wear so far.
+    // NOTE: haveLineFreeze never goes back to false after the first line, and
+    // unlike FuelTyrePanel this does not check lineCrossedAt, so with
+    // TyreFreezeAfterLineSeconds above 0 'live' is last lap's final value.
     const TyreWearStore::WearDistribution& d = st.distribution[worst];
     const TyreWearStore::WheelState& live = st.haveLineFreeze ? st.frozenWheel[worst] : st.wheel[worst];
     sprintf_s(title, "Worst %s", kWheel[worst]);

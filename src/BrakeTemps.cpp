@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdio>
 
+// What the box shows and its threads: see BrakeTemps.h.
+
 namespace
 {
     // Published to the render thread. Wheel order FL, FR, RL, RR (rF2's).
@@ -150,7 +152,8 @@ void BrakeTemps::OnTelemetry(const TelemInfoV01& info)
     if (!logged && any) { logged = true; Log::Write("BrakeTemps: first telemetry FL %.0f FR %.0f RL %.0f RR %.0f", t[0], t[1], t[2], t[3]); }
 
     // Lap rollover: publish the finished lap's min/max if it was a real lap
-    // (started at a known line crossing and over 20 s long).
+    // (its start time is known and it was over 20 s long). A lap joined
+    // halfway also passes: its start time is known, the first part not seen.
     if (info.mLapNumber != s_lapNumber)
     {
         const bool full = s_curAny && s_lapNumber >= 0 && s_lapStartET >= 0.0

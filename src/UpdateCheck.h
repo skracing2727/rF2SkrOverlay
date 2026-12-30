@@ -4,10 +4,10 @@
 // latest, so the menus can say when a newer one is out.
 //
 //  - One HTTPS GET to api.github.com/repos/skracing2727/rF2SkrOverlay/
-//    releases/latest on its own short-lived thread, started from Startup();
-//    nothing on the render, telemetry or scoring threads, nothing written to
-//    disk. The answer's "tag_name" ("v26.11.17.3") is compared with
-//    RF2RO_VERSION.
+//    releases/latest on its own short-lived thread, started from Startup(),
+//    or when the check is switched on in the on/off list; nothing on the
+//    render, telemetry or scoring threads, nothing written to disk. The
+//    answer's "tag_name" ("v26.11.17.3") is compared with RF2RO_VERSION.
 //  - Nothing is sent but the request itself (GitHub sees the IP address, as
 //    for any web page). Nothing is downloaded or installed.
 //  - Any failure (offline, firewall, GitHub down, rate limit) is logged once
@@ -15,6 +15,7 @@
 //  - [Updates] CheckForUpdates=0 turns it off.
 namespace UpdateCheck
 {
+    // Does nothing when switched off or when the check already ran.
     void Start();
     // Aborts a request still in flight and waits (briefly) for the thread,
     // so the DLL is never unloaded under it.

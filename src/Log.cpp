@@ -1,3 +1,4 @@
+// Log buffer in memory and its writing to disk; see Log.h for the rules.
 #include "Log.h"
 #include "Persist.h"
 #include "RealtimeState.h"
@@ -14,8 +15,9 @@ namespace
 {
     char g_logPath[MAX_PATH] = {};
     CRITICAL_SECTION g_lock;
-    // Serialises the file writers (Persist thread, render-hook crash handler)
-    // so their chunks never interleave and a requeue keeps the order.
+    // Serialises the file writers so their chunks never interleave and a
+    // requeue keeps the order. Normally only the save thread writes; without
+    // one, Persist::FlushAllNow runs the pass on its caller's thread.
     CRITICAL_SECTION g_writeLock;
     bool g_ready = false;
 
@@ -142,7 +144,8 @@ void Log::Write(const char* fmt, ...)
 
     // Never any disk access here (the disk rule, Persist.cpp). Out of the
     // car, ask the Persist thread for a pass so the line still reaches the
-    // file within about a second; while driving it waits for the car to stop.
+    // file within about a second; while driving it waits for the next line
+    // crossing or for the car to be left.
     if (!g_inRealtime)
         Persist::RequestAll();
 }
@@ -154,8 +157,7 @@ void Log::FlushBuffered()
 
     // Swap the chunk list out under the lock (a few pointers), write with
     // the lock released, so a thread logging meanwhile never waits for the
-    // disk. Only the Persist thread and the render hook's crash handler call
-    // this; g_writeLock keeps the two from writing at once.
+    // disk.
     EnterCriticalSection(&g_writeLock);
     std::vector<std::unique_ptr<Chunk>> toWrite;
     EnterCriticalSection(&g_lock);

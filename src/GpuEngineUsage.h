@@ -2,10 +2,11 @@
 
 // The game's GPU 3D-engine utilization %, via the same OS "GPU Engine"
 // performance counters Task Manager's own GPU graph (and tools built on
-// PresentMon-adjacent data) read -- NOT the D3D11 timestamp-query approach
-// PerfStats.cpp uses for CPU/GPU frame *pacing*. Only this process's 3D
-// engines on rF2's own adapter are read (busiest engine, 0-100); if none can
-// be told apart, every process's are.
+// PresentMon-adjacent data) read -- NOT D3D11 timestamp queries, which were
+// tried for the performance line and dropped (only the benchmark box still
+// uses them, with a warning on screen). Only this process's 3D engines on
+// rF2's own adapter are read (busiest engine, 0-100); if none can be told
+// apart, every process's are.
 //
 // That distinction matters: a Present-to-Present GPU timestamp interval
 // includes any idle/wait time the GPU spends pacing to a frame cap or
@@ -24,8 +25,8 @@ namespace GpuEngineUsage
 
     void Shutdown();
 
-    // Cheap-ish; call at the perf overlay's own refresh cadence (not every
-    // frame). Poller thread only.
+    // Slow (about 6 ms when it ran on the render thread, 2026-11-23): stats
+    // poller thread only.
     void Poll();
 
     // 0-100, the busiest 3D engine. False until the first successful poll.

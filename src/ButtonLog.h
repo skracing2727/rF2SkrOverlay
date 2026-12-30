@@ -14,7 +14,8 @@ class Renderer;
 //
 // The buttons are read by the Shortcuts input thread (DirectInput, ~100 Hz,
 // every controller); it calls OnPress for each new press and OnControllerJson
-// when rF2's controller file changed. Nothing here touches the disk.
+// when rF2's controller file changed. The box is drawn on the render thread; one
+// lock guards the lines and bindings. Nothing here touches the disk.
 namespace ButtonLog
 {
     bool Wanted();                                        // box on: the input thread reads the wheel for it

@@ -1,3 +1,5 @@
+// Every car's position for the radar and side bars: see CarState.h for the
+// method, the axes and the threads.
 #include "CarState.h"
 #include "CarModel.h"
 #include "InternalsPlugin.hpp"
@@ -162,7 +164,9 @@ void CarStateStore::Update(const ScoringInfoV01& info)
             e.x = v.mPos.x;
             e.z = v.mPos.z;
 
-            // mOri[2] is the row mapping local forward into world space.
+            // mOri[2] is the matrix row that gives world Z. Used only for
+            // rotating into the player's axes (CarState.h) and for the angle
+            // between two cars, not as a compass heading.
             e.heading = atan2(v.mOri[2].x, v.mOri[2].z);
 
             e.isPlayer = v.mIsPlayer != 0;
@@ -301,6 +305,7 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
 
     EnterCriticalSection(&m_lock);
 
+    // First the scoring path (the fallback; the telemetry path follows below).
     // How long the two most recent real samples were apart, and how far
     // into that window "now" falls. Rendering is deliberately one interval
     // BEHIND the newest sample (frac in [0,1] interpolates strictly between
@@ -363,6 +368,8 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
     // The delay follows the slowest car's sample spacing: opponents' telemetry
     // comes slower than the player's, and a fixed 40 ms left their render time
     // outside their last pair, so they held then jumped (user, 2026-11-26).
+    // Hence 1.5 spacings plus 10 ms, never under 40 ms, and never over 300 ms,
+    // or one slow car would hold everybody back.
     double maxDt = 0.0;
     for (int k = 0; k < m_telemCount; ++k)
         if (nowQpc.QuadPart - m_telem[k].t <= telemFresh && m_telem[k].dtAvg > maxDt)
@@ -413,7 +420,8 @@ int CarStateStore::Read(CarPos* out, int maxCars, double& outPlayerHeading, bool
             out[i].z = cur.z;
             out[i].heading = cur.heading;
         }
-        // Fresh telemetry for this car: use it as-is (~50 Hz, no 0.2 s lag).
+        // Fresh telemetry for this car replaces the scoring position: the two
+        // samples around the common time renderET, interpolated.
         float telemSpeed = -1.0f;
         for (int k = 0; k < m_telemCount; ++k)
         {

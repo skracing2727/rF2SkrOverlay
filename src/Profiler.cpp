@@ -1,3 +1,5 @@
+// The per-module cost totals, the "DLL cost" panel and the spike lines in the
+// log ([DllCost] LogSpikes). How the timing works: Profiler.h.
 #include "Profiler.h"
 #include "RenderThrottle.h"
 #include "Renderer.h"

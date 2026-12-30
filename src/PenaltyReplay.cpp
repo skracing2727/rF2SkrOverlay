@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+// What this reads, why, and its threads: see PenaltyReplay.h.
+
 namespace
 {
     const double kMaxAheadSeconds = 60;  // a record this far past the session clock is an earlier run's

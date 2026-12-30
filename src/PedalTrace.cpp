@@ -1,3 +1,5 @@
+// See PedalTrace.h. Update() does all the detection (telemetry thread), Draw()
+// the graph (render thread, every frame).
 #include "PedalTrace.h"
 #include "FfbGraph.h"
 #include "InternalsPlugin.hpp"
@@ -16,14 +18,14 @@ PedalTraceStore g_pedalTrace;
 namespace
 {
     // Layout, colors, and slip thresholds now live in g_pedalConfig
-    // (Config.h/.cpp), loaded from rF2RadarOverlay.ini next to the DLL. Sample
+    // (Config.h/.cpp), loaded from the INI next to the DLL. Sample
     // rate stays here since the history buffer's fixed size (PedalTrace.h) is
     // tied to it at compile time.
 
     // Sample at a fixed rate so the horizontal axis is real time regardless of
-    // how often the game happens to call the telemetry callback. Matched to your
-    // 144Hz refresh so the trace updates every rendered frame, not just some of
-    // them.
+    // how often the game happens to call the telemetry callback. Matched to a
+    // 144Hz screen. It is an upper limit only: at rF2's usual ~100 calls a
+    // second every call becomes a sample (see kHistory in PedalTrace.h).
     const double kSampleIntervalSec = 1.0 / 144.0;
 }
 
@@ -77,6 +79,9 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
             const double f = fabs(info.mWheel[w].mLongitudinalForce);
             if (w < 2) m_driveForceFront += f; else m_driveForceRear += f;
         }
+        // 1000 samples = about 10 s flat out, so one bump or gear change does
+        // not decide it. Under 20% of the force at the front = rear drive,
+        // over 80% = front drive, between = all four.
         if (++m_driveSamples >= 1000)
         {
             const double total = m_driveForceFront + m_driveForceRear;
@@ -209,7 +214,7 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     // channels; peak-held for lockup/spin so a brief slip event between
     // 144Hz commits can't be missed entirely.
     m_accThrottleRaw += info.mUnfilteredThrottle;
-    // No ABS/TC below ~5 km/h (Micha, 2026-12-05: pink ABS marks while
+    // No ABS/TC below ~5 km/h (reported by a tester, 2026-12-05: pink ABS marks while
     // rolling backwards in neutral at 0-1 km/h). The aids do nothing there and
     // brake pressure lagging the pedal read as ABS: draw actual = raw.
     const double kAidMinSpeedMs = 1.4;
@@ -217,11 +222,20 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     m_accThrottleActual += aidsPossible ? info.mFilteredThrottle : info.mUnfilteredThrottle;
     m_accBrakeRaw += info.mUnfilteredBrake;
     {
-        // Brake after ABS (Micha, 2026-12-14), from the wheel brake pressure. The pressure/pedal
+        // Brake after ABS (reworked 2026-12-14 after a tester's report), from the wheel brake pressure. The pressure/pedal
         // ratio is learned per pedal level (m_presRatio) with the pedal held
         // steady; ABS shows as the pressure falling below what that pedal
         // level normally gives. While the pedal is still rising the pressure
         // lags it, which must not read as ABS, so that moment is skipped.
+        //
+        // It is a guess and still gives false alarms: rF2 reports no ABS at
+        // all. In a simulation of cars without ABS the old single ratio was
+        // wrong for 59-94% of the braking time, this one for 21-66%, at the
+        // price of catching 74% of real ABS instead of 100%. The per-car
+        // "AbsTrace" switch turns it off.
+        // Known weak spot: a quick RELEASE of the pedal is not skipped. The
+        // pressure then falls faster than m_brakeLag does, which looks the
+        // same as ABS (seen in a log, 2026-12-29).
         const double raw = info.mUnfilteredBrake;
         double pres = 0.0;
         for (int w = 0; w < 4; ++w) pres += info.mWheel[w].mBrakePressure;
@@ -230,6 +244,9 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
         double dt = info.mDeltaTime;
         if (!(dt > 0.001)) dt = 0.001;
         if (dt > 0.05) dt = 0.05;
+        // 0.08 s stands for the hydraulic lag between pedal and pressure;
+        // 0.05 s smooths the pressure to see whether it is rising. How the
+        // two were chosen: reason not found. They are not learned per car.
         m_brakeLag += (raw - m_brakeLag) * (1.0 - exp(-dt / 0.08));
         m_presSlow += (pres - m_presSlow) * (1.0 - exp(-dt / 0.05));
 
@@ -505,7 +522,7 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     // The render thread's own copy of the history, kept between frames so
     // each frame copies under the telemetry lock only what is new (it used to
-    // copy all 1440 samples). Sample number n is at ring[n % kHistory].
+    // copy all of it every frame). Sample number n is at ring[n % kHistory].
     static PedalTraceStore::Sample ring[PedalTraceStore::kHistory];
     static long long s_total = 0;
     int rawCount = g_pedalTrace.ReadNew(ring, s_total);

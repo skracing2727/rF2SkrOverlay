@@ -1,3 +1,4 @@
+// See FfbLevel.h.
 #include "FfbLevel.h"
 #include "RenderThrottle.h"
 #include "FfbGraph.h"
@@ -101,6 +102,7 @@ void FfbLevel::OnForce(double value)
 
 void FfbLevel::OnSpeed(double mps)
 {
+    // Over 3 m/s: standing in the box would fill the lowest step.
     s_moving.store(mps > 3.0, std::memory_order_relaxed);
 }
 
@@ -235,8 +237,9 @@ bool FfbLevel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         return true;
     RenderThrottle::Capture throttleCapture(s_throttle, renderer);
 
-    // Peak-hold the live value ~0.3 s, then let it fall, so the number and
-    // bar are readable instead of flickering at 400 Hz.
+    // Up at once, then falling towards the live value with a 0.3 s time
+    // constant (no hold), so the number and bar are readable instead of
+    // flickering at 400 Hz.
     static LARGE_INTEGER prev = {};
     static float held = 0.0f;
     LARGE_INTEGER now, freq;

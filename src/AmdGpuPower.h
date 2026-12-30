@@ -4,16 +4,18 @@
 // installed by the AMD driver -- loaded dynamically here, no SDK/link-time
 // dependency, so this is a silent no-op on a non-AMD system).
 //
-// Unlike PerfStats.cpp's CPU/GPU frame time (D3D11 timestamp queries, works
-// on any GPU vendor), real power-draw numbers only exist behind each GPU
-// vendor's own proprietary API (ADL for AMD, NVAPI for NVIDIA) -- there is
-// no vendor-neutral D3D/DXGI call for this. AMD-only by design.
+// Unlike the CPU/GPU frame times (any GPU vendor), real power-draw numbers
+// only exist behind each GPU vendor's own proprietary API (ADL for AMD, NVAPI
+// for NVIDIA) -- there is no vendor-neutral D3D/DXGI call for this. AMD-only
+// by design, and only shown when rF2 itself draws on an AMD card.
 //
-// PMLog sensor coverage (which of ASIC/board/graphics power is reported)
-// varies by GPU generation and driver version -- this reads whichever of
-// ASIC power, board power, then graphics power the driver actually reports
-// as supported, in that preference order, and is otherwise unverified
-// until tested on real hardware.
+// PMLog sensor coverage varies by GPU generation and driver version -- this
+// reads the first of ASIC, board, graphics (GFX) and SOC power the driver
+// reports as supported, in that order. The numbers are therefore not the same
+// thing on every card. An RX 9070 XT gives board power (log, 2026-12-29).
+//
+// Threads: Init and Shutdown on the plugin's Startup/Shutdown, Sample on the
+// stats poller (PerfStats.cpp), GetPowerWatts on the render thread.
 namespace AmdGpuPower
 {
     // Loads atiadlxx.dll and creates an ADL2 context. Safe to call multiple

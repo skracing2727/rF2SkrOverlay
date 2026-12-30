@@ -1,6 +1,10 @@
 #pragma once
 #include <Windows.h>
 
+// Everything the driver operates: the panels' on/off state and hotkeys, the
+// shortcut list, the wheel controls (knob box, stick menus, quick chat) and the
+// on-screen messages.
+//
 // Per-element visibility, driven by Ctrl+Shift+<letter> hotkeys whose letters
 // are all configurable in the INI ([Shortcuts]; "Ctrl+X" there = without Shift).
 //
@@ -19,7 +23,12 @@
 // drawn in the same pass). Reading the keyboard and wheel buttons, sending
 // the rotary menu's key presses and reading rF2's Controller.JSON happen on
 // Shortcuts' own input thread, which hands the results over through atomics
-// (and one small lock), so a frame never waits on any of them.
+// (and small locks held only for a copy), so a frame never waits on any of them.
+//
+// Path of a wheel press: DirectInput -> input thread (JoyThreadProc) counts it in
+// g_slotAdj -> Poll (render thread) applies it to the function that control has:
+// it changes a setting of ours, or queues a key press that the input thread
+// sends to rF2 (SendInput), because the plugin API cannot change car settings.
 class Renderer;
 
 namespace Shortcuts
@@ -34,14 +43,14 @@ namespace Shortcuts
         BestDelta,        // PB (all-time) delta row
         MiniSector,       // delta-speed strip
         RelativeTiming,
-        FuelTyre,
+        FuelTyre,         // not used: was the master switch of the three fuel/tyre boxes
         BrakeCue,         // brake cue info AND its beep
         Drs,              // DRS "OPEN DRS"/"DRS ENGAGED" sign AND its beep
         Clock,
         SideBar,          // side proximity bars -- independent of the radar itself
-        // Independent toggles for the three FuelTyre boxes. FuelTyre above
-        // remains a master switch for all three at once; these let just one
-        // or two be hidden without taking down the whole panel.
+        // Independent toggles for the fuel, tyres and brake bias boxes. (The
+        // old switch for all three made these rows look as if they did not
+        // work, so it was taken out; see Overlay.cpp.)
         FuelPanel,
         TyresPanel,
         BrakeBiasPanel,
@@ -78,8 +87,7 @@ namespace Shortcuts
     // plugin costs one branch per frame and paints nothing but its own
     // toast, which has to keep working or the key could not be found again.
     bool OverlayEnabled();
-    // HUD drawn even out of the car (Ctrl+Shift+A).
-    // The shortcut list is open.
+    // The shortcut list is open. The driving panels then draw out of the car too.
     bool ListOpen();
     // Layout mode's close button: whether the panel layout mode labels 'name'
     // has an on/off switch in the shortcut list, and switching it off there
@@ -105,7 +113,7 @@ namespace Shortcuts
     bool MessageShowing();
 
     // Called when the player starts actually driving, which arms the one-off
-    // "press Ctrl+Shift+I for shortcuts" hint. Safe to call every frame --
+    // hint naming the list and layout-mode keys. Safe to call every frame --
     // only a false->true transition arms it, so the hint appears on getting
     // in the car and not again on every subsequent frame.
     void NoteRealtime(bool inRealtime);

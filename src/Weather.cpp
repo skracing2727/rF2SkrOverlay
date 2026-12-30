@@ -1,3 +1,5 @@
+// See Weather.h. In order: the list of circuits, the web request, a very small
+// JSON reader, the two fetches, the thread, then what the other threads call.
 #include "Weather.h"
 #include "EcoThread.h"
 #include "InternalsPlugin.hpp"
@@ -19,7 +21,10 @@
 namespace
 {
     // Circuits by a lower-case piece of rF2's track name -> real coordinates.
-    // First match wins, so more specific names come first. Add or override
+    // First match wins, so more specific names come first. (Not fully true:
+    // "spa" is first and also matches inside "Spain", so a Spanish circuit
+    // with its country in the name gets Spa's weather unless set in the INI.)
+    // Add or override
     // any track in the INI: [Conditions] CoordsLat_<track>= / CoordsLon_<track>=
     // (track name with anything not a letter or digit as '_').
     struct Circuit { const char* key; double lat, lon; };
@@ -94,6 +99,8 @@ namespace
         bool ok = false;
         HINTERNET ses = WinHttpOpen(L"rF2SkrOverlay", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!ses) return false;
+        // Milliseconds: name lookup, connect, send, receive. Only this thread
+        // waits for them; Shutdown() has its own limit.
         WinHttpSetTimeouts(ses, 3000, 3000, 5000, 5000);
         HINTERNET con = WinHttpConnect(ses, host, port, 0);
         HINTERNET req = con ? WinHttpOpenRequest(con, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,

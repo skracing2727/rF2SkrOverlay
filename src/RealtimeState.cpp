@@ -1,3 +1,7 @@
+// The shared flags of RealtimeState.h, and VehicleKey: finding out which car
+// MODEL the player drives. The scoring thread asks, one worker thread looks it
+// up in rF2's own web interface on this PC, the scoring thread publishes the
+// answer, any thread reads it. The purpose and history are in RealtimeState.h.
 #include "RealtimeState.h"
 #include "EcoThread.h"
 #include <Windows.h>
@@ -53,8 +57,14 @@ namespace
     std::string g_resModel;        // "" = no match / not reachable
     char g_resWhy[96] = "";
 
-    const INTERNET_PORT kRestPort = 5397;           // rF2's default WebUI port
+    // rF2's default WebUI port. Fixed: with another port set in the game the
+    // lookup fails and the entry name is used as the key.
+    const INTERNET_PORT kRestPort = 5397;
+    // The list holds every installed car, so it can be large; this only stops
+    // a broken answer from filling the memory.
     const size_t kMaxBody = 64u * 1024u * 1024u;
+    // How long the scoring thread keeps the old key before it settles for the
+    // entry name. Has to fit the request's own time limits (FetchCarList).
     const ULONGLONG kAnswerWaitMs = 3000;
 
     void Publish(const char* car, const char* cls, const char* why)
@@ -299,6 +309,8 @@ void VehicleKey::Init()
     g_stop.store(false);
     if (!g_wake)
         g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    // Only the first of the two lines below belongs to the if; the second
+    // does nothing when there is no thread.
     if (g_wake)
         g_thread = CreateThread(nullptr, 0, WorkerProc, nullptr, 0, nullptr);
         MakeThreadEfficient(g_thread);

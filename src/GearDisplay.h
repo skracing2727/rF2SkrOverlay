@@ -3,21 +3,31 @@
 #include <atomic>
 #include <string>
 
+// In: the player's own telemetry (Update). Out: the drawn boxes, the learned
+// files in PitLimits\, PitLaneLimits\ and ShiftTargets\ next to the DLL, and
+// State, which other modules may Read() too.
+// Threads: Update = telemetry callback. Draw/DrawExtras/DrawAlerts and the
+// two knob functions = render thread. FlushIfDirty/FlushSettingsIfDirty =
+// save thread. m_lock guards m_state and the save slots; no disk work is
+// ever done while holding it.
+//
 // Dashboard: current gear + speed on a dark panel (styled after the native
 // in-game HUD's digital display, positioned lower on screen instead), plus a
 // separate pit-limiter indicator drawn beside it.
 //
-// Gear flashes red when RPM is near the shift point (the SDK has no explicit
-// "optimal shift RPM" field, so this is a configurable fraction of the
-// engine's actual rev limit), and flashes blue as the "shift now" cue.
+// The gear box flashes blue as the "shift now" cue and purple close to the
+// physical rev limiter. The SDK has no "best shift RPM" field, so the shift
+// point is a share of the engine's rev limit.
 //
-// The blue cue is NOT tied to the physical rev limiter: it fires at a
-// TARGET RPM that adaptively learns from your own upshifts (see
-// State::shiftTargetFraction), LED BACK by your own measured reaction
-// time so that by the time you actually pull the paddle, the shift lands ON
-// the target instead of past it. Reaction time is learned from the gap
-// between the cue turning on and the upshift actually happening,
-// rolling-averaged and used as the lead going forward (see State::shiftReactionAvgSeconds).
+// The blue cue is NOT tied to the physical rev limiter: it fires for a
+// TARGET RPM that you set (the "Shift point" knob, State::shiftTargetFraction),
+// LED BACK by your own measured reaction time so that by the time you
+// actually pull the paddle, the shift lands ON the target instead of past
+// it. Only the TIMING is learned, never the target: the reaction (gap from
+// the cue turning on to the upshift, averaged over the last 20, see
+// State::shiftReactionAvgSeconds) and a small correction per gear (see
+// State::cueCorrectionByGear). The target itself was learned until
+// 2026-11-24; it then simply followed the driver's habit.
 class GearDisplayStore
 {
 public:
@@ -54,14 +64,12 @@ public:
         double speedMs = 0.0;       // world speed, meters/sec
         bool speedLimiterOn = false;
         // The SDK doesn't expose the actual numeric pit-lane limit, but the
-        // limiter itself caps speed AT that limit -- so the peak reached
-        // while it's engaged converges to the real value with no manual
-        // configuration needed. Persisted to disk per car+track combo (see
-        // GearDisplay.cpp) and only ever refined DOWNWARD by a later
-        // observation, since a higher one can only come from activating the
-        // limiter already above the cap (common in a race) rather than a
-        // genuine limit change -- so it's ignored instead of corrupting the
-        // learned value. 0 until a value has been learned or loaded.
+        // limiter itself holds the car AT that limit -- so a stretch of
+        // steady speed at full throttle with the limiter on IS the limit
+        // (see "Pit-limit learning" in GearDisplay.cpp). Such a stretch is
+        // trusted both up and down. Saved per car+track. km/h; 0 until a
+        // value has been learned or loaded. (Until review F32 the highest
+        // speed was used and only ever lowered; that kept wrong values.)
         double learnedPitLimitKmh = 0.0;
         // The pit-lane limit you set for this TRACK, km/h, 0 = none (use
         // the learned one). Needed because the learned value is where the
@@ -73,8 +81,8 @@ public:
         // (the "Shift point" knob setting, 1% a click), saved per car entry.
         // The blue cue fires EARLIER than this, by the reaction lead plus the
         // learned per-gear correction below, so that your actual shift lands
-        // on it. 0 = not loaded yet; GearDisplayConfig::revLimiterRpmFraction
-        // then. (Until 2026-11-24 this was itself "learned" from where you
+        // on it. 0 = never set for this car (or not loaded yet);
+        // GearDisplayConfig::revLimiterRpmFraction is used then. (Until 2026-11-24 this was itself "learned" from where you
         // shifted, so it followed your habit instead of a target.)
         double shiftTargetFraction = 0.0;
 
@@ -107,7 +115,8 @@ public:
         bool shiftCueActive = false;
 
         // How long it actually takes you to react to the cue and pull the
-        // shift, learned from the gap from the cue arming to the upshift actually registering,
+        // shift, measured the same way BrakeCue measures its reaction: the
+        // gap from the cue arming to the upshift actually registering,
         // rolling-averaged. This is what LEADS the cue ahead of the target
         // RPM (see GearDisplay.cpp) -- without it, the cue would fire AT the
         // target and your own reaction delay would push every real shift
@@ -118,11 +127,11 @@ public:
         double shiftReactionLatestSeconds = -1.0;
         int shiftReactionSampleCount = 0;
 
-        // True while ABS / TC is actually intervening -- detected from the
-        // filtered (post-electronics) brake/throttle sitting meaningfully
-        // below the raw input, since there's no direct telemetry field for
-        // it. Tracked separately because they come from separate channels
-        // (brake for ABS, throttle for TC) and are worth naming individually
+        // True while ABS / TC seems to be intervening. rF2 has no telemetry
+        // field for either, so both are worked out: TC from the filtered
+        // throttle sitting below the raw pedal, ABS from the brake pressure
+        // per wheel (see Update() for both, and for the false alarms).
+        // Tracked separately because they are worth naming individually
         // on screen. Drawn as their own small box beside the gear digit --
         // this used to flash the SPEED box yellow, which now carries the
         // slip feedback below instead.
@@ -179,8 +188,8 @@ private:
     char m_laneSaveKey[96] = {};
     double m_laneSaveKmh = 0.0;
 
-    // Shift-point learning: keyed by VEHICLE only (rev-limiter behaviour is
-    // a car property, not a track one), separate from m_currentKey above.
+    // Shift targets: keyed by "class__car", no track (where to shift is a car
+    // property, not a track one), separate from m_currentKey above.
     std::string m_shiftKey;
     // Gear-change edge for the ABS/TC flash suppression -- separate from the
     // shift-point learning's own edge tracking below, which only fires on
@@ -268,7 +277,7 @@ private:
 
     // Rolling shift-percentage history for shiftAvgPercent/shiftP1Percent --
     // in-memory only (a live "how am I shifting" stat, not a persisted
-    // control value like learnedShiftRpmFraction), circular once full.
+    // control value like the per-gear corrections), circular once full.
     static const int kShiftHistorySize = 200;
     double m_shiftHistory[kShiftHistorySize] = {};
     int m_shiftHistoryCount = 0;

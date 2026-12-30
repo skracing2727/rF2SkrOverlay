@@ -1,3 +1,5 @@
+// The sound thread. Callers (any thread) only leave a pointer and signal it;
+// why it has its own thread is in Sound.h.
 #include "Sound.h"
 #include "Log.h"
 #include <Windows.h>
@@ -15,7 +17,7 @@ namespace
     HANDLE g_wake = nullptr;           // auto-reset: a request (or Shutdown) is waiting
     const void* g_request = nullptr;   // newest cue not yet handed to PlaySound
     bool g_stop = false;               // Shutdown: the thread should exit
-    bool g_shutDown = false;           // no new thread after Shutdown
+    bool g_shutDown = false;           // no new thread after Shutdown (never reset: no cues until the DLL is loaded again)
     bool g_startFailed = false;        // could not create the thread: play directly instead
 
     const int kSilenceRate = 44100;

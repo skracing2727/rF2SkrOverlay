@@ -46,15 +46,16 @@ public:
         bool sectorYellow[3] = {};
         bool fullCourseYellow = false;
         // Full-course yellow stage, ScoringInfoV01::mYellowFlagState while
-        // fullCourseYellow: 1 FCY called, SC not out yet (pending), 2 pits
-        // closed in the SDK's naming but treated by CrewChief as pits open
-        // under standard rules, 3 pits open for the lead lap, 4 pits open,
+        // fullCourseYellow: 1 called, safety car not out yet (pending), 2 pits
+        // closed (so the SDK says; CrewChief takes it as pits open under
+        // standard rules), 3 pits open for the lead lap, 4 pits open,
         // 5 last lap, 7 race halt. 6 (resume) never shows here: it ends the
         // full-course yellow (CrewChief review 2026-11-24).
         int yellowStage = 0;
         // The player is being shown the blue flag (mFlag == 6).
         bool blueFlag = false;
-        // Outstanding penalties (mNumPenalties). rF2 does not say which kind.
+        // Penalties still to serve (mNumPenalties). The plugin API does not
+        // say which kind; GearDisplay gets that elsewhere.
         int penalties = 0;
         // A pit stop is requested and the car is not in the pit lane yet.
         bool pitRequested = false;

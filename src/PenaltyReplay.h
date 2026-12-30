@@ -32,7 +32,8 @@ namespace PenaltyReplay
         char reason[48] = {};            // e.g. "Speeding In Pitlane"; "" from an admin
     };
     // Your penalties still to serve, oldest first. Returns how many were
-    // written to 'out'.
+    // written to 'out'. These three calls only take a short lock, so any
+    // thread may use them (the render thread does).
     int Penalties(Penalty* out, int max);
     // The same for any car (2026-12-12). rF2's count decides what is still
     // listed, as for your own.

@@ -1,3 +1,4 @@
+// See SessionMults.h.
 #include "SessionMults.h"
 #include "RenderThrottle.h"
 #include "RealtimeState.h"

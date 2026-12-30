@@ -10,9 +10,14 @@ class Renderer;
 // requirement, red = over) and the current requirement; the box itself is
 // tinted live through the lap by wear so far against the requirement's share
 // for the distance covered, using a learned per-tyre wear profile.
-// The set's clock restarts whenever fresh tyres are detected.
+// Each wheel's clock restarts when a fresh tyre is detected on it, so a
+// fronts-only stop leaves the rears' clock running.
+//
+// In: g_tyreWear, g_fuelStore and the [TyreSave] settings. File: the learned
+// wear curve, FuelStats\<car>__<track>_tyreprofile.txt, 51 lines of FL FR RL RR.
 namespace TyreSave
 {
+    // Render thread: reads what Update worked out. False if nothing was drawn.
     bool Draw(Renderer& renderer, int screenWidth, int screenHeight);
 
     // Scoring thread, after g_fuelStore/g_tyreWear.OnScoring: set clock, lap

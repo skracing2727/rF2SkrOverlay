@@ -1,3 +1,4 @@
+// See GForce.h.
 #include "GForce.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -12,7 +13,10 @@ namespace
 {
     const double kG = 9.80665;
     // Trail: one point every 1/60 s, up to 10 s kept ([GForce] TrailSeconds
-    // picks how much is drawn, default 5).
+    // picks how much is drawn, default 5). "At most every 1/60 s": a point is
+    // only added on a telemetry tick and the clock starts again from 0 then,
+    // so at ~100 ticks a second it is one per 20 ms and the trail lasts about
+    // 1.2 times TrailSeconds. Age is counted in points, not in time.
     const int kTrail = 600;
     const double kTrailStep = 1.0 / 60.0;
 
@@ -21,12 +25,12 @@ namespace
         float lat = 0, lon = 0, vert = 0;    // g, as felt: lat + = right, lon + = braking, vert + = pressed down
         float trailX[kTrail] = {}, trailY[kTrail] = {};
         int trailHead = 0, trailCount = 0;
-        // F1-style peaks: the most g in the current (or last) corner and
-        // braking zone, held a few seconds after it ends; 0 = none yet.
+        // F1-style peaks, sideways and braking, from the peak filter below:
+        // up at once, held PeakHoldSeconds, then falling. 0 = none yet.
         float cornerPeak = 0, brakePeak = 0;
         float vertMax = 0, vertMin = 0;      // most pressed down / most lightened (both >= 0)
         bool vertMaxLive = false, vertMinLive = false;
-        bool cornerLive = false, brakeLive = false;   // still in that corner / braking zone
+        bool cornerLive = false, brakeLive = false;   // still holding a fresh peak (drawn brighter)
         bool valid = false;
     };
     SRWLOCK g_lock = SRWLOCK_INIT;
@@ -131,7 +135,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float radius = 110.0f * sc;                 // the outer ring
     const float barW = cfg.showVertical ? 14.0f * sc : 0.0f;
     // Wide enough for both peak labels side by side whatever the font
-    // (Micha, 2026-12-05: CORNER and BRAKE overlapped with a wide font);
+    // (reported 2026-12-05: CORNER and BRAKE overlapped with a wide font);
     // the circle is then centred in the spare width.
     // The bar's own max / min figures sit to its right.
     const float vtPx = textPx * 0.6f;
@@ -173,7 +177,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     renderer.AddLine(ccx - radius, ccy, ccx + radius, ccy, gth, 0.6f, 0.6f, 0.6f, 0.25f);
     renderer.AddLine(ccx, ccy - radius, ccx, ccy + radius, gth, 0.6f, 0.6f, 0.6f, 0.25f);
 
-    // Ring labels (Micha, 2026-12-05): the g value where each ring crosses
+    // Ring labels (a user's request, 2026-12-05): the g value where each ring crosses
     // the right-hand cross-hair, just above the line, so the scale reads
     // at a glance.
     if (cfg.ringLabels)
@@ -219,7 +223,7 @@ bool GForce::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         while (kTrail % stride) ++stride;
         if (cfg.trailLine)
         {
-            // Micha, 2026-12-14: one line, thinner and fainter to the old end.
+            // A user's request, 2026-12-14: one line, thinner and fainter to the old end.
             float lx = 0.0f, ly = 0.0f;
             bool have = false;
             for (int i = 0; i < n; ++i)

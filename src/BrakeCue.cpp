@@ -1,3 +1,5 @@
+// See BrakeCue.h. In order: the beep sound, the lead time, OnTelemetry (records
+// the lap and fires the beeps), OnScoring (judges finished laps), the readout.
 #include "BrakeCue.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -115,7 +117,8 @@ namespace
 {
     // Largest forward step between two telemetry ticks still treated as
     // driving past a cue (a scoring resync, a cut chicane). Anything bigger
-    // is a teleport/rejoin: nothing fires across it.
+    // is a teleport/rejoin: nothing fires across it. 60 m is well over a
+    // normal tick (1 m at 360 km/h) and over one 0.2 s scoring step at 250.
     const double kMaxCueStepM = 60.0;
 
     double WrapDist(double d, double len)
@@ -380,10 +383,11 @@ void BrakeCueStore::OnScoring(const ScoringInfoV01& info)
     m_lastKnownDist = player->mLapDist;
     QueryPerformanceCounter(&m_lastSyncTime);
 
-    // Latch the minimum mCountLapFlag seen during the lap: the flag is a
-    // transient property of the lap IN PROGRESS that resets before being read
-    // at lap completion. Latching the minimum catches the valid moment, even
-    // if it later resets.
+    // Latch the minimum mCountLapFlag seen during the lap: the flag belongs
+    // to the lap IN PROGRESS and is back at its start value by the time the
+    // lap count changes. The minimum keeps a cut (0) made anywhere in the lap.
+    // Known difference from LapDelta: here the tick that sees the new lap is
+    // still folded into the old one (LapDelta does it after, review F101).
     if (player->mCountLapFlag < m_lapValidityLatch)
         m_lapValidityLatch = player->mCountLapFlag;
 
@@ -464,6 +468,8 @@ void BrakeCueStore::ResolvePendingLap(double lastLapTime, double currentET)
     const bool fresh = lastLapTime > 0.0 && lastLapTime != m_pendingOldLapTime;
     if (!m_pendingHaveSnap || !fresh)
     {
+        // The time normally follows within a tick or two; after 5 s without
+        // it this lap is given up.
         if (currentET - m_pendingSinceET > 5.0)
         {
             m_pendingLap = false;

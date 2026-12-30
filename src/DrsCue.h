@@ -7,13 +7,16 @@
 // than a repeated nag.
 //
 // Also exposes a live State (CRITICAL_SECTION-protected, read from the
-// render thread) for the small "OPEN DRS" / "DRS ENGAGED" indicator drawn
-// just below the LapDelta bar.
+// render thread) for the small "OPEN DRS" / "DRS ENGAGED" sign. The sign is a
+// panel of its own, drawn by LapDelta::DrawDrs.
+//
+// Threads: OnTelemetry = telemetry callback, Read = render thread, the sound
+// itself plays on the Sound thread. Nothing on disk.
 class DrsCueStore
 {
 public:
     void Init();
-    // Player-only telemetry, physics rate.
+    // Player-only telemetry, about 100 a second.
     void OnTelemetry(const struct TelemInfoV01& info);
     void Clear(); // new session -- don't carry a stale "already legal" state over
 

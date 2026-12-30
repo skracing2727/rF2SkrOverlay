@@ -14,6 +14,8 @@
 #include <initializer_list>
 #include <tuple>
 
+// What these boxes are for and where they get their data: see FuelTyrePanel.h.
+
 namespace
 {
     void FormatTimeLeft(double seconds, char* out, size_t outSize)
@@ -583,9 +585,9 @@ bool FuelTyrePanel::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (setup.valid)
     {
         // "BB 55.0F/45.0R" (front share, the way rF2's garage gives it; the
-        // SDK reports the rear share). Second row (user, 2026-11-29): for 5 s
-        // after a click "Moved forward"/"Moved back", otherwise the total
-        // change since the garage, e.g. "Total 1.0% forward".
+        // SDK reports the rear share). Second row (user, 2026-11-29): for 10 s
+        // after a click "Moved fwd"/"Moved back", otherwise the total change
+        // since the garage, e.g. "1.0% fwd".
         Row& brake = setupRows[setupRowCount++];
         const double front = 100.0 - setup.rearBrakeBiasPercent;
         strcpy_s(brake.label, "BB");

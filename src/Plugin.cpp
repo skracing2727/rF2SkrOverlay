@@ -6,8 +6,16 @@
 // arrives through the official UpdateScoring callback rather than shared memory.
 //
 // The one thing the plugin API cannot do is draw in DirectX 11 -- its render
-// callbacks are DX9-era -- so the actual drawing still goes through a D3D11
-// present hook installed at Startup.
+// callbacks are DX9-era -- so the actual drawing goes through a D3D11 present
+// hook (Hook.cpp), installed at the first StartSession, not at Startup.
+//
+// This file only passes the game's callbacks on: scoring (~5 Hz, all cars),
+// telemetry (many times a second, one car per call) and force feedback
+// (400 Hz) go into the modules' stores; the render thread reads those stores
+// in Overlay.cpp. Which Windows threads the game uses for its callbacks was
+// never measured, so every store must be safe against all of them at once.
+// Nothing here may block or touch the disk while driving: saving is
+// PersistPass below, run on the save thread (Persist.cpp).
 #include "InternalsPlugin.hpp"
 #include "Hook.h"
 #include <atomic>
@@ -219,7 +227,11 @@ static std::atomic<bool> s_hudOff{ false };
 
 // Back on after a while without data: everything that was following the car
 // starts again from now, so no half-seen lap is learned from. Saved data is
-// read again; the session best is kept.
+// read again. Close to EndSession's list but not the same on purpose, because
+// it is still the same session: the session best (Clear(true)), the tyre set
+// clock, the weather and the setup baseline are kept, and nothing is saved
+// first. A new store that follows the car belongs in BOTH lists. Runs on the
+// scoring thread.
 static void RestartAfterHudOff()
 {
     g_localPlayerLapClean = false;
@@ -303,6 +315,11 @@ public:
     void Shutdown() override
     {
         Log::Write("SkrPlugin::Shutdown");
+        // The game does not always call this when it closes (seen 2026-12-01),
+        // so nothing may depend on it. Order: save, stop the workers, take
+        // the hook off, stop what the hooked code used, and the save thread
+        // last. The poller stops before the AMD and GPU counter handles it
+        // uses are freed (review F231).
         // Last chance -- EndSession's own flush covers a normal session end,
         // but not the game closing (or the plugin being re-ticked off)
         // without one, e.g. mid-session. Done first, before anything below
@@ -386,8 +403,9 @@ public:
     }
 
     // Called by the game occasionally with the session's physics options --
-    // read-only use here: only the fuel multiplier is recorded, nothing is
-    // modified, so the game's own options pass through untouched.
+    // read-only use here: the fuel and tyre wear multipliers and automatic
+    // shifting are recorded, nothing is modified, so the game's own options
+    // pass through untouched.
     void SetPhysicsOptions(PhysicsOptionsV01& options) override
     {
         const int mult = static_cast<int>(options.mFuelMult);
@@ -437,7 +455,7 @@ public:
         Persist::RequestAll();
     }
 
-    // Scoring: positions of all cars, ~5Hz (radar).
+    // Scoring: all cars' laps, times and positions, ~5 Hz. Feeds most modules.
     bool WantsScoringUpdates() override { return true; }
 
     // Exceptions stop here: one skipped tick, never an exception unwinding
@@ -494,7 +512,10 @@ public:
         if (!g_localPlayerDriving.load(std::memory_order_relaxed))
             g_localPlayerLapClean.store(false, std::memory_order_relaxed);
 
-        // Each call timed for the DLL-cost panel (Profiler.h).
+        // Each call timed for the DLL-cost panel (Profiler.h). The order
+        // matters where a comment says so. "info" is the game's own list, in
+        // which no car is the player's while riding along; "view" flags the
+        // team-mate's car then, so only modules that should follow it get it.
         { PROF("Radar"); g_carState.Update(view); }
         { PROF("Brake cue"); g_brakeCue.OnScoring(info); }
         { PROF("Lap delta"); g_lapDelta.OnScoring(info); }

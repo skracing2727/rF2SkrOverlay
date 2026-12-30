@@ -1,3 +1,4 @@
+// See Layout.h. Render thread only, so there are no locks here.
 #include "Layout.h"
 #include "SettingsBox.h"
 #include "Renderer.h"
@@ -69,10 +70,9 @@ namespace
     int g_lastScreenW = 0;
     int g_lastScreenH = 0;
 
-    // The drag in progress. Identified by the config float pointer rather
-    // than an index, because the registry is rebuilt every frame and a
-    // panel's index in it can change (a panel above it being hidden mid-drag,
-    // say) while the thing being dragged has not.
+    // The drag in progress. Identified by the panel's X config float pointer,
+    // which is also what Register finds a panel by: unique per box, and the
+    // same for the life of the DLL.
     float* g_dragX = nullptr;
     float* g_dragY = nullptr;
     const char* g_dragSection = nullptr;
@@ -92,26 +92,24 @@ namespace
 
     // Resize drag, which is a separate gesture from a move: grabbing the
     // corner handle rather than the body. Scale is driven by how far the
-    // cursor is from the panel CENTRE compared with where it started, so the
-    // corner tracks the cursor naturally in both axes at once.
+    // cursor is from the OPPOSITE corner (g_anchorX/Y) compared with where it
+    // started, so the corner tracks the cursor naturally in both axes at once.
     float* g_resizeScale = nullptr;
     const char* g_resizeSection = nullptr;
     const char* g_resizeKey = nullptr;
     float g_resizeStartScale = 1.0f;
     float g_resizeStartDist = 1.0f;
-    // The panel's centre AT THE MOMENT IT WAS GRABBED, in pixels -- fixed for
-    // the rest of the drag rather than re-read from the panel every frame.
-    // Several panels (e.g. the perf stats box in its top-flush alignment)
-    // anchor an EDGE and let their own centre move as they grow, so re-
-    // deriving the centre live during a resize fed the box's own growth back
-    // into the very distance measurement driving that growth -- the resize
-    // would accelerate/overshoot or fight the cursor instead of tracking it.
-    // A centre fixed at grab time removes that feedback loop entirely.
+    // Everything a resize is measured from is taken AT THE MOMENT OF THE GRAB,
+    // never re-read from the panel during the drag: several panels let their
+    // own centre move as they grow, which fed the box's growth back into the
+    // distance that drives the growth, and the resize ran away.
+    // These two (the centre at the grab) are written but not used any more.
     float g_resizeCenterX = 0.0f;
     float g_resizeCenterY = 0.0f;
 
-    // Width/height resize of a RegisterBox panel: its top-left corner stays
-    // where it was at grab time and the bottom-right follows the cursor.
+    // Width/height resize of a RegisterBox panel: the grabbed corner follows
+    // the cursor and the opposite one (g_anchorX/Y) stays where it was.
+    // g_boxLeft and g_boxTop are written but not used any more.
     float* g_boxW = nullptr;
     float* g_boxH = nullptr;
     const char* g_boxSection = nullptr;
@@ -177,7 +175,8 @@ namespace
         return v;
     }
 
-    // Kept off the extreme edges so a panel can always be grabbed again.
+    // A position fraction must stay on the screen, and must never go negative:
+    // negative means "automatic place" to many panels.
     float Clamp01(float v)
     {
         if (v < 0.0f) return 0.0f;
@@ -331,6 +330,9 @@ namespace
 
 // Every box stays on the screen, whatever put it there: an old saved place, a
 // nudge, a bigger size, another resolution (user, 2026-12-14). Every frame.
+// Beware: the pushed place is SAVED, in the car's layout too. A box that is
+// bigger for a moment only must not register that size, or its place is lost
+// for good (this moved the track map until 2026-12-28, see TrackMap.cpp).
 void Layout::KeepOnScreen(int bbW, int bbH)
 {
     if (bbW <= 0 || bbH <= 0 || g_dragX || g_resizeScale || g_boxW || g_stretch) return;
@@ -1030,7 +1032,7 @@ static void DrawGrid(Renderer& renderer, int screenWidth, int screenHeight)
 
 void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool inCar)
 {
-    // Leaving the car switches layout mode off (Micha, 2026-12-05: its red
+    // Leaving the car switches layout mode off (a tester, 2026-12-05: its red
     // close crosses showed over the rF2 menu). Turning it on in the menu
     // still works -- only the in-car -> out-of-car step closes it.
     static bool s_wasInCar = false;
@@ -1068,10 +1070,9 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
         PanelBox(p, screenWidth, screenHeight, cx, cy);
 
         const bool dragging = (p.xFraction == g_dragX);
-        // Three states, so it is obvious what you are holding and what is
-        // only being remembered: amber = dragging, white = drawing right
-        // now, dim blue = remembered from earlier (hidden or out of
-        // realtime), which is still perfectly draggable.
+        // Three states: amber = being dragged, or its settings window is
+        // open; light blue = drawing right now; grey = not drawn this frame
+        // but within the last 1.5 s (PanelOn), so still draggable.
         float r, g, b;
         if (dragging || SettingsBox::IsOpenFor(p.name)) { r = 1.0f;  g = 0.85f; b = 0.20f; }
         else if (p.seenThisFrame){ r = 0.35f; g = 0.85f; b = 1.00f; }
@@ -1132,7 +1133,7 @@ void Layout::Draw(Renderer& renderer, int screenWidth, int screenHeight, bool in
             }
         }
 
-        // Resize handle, bottom-right. Solid rather than an outline so it
+        // Resize handles, one per corner. Solid rather than an outline so it
         // reads as a grabbable thing rather than more panel edge.
         if (p.scale || p.boxW)
         {

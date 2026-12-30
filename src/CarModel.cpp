@@ -1,3 +1,6 @@
+// Car sizes and outlines from the cars' own files: see CarModel.h. In order:
+// the slot table shared between threads, the index of installed cars, the .gen
+// (mesh list) and .gmt (mesh) readers, and the outline builder.
 #include "CarModel.h"
 #include "TrackAiw.h"
 #include "EcoThread.h"
@@ -76,6 +79,8 @@ namespace
     }
 
     // ------------------------------------------------------------ index
+    // Worker thread only, like everything down to WorkerProc. Built once per
+    // run (about 1 s for 114 cars).
     struct Archive { std::wstring path; std::vector<MasEntry> files; ULONGLONG time; };
     struct Veh { std::string desc, gen, genString; size_t root; std::wstring dir; ULONGLONG time; };
     std::vector<std::vector<Archive>> g_roots;   // per car folder under Installed\Vehicles
@@ -272,6 +277,8 @@ namespace
     uint32_t U32(const std::string& b, size_t o) { uint32_t v; memcpy(&v, b.data() + o, 4); return v; }
     float F32(const std::string& b, size_t o) { float v; memcpy(&v, b.data() + o, 4); return v; }
 
+    // The mesh's box from its header: 8 corners of 3 floats from byte 8 on.
+    // Anything beyond 20 m is not a car part, or not this format.
     bool HeaderBox(const std::string& b, Box& box)
     {
         if (b.size() < 104) return false;
@@ -291,7 +298,8 @@ namespace
     // Every vertex position (x, z pairs appended to 'xz'): runs of records
     // whose first word counts up by one and whose next three floats lie in
     // the mesh's own box. Found by scanning, since the layout around them
-    // differs between meshes.
+    // differs between meshes. The record size is tried from a list, the usual
+    // 32 first; four records in a row must fit, or chance hits get in.
     void Vertices(const std::string& b, const Box& box, std::vector<float>& xz)
     {
         const float m = 0.02f;
@@ -330,6 +338,8 @@ namespace
     }
 
     // ------------------------------------------------------------ shape
+    // The outline of a detailed mesh: the smallest and largest x in each
+    // slice between z0 (nose) and z1 (tail).
     void FillStations(Shape& s, float z0, float z1, const std::vector<float>& xz, const Box& all)
     {
         const int K = Shape::kStations - 1;            // slices between stations
@@ -492,6 +502,8 @@ namespace
         }
         out.fromVertices = xz.size() >= 16;            // 8 points: a collision hull can be that simple
         if (!out.fromVertices) xz.clear();
+        // Under 2000 points the slices are too thinly filled and the outline
+        // zig-zags, so those take the convex hull.
         if (out.fromVertices && xz.size() < 2 * 2000) FillStationsHull(out, all.z0, all.z1, xz);
         else FillStations(out, all.z0, all.z1, xz, all);
 
@@ -524,6 +536,9 @@ namespace
         return true;
     }
 
+    // Car name to shape, through the cache. The cache key leaves out the
+    // GenString, so two liveries of one .gen with different body parts share
+    // the shape of the first one read.
     bool Resolve(const char* name, Shape& out)
     {
         if (!g_indexed) BuildIndex();

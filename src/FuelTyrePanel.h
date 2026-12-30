@@ -1,13 +1,15 @@
 #pragma once
 
-// Top-left "data" HUD panel: fuel time-left plus per-tyre degradation, per
-// the layout convention that top-right is timing metrics (RelativeTiming,
-// LapDelta) and top-left is car data (this, FuelStore.cpp, TyreWear.cpp).
+// Three car-data boxes, each placed and sized on its own: Fuel (time and
+// laps left), Tyres (wear per tyre) and Brake bias. Top-left by default:
+// top-right is for timing (RelativeTiming, LapDelta). In: g_fuelStore,
+// g_tyreWear and SetupInfo, all as copies.
 class Renderer;
 
 namespace FuelTyrePanel
 {
-    // Draws into the current frame. Returns false if there is nothing to show.
+    // Render thread. Draws into the current frame. Returns false if there is
+    // nothing to show. Also raises the fuel-short and tyre-wear messages.
     bool Draw(Renderer& renderer, int screenWidth, int screenHeight);
 
     // Screen Y of the panel's own bottom edge as it was LAST DRAWN, padding

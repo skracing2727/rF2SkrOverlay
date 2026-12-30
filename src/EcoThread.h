@@ -4,9 +4,11 @@
 // Efficiency mode (EcoQoS) for the plugin's own background threads (user,
 // 2026-11-24): Windows 11 then prefers E-cores for them on hybrid CPUs and
 // runs them at lower clocks elsewhere, leaving the P-cores to rF2. None of
-// these threads is time-critical (button presses, saving, lookups, polling).
-// Not used for the sound threads (brake beep timing) and impossible for the
-// render thread and the game's callback threads, which belong to rF2.
+// these threads is time-critical (saving, lookups, polling, file loading).
+// NOT for the sound thread (brake beep timing), and NOT for the wheel and
+// keyboard input thread (Shortcuts.cpp): it was tried there on 2026-11-24 and
+// the stretched sleeps missed the few-ms pulses of rotary encoders. Impossible
+// for the render thread and the game's callback threads, which belong to rF2.
 // SetThreadInformation is looked up at run time: absent before Windows 8,
 // and the throttling class is ignored before Windows 10 1709.
 inline void MakeThreadEfficient(HANDLE thread)

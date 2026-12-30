@@ -8,7 +8,8 @@ struct TelemInfoV01;
 // three columns: now, and the min / max of the LAST completed lap. Which
 // columns show is picked in the list ([BrakeTemps] ShowNow/ShowMin/ShowMax).
 // Numbers are coloured on a gradient blue (cold) -> green (good) ->
-// orange (warm) -> red (hot) from four INI thresholds.
+// orange (warm) -> red (hot) from the car type's four temperatures (table in
+// BrakeTemps.cpp), or the four INI thresholds for a car not in it.
 namespace BrakeTemps
 {
     void OnTelemetry(const TelemInfoV01& info);   // telemetry thread (player car)

@@ -1,3 +1,5 @@
+// The drawing itself: vertex lists, shaders, the font atlas, upload and draw
+// calls. Units, order of drawing and thread (render) are in Renderer.h.
 #include "Renderer.h"
 #include "FontResources.h"
 #include "Log.h"
@@ -1048,9 +1050,10 @@ void Renderer::AddLine(float x1, float y1, float x2, float y2, float thickness, 
 //
 // A font atlas is rasterized once via GDI (white text on black, grayscale
 // anti-aliased -- no ClearType colour fringing) into a grid, one cell per
-// ASCII character 32..126. The grid is read back as a single-channel
-// (R8_UNORM) texture, since only glyph coverage/alpha is needed -- colour
-// tinting happens per-draw via vertex colour, same as every other primitive.
+// ASCII character 32..126. Only glyph coverage/alpha is needed -- colour
+// tinting happens per-draw via vertex colour, same as every other primitive --
+// but the texture is RGBA8 all the same, with the coverage in every channel:
+// see BuildFontAtlas for why not R8.
 
 bool Renderer::BuildFontAtlas()
 {
@@ -1169,12 +1172,12 @@ bool Renderer::BuildFontAtlas()
         TextOutA(memDC, drawX, drawY, &ch, 1);
 
         // UV bounds are the TIGHT glyph width (drawX..drawX+extent.cx), not
-        // the full padded cell -- AddText draws each quad at a width derived
-        // from this UV rect's aspect ratio, so if it spanned the whole cell
-        // (wider than the glyph's actual advance whenever the cell has any
-        // horizontal padding, which it does here) every quad would be drawn
-        // wider than the cursor advances between characters, overlapping the
-        // next glyph. Matching the two exactly makes drawn width == advance.
+        // the full padded cell. AddText draws each quad advancePx wide
+        // (scaled), the same width MeasureText adds up, so the texture part
+        // must be exactly that wide too: with the cell's padding in it the
+        // letters would come out squeezed. The width must NOT be worked out
+        // from the UV rect instead: UVs are fractions of a texture that is
+        // not square.
         Glyph& g = newGlyphs[s][i];
         g.u0 = static_cast<float>(drawX) / atlasW;
         g.v0 = static_cast<float>(cellY) / atlasH;
@@ -1236,11 +1239,10 @@ bool Renderer::BuildFontAtlas()
 
     if (canAutoMip)
     {
-        // This atlas gets sampled at wildly different scales (28px readout
-        // text up to 165px gear digits, all from one ~144pt source); a
-        // single mip level has no way to properly filter the large
-        // minification at the small end, so mipmapping lets the GPU pick a
-        // pre-downsampled level appropriate to each draw size.
+        // Text is drawn from the glyph set just above its size (see the
+        // three sets at the top of this function), so it is shrunk by about
+        // 2.5 times at most, more only below 32 px. Mipmaps let the GPU
+        // filter that properly; without them thin strokes can drop out.
         texDesc.MipLevels = 0; // full auto chain
         texDesc.Usage = D3D11_USAGE_DEFAULT;
         texDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;

@@ -19,9 +19,10 @@ namespace Persist
     void FlushAllNow();     // blocks until a full pass has run (EndSession / Shutdown)
 }
 
-// Who is driving the player's car (review F30, F167, F252, F253). Defined and
-// written only by Plugin.cpp's scoring callback (~5 Hz); read from any thread
-// with memory_order_relaxed.
+// Who is driving the player's car (review F30, F167, F252, F253). Defined in
+// Plugin.cpp and written only there: by the scoring callback (~5 Hz), and set
+// to false in EndSession and after the HUD was off. Read from any thread with
+// memory_order_relaxed.
 //
 // g_localPlayerDriving: true only while rF2 marks a car as ours (mIsPlayer)
 //   AND that car is under local human control (mControl == 0). False while

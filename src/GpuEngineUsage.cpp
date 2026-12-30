@@ -1,3 +1,6 @@
+// GPU busy % from Windows' performance counters. Which figure this is, and why
+// not GPU timestamps, is in GpuEngineUsage.h. Runs on the stats poller thread;
+// GetBusyPercent is read on the render thread.
 #include "GpuEngineUsage.h"
 #include "PerfStats.h"
 #include "Log.h"

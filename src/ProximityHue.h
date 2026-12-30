@@ -2,11 +2,14 @@
 #include <Windows.h>
 
 // Simple peripheral-vision side indicator: a bar down the left or right edge
-// of the screen whenever a car is beside you -- triggered by exactly the
-// condition that turns that car's radar blip RED, so the bar and the red blip
-// always agree. The bar is always plain red: how close the car is shows in
-// its OPACITY (lateral distance) and its SHAPE (forward offset leans the
-// fade and the taper toward the end the car is at), never in its hue.
+// of the screen whenever a car is beside you -- triggered by the condition
+// that turns that car's radar blip RED, off the same config values, plus some
+// of its own: side offset, closing speed, a short hold, and nothing at all
+// while you are in the pit lane. So a red blip does not always light a bar.
+// The bar is red: how close the car is shows in its OPACITY (lateral distance)
+// and its SHAPE (forward offset leans the fade and the taper toward the end
+// the car is at). Two colour options on top: the faded end turns green, and
+// the whole bar blinks in another colour when a car is very close.
 //
 // EVERY triggering car draws its own bar, and they superimpose through normal
 // alpha blending -- two cars stacked alongside you on the same side read as
@@ -24,8 +27,8 @@
 // positions forward from their velocity, which drifted between scoring ticks
 // and snapped back at each one, flickering the bar on and off. CarState
 // interpolates strictly BETWEEN two real samples, so it cannot overshoot; it
-// costs ~0.2s of presentation delay, which is a far better trade than a
-// warning that false-fires.
+// costs a small delay (0.04-0.3 s, see CarState.h), which is a far better
+// trade than a warning that false-fires.
 //
 // Everything runs in Draw() on the render thread, exactly like the radar,
 // from the same per-frame CarState snapshot the radar draws from (Overlay.cpp

@@ -17,6 +17,8 @@ struct TelemInfoV01;
 //   3. FrameLatency's Display Latency -- Present call to scanout.
 // Not included: the wheel's own USB/HID polling latency and the panel's
 // response time, which no software on this side can see.
+// OnTelemetry runs on the telemetry callback, GetEstimateMs on the render
+// thread.
 namespace InputLagEstimate
 {
     // Call from the telemetry callback (player car only) each tick.

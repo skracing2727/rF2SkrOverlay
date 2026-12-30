@@ -1,3 +1,6 @@
+// See LapDelta.h for what this is and which thread calls what. In order: the
+// saved file, the reference lookups, save/load/reset, OnScoring (records the
+// lap and judges it at the line), then the drawing.
 #include "LapDelta.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -62,6 +65,11 @@ namespace
     // distance jump over 150 m between samples, time never going backwards,
     // no implied speed over 100 m/s, and the last sample close to the lap
     // time. Catches laps patched together across a garage return/teleport.
+    // The limits are far outside real driving: 150 m in one 0.2 s tick would
+    // be 2700 km/h (room for a few lost ticks), 100 m/s is 360 km/h. A car
+    // that really goes faster than 360 km/h would never get a reference.
+    // A step BACKWARDS in distance is let through (dd < 0): see the note at
+    // the file check in LoadBestLap.
     bool TraceConsistent(const std::vector<std::pair<double, double>>& trace, double lapTime)
     {
         if (trace.empty()) return false;
@@ -375,6 +383,9 @@ void LapDeltaStore::LoadBestLap(const char* vehicleName, const char* trackName, 
 
     // Sanity-check the file before trusting it (review F102): a bad header
     // used to give a 0.0 PB that no lap could ever beat.
+    // Known gap: this refuses a trace that steps back in distance, while
+    // TraceConsistent lets one be saved (car reversed, then drove on). Such a
+    // PB works until the next start and is then ignored.
     const char* bad = nullptr;
     if (!(lapTime > 5.0 && lapTime < 100000.0)) bad = "lap time out of range";
     else if (trace.size() < 20) bad = "too few points";
@@ -574,6 +585,8 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
     }
     m_lastET = info.mCurrentET;
 
+    // From here to the end of the block, m_lastTotalLaps, the trace, the
+    // latch and the taint still describe the lap that just ended.
     // Lap just completed -- check both references before starting a fresh
     // trace for the lap now underway.
     if (m_lastTotalLaps >= 0 && player->mTotalLaps > m_lastTotalLaps)
@@ -612,6 +625,7 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
             LeaveCriticalSection(&m_lock);
         }
 
+        // 5 s: shorter is "no time yet" (0 or -1 from rF2), never a lap.
         const double lastLap = player->mLastLapTime;
         const bool plausible = lastLap > 5.0 && lastLap < 100000.0;
         // Originally required the latch to hit exactly 2 ("count lap and
@@ -655,15 +669,15 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
                              && m_currentTrace.front().first <= trackLength * 0.05
                              && m_currentTrace.back().first >= trackLength * 0.95;
 
-        // Whether a completed lap becomes a reference is decided PURELY by
-        // rF2's own mCountLapFlag, never by a lap number. That is what makes
-        // a race behave differently from practice without any special case:
-        // a practice out lap leaves the pits mid-lap and the sim flags it as
-        // not counting for time, while a race's lap 1 starts ON the line and
-        // does count -- so a race has a session best from the end of lap 1
-        // and the delta from lap 2, where practice needs one lap more.
-        // Logged so that if it ever behaves otherwise, the flag responsible
-        // is visible rather than guessed at.
+        // A completed lap becomes a reference when all four hold: a real lap
+        // time, rF2's flag, a trace over the whole lap, and driven clean by
+        // the player. Never decided by a lap number. An out lap fails on the
+        // pits and on the trace. A race's lap 1 fails as well since
+        // 2026-12-16: the grid time before the start marks it (raceNotStarted
+        // above) and the mark only clears at the first line crossing, so a
+        // race has a session best from the end of lap 2.
+        // Logged so that if it ever behaves otherwise, the reason is visible
+        // rather than guessed at.
         Log::Write("LapDelta: lap %d complete, %.3fs, countLapFlag=%d%s -> %s",
                    static_cast<int>(player->mTotalLaps), lastLap, static_cast<int>(m_lapValidityLatch),
                    clean ? "" : " (tainted: AI/pit/garage/gap)",
@@ -744,7 +758,9 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
         m_lapTainted = true;
 
     // A trace only starts near the line, so a lap picked up mid-track (or
-    // after a distance glitch) is never recorded (review F100/F97).
+    // after a distance glitch) is never recorded (review F100/F97). Near is
+    // 200 m, or a tenth of a track shorter than 2 km. A new point needs at
+    // least 0.5 m of progress, so a standing car adds none.
     const double startLimit = (std::min)(200.0, info.mLapDist > 1.0 ? info.mLapDist * 0.1 : 200.0);
     if (timeIntoLap >= 0.0 && timeIntoLap < 100000.0
         && ((m_currentTrace.empty() && player->mLapDist >= 0.0 && player->mLapDist <= startLimit)
@@ -915,7 +931,9 @@ namespace
     // while moving more negative (gaining time), flat red while moving more
     // positive (losing time), independent of whether the delta itself is
     // still ahead or behind (bleeding back an advantage shows red
-    // immediately). No brightness scale -- one colour each way.
+    // immediately). No brightness scale -- one colour each way. (Tried and
+    // dropped: a dark-to-bright scale, which the user found ugly.)
+    //
     // Colour of the delta bar, decided from THE VALUE BEING DRAWN rather
     // than from LapDeltaStore's own trend sample.
     //
@@ -936,7 +954,10 @@ namespace
     {
         // Render-thread only, and there is exactly one bar, so plain statics
         // are enough -- no locking, same as TickBlink below.
-        static const int kSamples = 240;      // ~2s of headroom at 120fps
+        // One sample per redraw. Draw runs at 25 Hz now, so this holds about
+        // 9.6 s; the trend window needs only a fraction of that. (In layout
+        // mode it is every frame: about 2 s at 120 fps.)
+        static const int kSamples = 240;
         static double s_value[kSamples] = {};
         static double s_time[kSamples] = {};
         static int s_count = 0;
@@ -1099,9 +1120,8 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         return false;
 
     const LapDeltaStore::State state = g_lapDelta.Read();
-    // No early-return on "no reference lap yet" -- the DRS indicator below
-    // can still be relevant (e.g. the very first lap of a session) even
-    // when neither delta row has anything to show yet.
+    // No early-return on "no reference lap yet": the row then shows its "no
+    // session best" text, and the validity readout below can still be on.
 
     static LARGE_INTEGER s_freq = {};
     if (s_freq.QuadPart == 0)
@@ -1111,7 +1131,7 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     // Distance-around-track (and so deltaSeconds) only updates at the ~5Hz
     // scoring rate; extrapolating by the already-computed trend between
-    // updates moves the bar/number smoothly at full frame rate instead of
+    // updates moves the bar/number smoothly (25 Hz redraw) instead of
     // visibly stepping every scoring tick. Clamped short so a stalled
     // update (menu, replay) doesn't extrapolate off into nonsense.
     auto extrapolate = [&](const LapDeltaStore::DeltaState& s) -> double
@@ -1151,7 +1171,7 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float bgPaddingPx = cfg.bgPaddingPx * uiScale;
     const float bgCornerRadiusPx = cfg.bgCornerRadiusPx * uiScale;
 
-    // Always dead centre horizontally -- the delta bar
+    // Always dead centre horizontally -- the user asked for the delta bar
     // (and the delta-speed strip, which takes its X straight from this one)
     // should never sit off-centre. Forced back to 0.5 every frame rather than
     // just defaulted there, so a horizontal drag in layout mode has no
@@ -1294,8 +1314,8 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
         // Same text size as the SB number on the bar above -- both just use
         // uiScale (which already carries LapDeltaConfig::scale), with no
-        // multiplier of the PB row's own. The PB and SB
-        // text match, and the PB row's size follows the delta bar's
+        // multiplier of the PB row's own. The user asked for the PB and SB
+        // text to match and for the PB row's size to follow the delta bar's
         // own resizing rather than having a handle of its own -- see the
         // Layout::Register call below, which no longer passes a scale.
         // LapDeltaConfig::bestScale is kept only so an existing INI with
@@ -1365,10 +1385,9 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         sprintf_s(buf, "lap flag %d (latched %d)  pit: %s",
                   state.countLapFlag, state.lapValidityLatch, pitName);
 
-        // Green once this lap has latched a countable flag (2); red while it
-        // is still short of that -- same rule LapDelta.cpp's own
-        // countsForTime check uses at lap completion (LapDelta.cpp), just
-        // shown live instead of only in the log afterward.
+        // Green while the lap could still become the SAVED personal best
+        // (flag 2 all lap, countsForSavedPb in OnScoring); red otherwise. A
+        // red 1 still counts for the session best (countsForTime is >= 1).
         const bool countable = (state.lapValidityLatch == 2);
         const float debugTextPx = cfg.validityDebugTextHeightPx * uiScale;
         const float debugGapPx = cfg.validityDebugGapPx * uiScale;

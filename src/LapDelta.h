@@ -15,6 +15,14 @@
 //    a genuinely faster complete lap is set -- ever, across restarts.
 //  - "Session": the fastest complete lap so far in the CURRENT session only,
 //    kept in memory and forgotten on session end.
+//
+// In: every scoring tick (~5 a second), the player's lap distance and lap
+// time. Out: State for the bar, the two references for other modules
+// (MiniSector, RelativeTiming, TrackMap ask through the functions below), and
+// one file per car+track, BestLaps\<car>__<track>.csv next to the DLL.
+// Threads: OnScoring and Clear = game callbacks (scoring), which own the
+// traces and read them without a lock; Read and Draw = render thread;
+// FlushIfDirty = save thread. m_lock guards m_state, m_saveLock the save slot.
 class LapDeltaStore
 {
 public:
@@ -42,8 +50,8 @@ public:
         // Wall-clock time this sample was computed -- distance-around-track
         // (and so deltaSeconds) only updates at the ~5Hz scoring rate, so the
         // renderer extrapolates deltaSeconds forward by trendPerSecond *
-        // (now - updatedAt) to move smoothly at full frame rate instead of
-        // visibly stepping every scoring tick.
+        // (now - updatedAt) to move smoothly (redrawn 25 times a second)
+        // instead of visibly stepping every scoring tick.
         LARGE_INTEGER updatedAt = {};
     };
     struct State
@@ -105,7 +113,8 @@ public:
     void DescribePersonalBest(char* out, size_t outSize) const;
     // Raw personal-best lap time in seconds for the current car+track, or
     // -1.0 if none is set yet. Unlocked, matching DescribePersonalBest's own
-    // convention -- a torn read of one double is accepted as harmless here.
+    // convention: an aligned double is read in one piece on x64, and being
+    // one scoring tick late does no harm.
     double PersonalBestSeconds() const;
     // Looks up the personal-best trace's time at a given lap distance, for
     // callers that need a steadier reference than a raw distance/pace
@@ -113,8 +122,8 @@ public:
     // RelativeTiming's practice/qualy gap calc) -- the PB trace survives
     // across restarts, so it's usually available from the very first lap of
     // a session. Returns false if there is no saved PB trace yet at all.
-    // Unlocked, same convention as PersonalBestSeconds() and
-    // DescribePersonalBest().
+    // Unlocked, but this one walks the trace, which the scoring thread may
+    // replace: call it from the scoring thread only.
     bool PersonalBestInterpolateAt(double lapDist, double& outTime) const;
     // The sanitized "vehicle__track" key the saved files are named by, and
     // the folder they live in -- for other stores that save per car+track.

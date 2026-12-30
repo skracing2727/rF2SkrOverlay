@@ -1,3 +1,4 @@
+// The sum behind the "Input Lag (est)" stat; its parts are in InputLagEstimate.h.
 #include "InputLagEstimate.h"
 #include "InternalsPlugin.hpp"
 #include "PerfStats.h"

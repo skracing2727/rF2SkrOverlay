@@ -9,7 +9,7 @@
 //     the map is there from the first second. TrackMapConfig::useTrackAiw.
 //  2. Only for a track without one: this plugin's own recording, then
 //     TinyPedal's saved maps (TrackMapConfig::tinyPedalMapDir), when TinyPedal
-//     is installed (often dozens of circuits).
+//     is installed.
 // A circuit found in neither is RECORDED: the player's next clean, pit-free
 // lap is captured from scoring (~5Hz) and becomes the map at the line. The
 // file itself is written on the Persist thread (see FlushIfDirty), like every
@@ -33,6 +33,12 @@
 // left-handed: a reversed map can never be fixed by rotating, only by a flip.
 // Rotation is baked into the points once when it changes, and the bounding box
 // recomputed from the rotated result so a turned map still fits its box.
+//
+// THREADS. Scoring: car positions, the recorder, the lap-time colours. Render:
+// owns the loaded map and draws it. A worker: finds, reads and builds a map
+// (also what fills TrackAiw's road and pit limit, so those need the map on).
+// Persist: writes a recording, to <track>.svg in the TrackMaps folder next to
+// the DLL (OwnMapDir in the .cpp).
 class Renderer;
 // Global scope: see the note in DriverAbbrev.h.
 struct ScoringInfoV01;

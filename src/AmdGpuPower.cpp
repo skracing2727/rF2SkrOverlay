@@ -1,3 +1,5 @@
+// GPU watts through the AMD driver's own DLL. Sensors, limits and threads are
+// described in AmdGpuPower.h.
 #include <atomic>
 #include "AmdGpuPower.h"
 #include "Log.h"

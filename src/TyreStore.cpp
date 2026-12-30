@@ -5,6 +5,8 @@
 #include <cctype>
 #include <cstdio>
 
+// What this store is for, when it samples and its threads: see TyreStore.h.
+
 namespace
 {
     const int kMaxCars = 128;
@@ -75,9 +77,9 @@ namespace
     // ORDER MATTERS. Wet and intermediate are tested first because a name
     // like "Intermediate" must not be reached by a later, looser test, and
     // because some mods label a full wet "Rain" or "Monsoon". The dry names
-    // are tested longest-first for the same reason: "supersoft",
-    // "ultrasoft" and "hypersoft" all contain "soft" and all mean the red
-    // tyre as far as a standings column is concerned -- F1 only ever shows
+    // need only the short tests below: "supersoft", "ultrasoft" and
+    // "hypersoft" all contain "soft" and all mean the red tyre as far as a
+    // standings column is concerned -- F1 only ever shows
     // three dry compounds on a given weekend regardless of what rubber is
     // actually underneath, so flattening the family is the right answer, not
     // a loss of information.

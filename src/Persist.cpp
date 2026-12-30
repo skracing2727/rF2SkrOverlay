@@ -7,16 +7,20 @@
 //
 // 1. The player crosses the line: only learned driving data that changed (best
 //    lap, braking points, fuel rate, fuel/tyre profiles, learned pit limit and
-//    shift points, recorded track maps). RequestLearned().
+//    shift points, recorded track maps), plus the log, so a crash does not
+//    lose the whole stint's log (review F174). RequestLearned().
 // 2. Out of the car (not in realtime): all of the above, plus queued INI
 //    writes, the per-car layouts, the per-track pit-lane limits and the
 //    log. RequestAll().
 //
 // Everything else that changes mid-lap (pit entry and exit, leaving layout
 // mode, a PB reset) only marks its store dirty and waits for one of those two.
-// Only data used between sessions is written at all. The one exception is the
-// render hook's crash handler, which writes the log itself so the crash's own
-// diagnostics are not lost.
+// Only data used between sessions is written at all. One exception to the
+// moments, not to the thread: after a caught fault the render hook's handler
+// calls RequestLearned() at once, so the log of the fault reaches the disk.
+//
+// If the save thread could not be started, nothing is written while the game
+// runs; FlushAllNow (session end, shutdown) then runs the pass itself.
 //
 // The pass itself lives in Plugin.cpp; this file only decides when it runs.
 #include "Persist.h"

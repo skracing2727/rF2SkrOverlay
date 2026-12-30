@@ -11,7 +11,9 @@ struct TelemInfoV01;
 // 4 rear centre, 5 rear right.
 //
 // Lock-free: one atomic word per car ID, written by the telemetry thread,
-// read when the timing rows are published.
+// read when the timing rows are published (RelativeTiming.cpp). Car IDs from
+// 256 up are ignored. Cleared by Plugin.cpp at the end of a session and when
+// the HUD is switched back on.
 namespace DamageStore
 {
     void OnTelemetry(const TelemInfoV01& info);

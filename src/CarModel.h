@@ -7,8 +7,10 @@
 // (Description = the name scoring reports in mVehicleName, Graphics = its
 // .gen). The .gen lists the meshes of the car's main instance; each .gmt
 // mesh starts with its bounding box (8 corners after an 8-byte header) and
-// holds its vertices as 32-byte records (a running index, then x, y, z).
-// Car axes: x across, y up, z along the car with the nose at -z.
+// holds its vertices as records of usually 32 bytes (a running index, then
+// x, y, z). A mesh marked as the car's collision hull is used alone when it
+// reads. Car axes: x across, y up, z along the car with the nose at -z.
+// A car folder installed while the game runs is not seen until a restart.
 //
 // The official Studio 397 cars keep their models in a packed format this
 // cannot open; for those (and anything that fails) Get() returns null and

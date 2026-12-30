@@ -1,3 +1,4 @@
+// See DriverAbbrev.h for the rules and why they are needed.
 #include "DriverAbbrev.h"
 #include "InternalsPlugin.hpp"
 #include <cstring>
@@ -224,7 +225,7 @@ namespace
     }
 
     // Whole name -> uppercase ASCII, non-letters collapsed to single spaces so
-    // handles like "paul_kiernan_27" tokenise the same way "Paul Kiernan"
+    // handles like "john_smith_27" tokenise the same way "John Smith"
     // does.
     void NormalizeName(const char* src, char* out, size_t outSize)
     {
@@ -475,9 +476,10 @@ void DriverAbbrev::OnScoring(const ScoringInfoV01& info)
         {
             bool resolved = false;
 
-            // 1. Given-name initial + two of the surname: Michael and Ralf
-            //    Schumacher become MSC and RSC, the same convention real
-            //    timing screens use.
+            // 1. Given-name initial + two of the surname: Bert Schumann
+            //    becomes BSC when SCH is already taken, the same convention
+            //    real timing screens use. Only the later car changes; the
+            //    first one keeps SCH.
             if (givenInitial[0] && surname.len >= 2)
             {
                 char cand[4] = { givenInitial[0], surname.p[0], surname.p[1], 0 };
@@ -489,7 +491,7 @@ void DriverAbbrev::OnScoring(const ScoringInfoV01& info)
             }
 
             // 2. Keep the first two letters and walk deeper into the surname
-            //    for the third: SCHUMACHER -> SCU, SCM, SCA...
+            //    for the third: SCHUMANN -> SCU, SCM, SCA...
             for (int k = 3; !resolved && k < surname.len; ++k)
             {
                 char cand[4] = { surname.p[0], surname.p[1], surname.p[k], 0 };

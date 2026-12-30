@@ -1,3 +1,7 @@
+// The overhead track map: see TrackMap.h for where maps come from, the file
+// format and the threads. In order: shared state, time gained/lost round the
+// lap, map files, building a map, the recorder, placing cars, the line on the
+// GPU, per-track settings, loading, and the public functions with Draw.
 #include "Conditions.h"
 #include "EcoThread.h"
 #include "TrackMap.h"
@@ -135,8 +139,8 @@ namespace
     //
     // Scoring thread. Every car's lap in progress is kept as (lap distance,
     // time into lap) samples; a clean, valid lap that spans the whole track
-    // and beats the best so far becomes the reference, using rF2's own lap
-    // validity.
+    // and beats the best so far becomes the reference. Kept for the session
+    // only, for all cars of the class.
     struct CarLap
     {
         long id = -1;
@@ -218,6 +222,11 @@ namespace
         }
     }
 
+    // Takes a finished lap (sorted samples) as the session's fastest if it
+    // covers the whole track and is quicker. A lap has to start within 100 m
+    // of the line and end within 150 m of it: at ~5 Hz a fast car covers
+    // about 20 m between samples, so only a truly partial lap fails.
+    // May take 'samples' away (swap).
     void FastestTryFinish(const VehicleScoringInfoV01& v, double lapTime, double trackLen,
                           std::vector<std::pair<float, float>>& samples)
     {
@@ -234,6 +243,7 @@ namespace
         Log::Write("TrackMap: session fastest now %.3fs by %s%s", lapTime, v.mDriverName, v.mIsPlayer ? " (you)" : "");
     }
 
+    // One scoring tick of every car in the player's class.
     void FastestStep(const ScoringInfoV01& info, const VehicleScoringInfoV01& player)
     {
         const double trackLen = info.mLapDist;
@@ -749,8 +759,8 @@ namespace
     // increasing. The sector indices are shifted with the rotation -- they
     // point INTO these arrays.
     //
-    // TinyPedal's recordings are nearly monotonic but not quite -- across the
-    // 54 maps here there are 68 small backward steps, usually a few metres,
+    // TinyPedal's recordings are nearly monotonic but not quite -- across 54
+    // maps checked there are 68 small backward steps, usually a few metres,
     // worst 40m on a 13.5km Le Mans lap. They are recording artefacts, and
     // clamping collapses those few points onto one distance rather than
     // letting a binary search walk off the rails.
@@ -1052,6 +1062,9 @@ namespace
 
     // --- Transform -------------------------------------------------------------
 
+    // Mirrors, then turns the loaded map (and pit lane) round the middle of its
+    // points, and measures the result. In this order: the box must be measured
+    // on the turned map, or a turned one would not fit.
     void Rebake()
     {
         if (g_raw.empty()) { g_bakeValid = false; return; }
@@ -1832,8 +1845,8 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     const float lineW = cfg.lineWidthPx * uiScale;
     const float outlineW = lineW + cfg.outlineWidthPx * uiScale * 2.0f;
 
-    // The map is recorded every 2 m, so a few-hundred-pixel map has several
-    // points per pixel. Keep only points at least kMinSpacingPx apart on
+    // A map has a point every few metres, so a few-hundred-pixel map has
+    // several points per pixel. Keep only points at least kMinSpacingPx apart on
     // screen: no visible change, and a fraction of the vertices to upload
     // (this geometry is replayed every frame between throttled rebuilds).
     const float kMinSpacingPx = 2.5f;
@@ -2116,7 +2129,7 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.SetTextBackground(hadBg);
     }
 
-    // Re-recording in progress (see TrackMap::Rerecord): the old map stays
+    // Re-recording in progress (see ToggleRerecord): the old map stays
     // until the new lap is in.
     if (g_wantRecording.load(std::memory_order_relaxed))
     {

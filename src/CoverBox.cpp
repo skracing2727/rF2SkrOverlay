@@ -1,3 +1,4 @@
+// See CoverBox.h.
 #include "CoverBox.h"
 #include "RenderThrottle.h"
 #include "Renderer.h"

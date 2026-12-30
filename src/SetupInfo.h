@@ -6,6 +6,10 @@
 // anti-roll bar settings were also requested, but there is no corresponding
 // field anywhere in InternalsPlugin.hpp -- the rFactor2 Internals Plugin API
 // doesn't expose ARB setup values, so they can't be shown here.
+//
+// Written by the telemetry thread, read by the render thread (brake bias box in
+// FuelTyrePanel.cpp, brake bias on the wheel knob in Shortcuts.cpp); a critical
+// section keeps the pair of values together. Nothing is saved.
 class SetupInfoStore
 {
 public:
@@ -26,7 +30,7 @@ public:
         // The bias as it stood when the car left the garage/pits -- the
         // setup's own value, before any in-car adjustment. There is no
         // setup-sheet field in the API, so it is captured from the first
-        // telemetry sample of the session and held fixed from there.
+        // telemetry sample after entering the car and held fixed from there.
         // Pairing it with the
         // live value above turns a bare percentage into "how far I have
         // moved it", which is the number that actually gets managed on

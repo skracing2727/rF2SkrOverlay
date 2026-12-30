@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdio>
 
+// What this is for and its threads: see TyreTemps.h.
+
 TyreTempStore g_tyreTemps;
 
 namespace
@@ -274,7 +276,8 @@ TyreTempStore::Live TyreTempStore::ReadLive()
 
 bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 {
-    // Medium tier (~25Hz): the numbers only change once per corner.
+    // Medium tier (~25Hz): enough for the live values; without those the
+    // numbers only change once per corner.
     static RenderThrottle s_throttle(0.04);
     if (!Layout::Active() && s_throttle.TryReplay(renderer))
         return true;
@@ -329,8 +332,8 @@ bool TyreTemps::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // Registered at its biggest size (user, 2026-12-01): the layout box is the
     // full grid height and the widest title it can show.
     // Beside each tyre's bars, on the side where that tyre sits on the car: the
-    // mean of its three zones (Micha, 2026-12-05) or, with ShowMeans=2, their
-    // max and min (Micha, 2026-12-14). Underneath: the carcass temperature.
+    // mean of its three zones (a tester, 2026-12-05) or, with ShowMeans=2, their
+    // max and min (a tester, 2026-12-14). Underneath: the carcass temperature.
     const float meanPx = labelPx;
     const float meanW = cfg.showMeans ? renderer.MeasureText(cfg.showMeans == 2 ? "Max 888C" : "888C", meanPx) + barGap * 2.0f : 0.0f;
     const float gridW = 2.0f * cellW + colGapPx + 2.0f * meanW + 2.0f * padPx;

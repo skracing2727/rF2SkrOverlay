@@ -12,13 +12,16 @@
 // the racing loop, 1 = the pit lane). Both sit inside .mas archives under
 // Installed\Locations. A MAS 2.90 archive's file table is XOR-scrambled and
 // its files usually zlib-compressed; the table decode is a port of
-// MAS2Reader.cs (github.com/nlhans/MAS2Extract, also in hudmod\tools\
-// mas2_extract.py), and the inflate is our own (RFC 1950/1951).
+// MAS2Reader.cs (github.com/nlhans/MAS2Extract; mas2_extract.py in
+// hudmod\tools does the same), and the inflate is our own (RFC 1950/1951).
 //
-// Slow (reads the archive headers of every installed track the first time):
-// call it from a worker thread only.
+// Slow (reads the archive headers of every installed track the first time,
+// 0.3-0.5 s): call Load from a worker thread only (TrackMap's map job does).
+// So the road and the pit limits below exist only while the track map is on.
 namespace TrackAiw
 {
+    // In MAP axes: z is the world's z negated (TinyPedal's maps do the same).
+    // Metres; y = height.
     struct Point { float x, z, lapDist, y; };
 
     // The racing loop of the layout scoring calls 'trackName', in waypoint
@@ -26,6 +29,7 @@ namespace TrackAiw
     // one whose lap is closest to 'gameLapDist' (ScoringInfoV01::mLapDist; 0
     // = unknown) is taken. s1/s2: first point of sector 2 and 3, -1 = none.
     // False if no installed track has it, or its AIW does not read.
+    // The points follow the middle of the road, not the AI's line.
     // 'pit', when given, gets the pit lane (branch 1) in order, entry to exit;
     // its lap distances are on the same scale (they run on past the line).
     bool Load(const char* trackName, double gameLapDist, std::vector<Point>& out, int& s1, int& s2,

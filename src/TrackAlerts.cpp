@@ -1,3 +1,4 @@
+// Works out the yellow warning lines above the dashboard: see TrackAlerts.h.
 #include "TrackAlerts.h"
 #include "InternalsPlugin.hpp"
 #include "Config.h"
@@ -23,6 +24,7 @@ namespace
     // Your best lap's speed at a lap distance, from its time-at-distance
     // trace: 30 m divided by how long that lap took to cover them. 0 = no
     // best lap for this car and track yet (or the trace has a gap there).
+    // Metres in, m/s out. Scoring thread only: LapDelta's trace is not locked.
     double ReferenceSpeedAt(double lapDist, double trackLen)
     {
         const double span = 30.0;

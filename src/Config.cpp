@@ -1,3 +1,9 @@
+// The settings INI: default text, reading (Load, plugin Startup), queued
+// writing (Persist thread, out of the car), and the list behind the in-game
+// settings window. What the settings mean, and which thread may do what: see
+// Config.h. To add a setting: a field in Config.h and one Read line in Load();
+// the INI key and the settings-window row then appear by themselves. If it is
+// also put in kDefaultIni, give it the same value as in Config.h.
 #include "Config.h"
 #include "Log.h"
 #include "Renderer.h"
@@ -55,8 +61,11 @@ namespace
     char s_iniPath[MAX_PATH] = {};
 
     // Written verbatim if the INI doesn't exist yet, so there's a real,
-    // commented starting point covering every editable value -- nothing here
-    // needs a rebuild to change.
+    // commented starting point; AddMissingKeys then adds the settings this
+    // text leaves out. Some values here differ from the defaults in Config.h
+    // (shortcut keys, ShowTyre, ShowInputLagEstimate, ShowProcessRam,
+    // ShowVram), so a new install starts differently from an old INI that
+    // lacks those keys (review F324, never settled).
     const char* kDefaultIni =
 "; rF2SkrOverlayPublic settings.\n"
 "; Edit values and restart rFactor 2 (or re-tick the plugin in\n"
@@ -1160,7 +1169,7 @@ namespace
     // does not have yet can be added to it afterwards (AddMissingKeys). The
     // default INI used to be written once and never again, and new settings
     // only got the reading half -- about 250 settings could not be found in
-    // the file at all (Micha, 2026-12-05: [GForce] ShowRingLabels and
+    // the file at all (a tester, 2026-12-05: [GForce] ShowRingLabels and
     // TrailSeconds). Recorded only while Load() runs.
     struct SeenKey { std::string section, key, value; };
     std::vector<SeenKey>* s_seen = nullptr;
@@ -1255,6 +1264,8 @@ namespace
         return n != 0;
     }
 
+    // Unlike the float and bool readers, text that is not a number gives 0
+    // here, not the default (that is what GetPrivateProfileInt does).
     int ReadInt(const char* section, const char* key, const int& def)
     {
         NoteSetting(Config::Setting::Int, section, key, &def, static_cast<float>(def));
@@ -1264,7 +1275,7 @@ namespace
         return GetPrivateProfileIntA(section, key, def, s_iniPath);
     }
 
-    // Free text, for the one setting that is a path rather than a number.
+    // Free text: names, paths, lists. Not shown in the settings window.
     // Writes back into the caller's own buffer, leaving it untouched (i.e.
     // still holding the compiled-in default) if the key is absent or blank.
     void ReadString(const char* section, const char* key, char* buf, size_t bufSize)
@@ -1276,12 +1287,9 @@ namespace
             strncpy_s(buf, bufSize, tmp, _TRUNCATE);
     }
 
-    // A single letter, for the keyboard shortcuts. Takes the first character
-    // of whatever is there and upper-cases it, so "r", "R" and even "Radar"
-    // all resolve to 'R' -- a virtual-key code is what GetAsyncKeyState
-    // wants, and for A-Z that is just the uppercase ASCII value. Anything
-    // that isn't a letter falls back to the default rather than producing a
-    // shortcut that can never be pressed.
+    // A key for a keyboard shortcut: one letter or digit, "F1".."F12", or
+    // "Unassigned". Anything else keeps the default rather than producing a
+    // shortcut that can never be pressed (review F219).
     // Shortcut keys are stored as VIRTUAL-KEY CODES, which is what
     // GetAsyncKeyState wants. For A-Z and 0-9 the code IS the uppercase
     // ASCII value, so those round-trip as a single character. Function keys
@@ -1320,13 +1328,10 @@ namespace
         if (prefix("Ctrl") && !prefix("Shift"))
             flag = ShortcutConfig::kCtrlOnly;
 
-        // Explicit "unassigned" markers, checked as a FULL match rather than
-        // by first character: the fallback below takes just start[0] for
-        // anything else (so "r", "R" and even "Radar" all resolve to 'R'),
-        // which means "Unassigned" -- the exact string Config::KeyName now
-        // writes for an unassigned key -- would otherwise silently parse as
-        // the letter 'U'. An empty value counts too, since that's what a
-        // hand-edited "Key=" with nothing after it leaves.
+        // Explicit "unassigned" markers. "Unassigned" is the exact string
+        // Config::KeyName writes for an unassigned key. An empty value counts
+        // too, since that's what a hand-edited "Key=" with nothing after it
+        // leaves.
         if (start[0] == 0 || _stricmp(start, "Unassigned") == 0 || _stricmp(start, "None") == 0)
             return 0;
 
@@ -1556,6 +1561,8 @@ namespace
     };
 }
 
+// A section that is not in the table gets the first row's colours: a new box
+// needs a row above, or it cannot be coloured on its own.
 const Config::BoxStyle& Config::Box(const char* section, const char* prefix)
 {
     for (const BoxEntry& e : g_boxStyles)
@@ -1563,6 +1570,11 @@ const Config::BoxStyle& Config::Box(const char* section, const char* prefix)
     return g_boxStyles[0].style;
 }
 
+// Reads every setting, once, in Startup. The order of the Read lines is also
+// the order of the rows in the settings window and of keys added to the INI. Where two lines read into the
+// same variable (an old key, then its newer one), the last one counts.
+// A clamp written here does not act on a change made in the game: repeat it in
+// SettingsBox.cpp kLimits.
 void Config::Load()
 {
     std::vector<SeenKey> seenKeys;          // see AddMissingKeys
@@ -2548,7 +2560,8 @@ void Config::Load()
     for (BoxEntry& e : g_boxStyles)
     {
         Config::BoxStyle& b = e.style;
-        // Key names kept for the life of the DLL: the settings list keeps their pointers.
+        // Built key names (prefix + R/G/B/A). The settings list copies them.
+        // 64: more than g_boxStyles has rows; raise it if that table ever gets so long.
         static std::string s_keys[64][4];
         const size_t k = static_cast<size_t>(&e - g_boxStyles);
         for (int c = 0; c < 4; ++c) s_keys[k][c] = std::string(e.prefix) + "RGBA"[c];

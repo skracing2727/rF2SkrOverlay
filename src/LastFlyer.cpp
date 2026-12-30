@@ -1,3 +1,4 @@
+// Time left to start one more flying lap: see LastFlyer.h.
 #include "LastFlyer.h"
 #include "InternalsPlugin.hpp"
 #include <windows.h>
@@ -115,7 +116,8 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
         else if (crossed && !inPits && s_leftPits)
         {
             s_running = false;
-            // A quicker one replaces it; a much slower one (a spin, traffic) does not.
+            // The newest one replaces it, unless it is over a quarter slower
+            // (a spin, traffic).
             if (s_driven && s_now.time > 5.0 && (s_best.time <= 0.0 || s_now.time < s_best.time * 1.25))
             {
                 s_best = s_now;
@@ -139,6 +141,8 @@ void LastFlyer::OnScoring(const ScoringInfoV01& info)
             {
                 // Garage before the line, pit exit after it: a whole lap more.
                 if (inPits && dist > len * 0.5) metres += len;
+                // Guesses, used only until an out lap was measured: an out lap
+                // is 20 % slower than a flying one, the pit lane costs 20 s.
                 need = pace * 1.2 * metres / len + (inPits ? 20.0 : 0.0);
                 st.estimate = true;
             }

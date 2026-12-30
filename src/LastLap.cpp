@@ -1,3 +1,4 @@
+// The "LAST LAP" notice; the rules are in LastLap.h.
 #include "LastLap.h"
 #include "FuelStore.h"
 #include "InternalsPlugin.hpp"
@@ -68,11 +69,13 @@ void LastLap::OnScoring(const ScoringInfoV01& info)
         return;
     }
 
+    // rF2 gives a huge number for "no limit", hence the upper bounds.
     const bool hasLapLimit = info.mMaxLaps > 0 && info.mMaxLaps < 100000;
     const bool hasTimeLimit = info.mEndET > 0.0 && info.mEndET < 1.0e8;
     const bool timeUp = hasTimeLimit && info.mCurrentET >= info.mEndET;
 
-    // The leader crossing the line after the clock ran out starts the final lap.
+    // The leader has crossed the line since the clock ran out. Only a fallback
+    // now, and for the log: s_leaderLapsAtTimeUp below nearly always decides.
     if (s_leaderLaps >= 0 && leader->mTotalLaps > s_leaderLaps && timeUp)
         s_leaderCrossedAfterTime = true;
     s_leaderLaps = leader->mTotalLaps;

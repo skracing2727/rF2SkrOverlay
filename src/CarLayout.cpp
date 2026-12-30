@@ -1,3 +1,7 @@
+// See CarLayout.h. File: one section per car, lines "Section.Key=value" for the
+// rows of kFloats, kInts, the on/off of each Shortcuts element and kBools, plus
+// LayoutBuild. A new box needs its rows in kFloats (name on the X row) and, if it
+// is not a Shortcuts element, one in kBools.
 #include "CarLayout.h"
 #include "Layout.h"
 #include "EcoThread.h"
@@ -157,7 +161,9 @@ namespace
         { "TyreSave", "TargetWearPercent", &g_tyreSaveConfig.targetWearPercent },
     };
     const int kFloatCount = static_cast<int>(sizeof(kFloats) / sizeof(kFloats[0]));
-    // Whole-number settings, saved alongside as numbers.
+    // Whole-number settings, saved alongside as numbers. AbsTrace must stay the
+    // last row: Poll finds it by its position (absAt). It is per car only, not
+    // in the main INI.
     struct IntItem { const char* section; const char* key; int* value; };
     const IntItem kInts[] =
     {
@@ -389,8 +395,9 @@ namespace
                 }
             }
         }
-        // The build that saved it: a layout from an older build is tiled
-        // afresh, since boxes may have been added since (user, 2026-12-20).
+        // The build that saved it. A layout from another build is loaded as it
+        // is and only saved again with the new number (user, 2026-12-22: no
+        // reset after an update; from 2026-12-20 until then it was tiled afresh).
         block += "LayoutBuild=" RF2RO_VERSION;
         block += '\0';
         block += '\0';   // the list ends with an empty string

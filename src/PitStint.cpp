@@ -1,3 +1,4 @@
+// Laps since each car's last stop, and its stop count: see PitStint.h.
 #include "PitStint.h"
 #include "InternalsPlugin.hpp"
 #include "Log.h"
@@ -34,7 +35,7 @@ namespace
     };
     struct Result { long id; int laps; int stops; };
     bool ById(const Result& a, const Result& b) { return a.id < b.id; }
-    std::vector<Car> s_cars;                 // every car seen this session, by name
+    std::vector<Car> s_cars;                 // every car seen this session, by ID + name; never shrinks within one
     char s_sessionKey[160] = {};             // track|session|length
     double s_lastET = -1.0;
     // This tick's answers are built here, then swapped in under the lock;
@@ -77,6 +78,7 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
         s_cars.clear();
         s_lastET = -1.0;
     }
+    // Capped at 1 s: after a gap in the updates nobody knows how long a car stood.
     const double dt = (s_lastET >= 0.0) ? (std::min)((std::max)(info.mCurrentET - s_lastET, 0.0), 1.0) : 0.0;
     s_lastET = info.mCurrentET;
 
@@ -151,6 +153,8 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
             laps = v.mTotalLaps - c.exitLaps;
             if (laps < 0) { laps = -1; c.exitLaps = -1; }   // record does not fit this car: forget it
         }
+        // rF2's count, when higher, is taken over only once the car is out: taken
+        // in the lane, the same stop would be counted again when seen here.
         if (v.mNumPitstops > c.stops && !inPits) c.stops = v.mNumPitstops;
         s_build.push_back(Result{ v.mID, laps, c.stops });
     }

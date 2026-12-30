@@ -1,3 +1,7 @@
+// The standings table and the gap box: see RelativeTiming.h for what they show
+// and how the gaps are worked out. First half: the store, scoring thread
+// (sectors, pit times, own lap trace, rows). Second half: drawing, render
+// thread.
 #include "PitStint.h"
 #include "PenaltyReplay.h"
 #include "RenderThrottle.h"
@@ -31,8 +35,9 @@ namespace
     // Cars about to be lapped / lapping you show only this close (user, 2026-12-01).
     constexpr double kLapTrafficShowSeconds = 10.0;
 
-    // Fills each row's Row::Lookups from the tyre and pit-stint stores --
+    // Fills each row's Row::Lookups from the tyre, pit-stint and other stores --
     // what Draw() used to look up itself for every row on every frame.
+    // Scoring thread.
     void LookUpOtherStores(RelativeTimingStore::Row* rows, int count)
     {
         for (int r = 0; r < count; ++r)
@@ -534,8 +539,6 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
     // seconds in a race (see SteadyLapTime) -- the same for every row.
     const double steadyLap = SteadyLapTime();
 
-    // Computes one vehicle's row: the time gap, its trend, and the lap-time
-    // comparison. Negative gap = v is ahead of the player, positive = behind.
     // Retired or disqualified (mFinishStatus 2/3) cars are left out of the
     // tower entirely: they are not racing anyone any more.
     auto isRetired = [](const VehicleScoringInfoV01* v)
@@ -557,6 +560,8 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         return !v->mIsPlayer && (v->mInGarageStall != 0 || isTrainer(v) || !controlled);
     };
 
+    // Computes one vehicle's row: the time gap, its trend, and the lap-time
+    // comparison. Negative gap = v is ahead of the player, positive = behind.
     // Everything in a row except the position-change highlight (see
     // computeRow below for why that one is kept apart).
     auto buildRow = [&](const VehicleScoringInfoV01* v, TrendTracker& tr) -> Row
@@ -872,7 +877,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         // laps, not from mTotalLaps directly: the two cars cross the line at
         // slightly different moments, so a raw lap-count comparison flickers
         // for a car running right alongside you. Rounding the distance
-        // difference only reads >= 1 once a genuine full lap separates you.
+        // difference does not do that; one lap counts from 0.9 laps apart.
         row.lapDown = false;
         row.lapDelta = 0;
         if (!isPlayer && isRaceSession && trackLength > 1.0)
@@ -1033,7 +1038,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
     newState.stintLapsFractional = totalLapsFractional - m_stintStartTotalLaps;
     newState.stintSeconds = info.mCurrentET >= m_stintStartET ? info.mCurrentET - m_stintStartET : 0.0;
 
-    // [RelativeTiming] OwnClassOnly (Micha, 2026-12-14): both orders below list
+    // [RelativeTiming] OwnClassOnly (a user, 2026-12-14): both orders below list
     // your class alone, its best-placed car standing in for the race leader.
     const bool ownClassOnly = g_relativeTimingConfig.ownClassOnly && newState.classesInSession > 1;
     auto otherClass = [&](const VehicleScoringInfoV01* v)
@@ -1636,13 +1641,9 @@ RelativeTimingStore::State RelativeTimingStore::Read()
     return copy;
 }
 
+// ---- Drawing: render thread from here on. ----
 namespace
 {
-    // Upper bound as well as lower: a partially-initialised scoring struct
-    // (the moment a session loads) can hand over a wild lap time, and a huge
-    // minutes value would both overflow the int cast and print more
-    // characters than `out` holds -- sprintf_s aborts the process on that
-    // rather than truncating.
     // Session-fastest-lap purple (the usual timing-screen convention).
     const float kPurpleR = 0.75f, kPurpleG = 0.35f, kPurpleB = 1.0f;
 
@@ -1659,6 +1660,10 @@ namespace
         return d == 1 ? 10 : (d == 2 ? 100 : 1000);
     }
 
+    // "m:ss.t" with the user's number of decimals; dashes when there is none.
+    // Upper bound as well as lower: a partially-initialised scoring struct
+    // (the moment a session loads) can hand over a wild lap time. Prints
+    // truncating, because sprintf_s ends the game when the text does not fit.
     void FormatLapTime(double seconds, char* out, size_t outSize)
     {
         const int dec = TimeDecimals();
@@ -1679,7 +1684,9 @@ namespace
 
     // "%+.1f" prints the same text for any two values with the same sign
     // and the same nearest tenth, so a sliding gap only needs printing again
-    // when one of those changes. This gives the two (tenths, negative), or
+    // when one of those changes. ("Tenths" here and in the names is the last
+    // decimal shown: hundredths or thousandths with timeDecimals 2 or 3.)
+    // This gives the two (tenths, negative), or
     // false when v sits too near a rounding boundary (or is too big) for
     // that to be certain without printing it -- the caller then just does.
     bool GapTextKey(double v, long long& tenths, bool& negative)
@@ -1806,12 +1813,6 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         }
     }
 
-    // Each row's text is kept between frames and printed again only when
-    // the value behind it changes -- the key* fields are what it was last
-    // printed from. The panel has to be drawn every frame for the sliding
-    // gaps, but re-printing ~8 strings a row for two dozen rows each frame,
-    // when almost none of them had changed, was most of its cost. One set
-    // per panel; render thread only.
     // Standings: never more than "cars shown" rows (see maxRows below).
     const int keepRows = (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
                                     (std::max)(2, static_cast<int>(g_relativeTimingConfig.visibleCars + 0.5f)));
@@ -1820,7 +1821,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         int me = 0;
         for (int i = 0; i < state.rowCount; ++i)
             if (state.rows[i].isPlayer) { me = i; break; }
-        // Drop from the longer side; the pinned leader on top stays.
+        // Drop from the longer side; the pinned leader (P1) on top stays. In
+        // places order the "+1L" extras sit at the end, so one of those is
+        // often what goes, not the car farthest from you.
         int drop = state.rowCount - 1;
         if (me > state.rowCount - 1 - me)
             drop = (state.rows[0].place == 1 && me > 1 && !state.rows[0].isPlayer) ? 1 : 0;
@@ -1828,6 +1831,11 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         --state.rowCount;
     }
 
+    // Each row's text is kept between draws and printed again only when
+    // the value behind it changes -- the key* fields are what it was last
+    // printed from. Re-printing ~8 strings a row for two dozen rows each time,
+    // when almost none of them had changed, was most of the panel's cost. One
+    // set per panel; render thread only.
     struct RowText
     {
         char place[8];
@@ -2042,7 +2050,8 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         // different lap", which would also paint the leader blue on your own
         // screen when you're the one who fell a lap down. row.lapDown is
         // already the sign-correct "they are behind you" test; lapDelta's
-        // sign is for the +/-NL display text only.
+        // sign is for the +/-NL display text, and for lapAhead: a car a lap or
+        // more ahead of you has a colour of its own.
         rt.differentLap = row.lapDown;
         rt.lapAhead = row.lapDelta > 0;
         // Review F364: faded here on the render clock, so it still fades
@@ -2397,14 +2406,13 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
     }
 
     // Registered at its biggest size (user, 2026-12-01): the box handed to
-    // Layout is the most rows the panel can ever list (standings: the "cars
-    // shown" window plus the track-relative extras and the pinned leader row;
-    // gap box: its fixed 5) plus header and footer, as wide as the widest
-    // header/footer the panel can print. The background fills all of it.
+    // Layout is the most rows the panel can ever list (standings: "cars
+    // shown"; gap box: its fixed 5) plus header and footer, as wide as the
+    // widest header/footer the panel can print. The background fills all of it.
     // Standings: exactly "cars shown" rows (user, 2026-12-20: the room kept
     // for the extra rows -- cars on another lap close on track, the pinned
     // leader -- was an empty band at the bottom nearly all the time). The
-    // extras now take the place of the cars farthest from you instead.
+    // extras now take the place of other rows (keepRows above).
     const int maxRows = gapBox ? static_cast<int>(sizeof(state.gapRows) / sizeof(state.gapRows[0]))
         : (std::min)(static_cast<int>(RelativeTimingStore::kMaxRows),
                      (std::max)(2, static_cast<int>(cfg.visibleCars + 0.5f)));
@@ -2495,8 +2503,9 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
 
     for (int i = 0; i < state.rowCount; ++i)
     {
-        // Place and name: the player's own row in its own colour, a car not
-        // on your lap in blue, everything else plain.
+        // Place and name: the player's own row in its own colour, a car a lap
+        // down in blue, one a lap ahead in its own colour, another class
+        // off-white, everything else plain.
         const RowText& rt = rows[i];
         float rowR = cfg.colorR, rowG = cfg.colorG, rowB = cfg.colorB;
         if (rt.isPlayer)          { rowR = cfg.playerR;  rowG = cfg.playerG;  rowB = cfg.playerB; }

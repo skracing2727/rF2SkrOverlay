@@ -1,3 +1,4 @@
+// See MiniSector.h for what this is and which thread calls what.
 #include "MiniSector.h"
 #include "InternalsPlugin.hpp"
 #include "LapDelta.h"
@@ -190,7 +191,7 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
 
     // SPEED, not signed forward velocity. mLocalVel.z's sign convention is a
     // trap here: rF2's local Z points backward (which is exactly why
-    // Radar.cpp has to negate it -- see 'forward = -relZ' there), so using it
+    // the radar in Overlay.cpp has to negate it -- see 'forward = -relZ' there), so using it
     // raw made the extrapolated distance run BACKWARDS between scoring
     // resyncs. Every backward boundary crossing then hit the re-anchor path
     // below and threw away the segment's banked time, leaving a fraction of
@@ -322,9 +323,10 @@ void MiniSectorStore::OnTelemetry(const TelemInfoV01& info)
 
     // Bank this tick's time against the segment we are in. Done before the
     // crossing test, so the tick that carries us over a boundary counts
-    // toward the segment being left -- at physics rate that attributes a
-    // couple of milliseconds to the wrong side of the line, far below the
-    // resolution of anything drawn from it.
+    // toward the segment being left. At ~100 ticks a second that puts up to
+    // about 10 ms on the wrong side of the line. NOT negligible on a fast
+    // straight: worth around 8 km/h there, more than a real pace difference,
+    // so straights can show random red and green (review F106, still open).
     m_segmentAccumTime += tickDt;
 
     if (seg == m_currentSegment)
@@ -541,10 +543,6 @@ namespace
         else                   { r = cfg.fasterR; g = cfg.fasterG; b = cfg.fasterB; }
     }
 
-    // Draws one lap's strip, merging neighbouring segments that resolve to the
-    // same colour into a single rect -- a 200-segment strip is otherwise 200
-    // quads per lap per frame, and long stretches of a lap sit at the same
-    // shade anyway.
     // 0 for a segment not yet filled, ramping linearly to 1 over
     // fadeDurationSeconds after the moment it was filled (revealAtSeconds),
     // then holding at 1. Individual per segment, so a whole batch filled in
@@ -563,6 +561,10 @@ namespace
         return static_cast<float>(age / fadeDurationSeconds);
     }
 
+    // Draws one lap's strip, merging neighbouring segments that resolve to the
+    // same colour into a single rect -- a 200-segment strip is otherwise 200
+    // quads per lap per frame, and long stretches of a lap sit at the same
+    // shade anyway.
     void DrawRow(Renderer& renderer, const MiniSectorStore::Row& row, const MiniSectorConfig& cfg,
                  float leftX, float topY, float width, float height,
                  double nowSeconds, double fadeDurationSeconds)
@@ -708,8 +710,8 @@ bool MiniSector::Draw(Renderer& renderer, int screenWidth, int screenHeight)
 
     const MiniSectorStore::State state = g_miniSector.Read();
 
-    // Slaved to the delta bar's own scale and X position -- the
-    // two bars are meant to be identical in size and position, not just
+    // Slaved to the delta bar's own scale and X position -- the user asked
+    // for the two bars to be identical in size and position, not just
     // width-matched with independent handles. Both bars now move and resize
     // as one: dragging/resizing the delta bar (see LapDelta.cpp) carries
     // this strip with it, and this strip has no handle of its own any more

@@ -1,23 +1,34 @@
 #pragma once
 #include <Windows.h>
 
-// Compact snapshot of just what the radar needs, handed from the game's scoring
-// thread to the render thread.
+// Where every car is, for the radar and the side bars: written on the game's
+// scoring and telemetry callbacks, read by the render thread.
 //
-// Scoring only arrives ~5 times a second, which would look like visible stepping
-// at 144fps. Rather than dead-reckoning forward from a single instantaneous
+// Positions come a few times to ~50 times a second, which would step visibly at
+// 144fps. Rather than dead-reckoning forward from a single instantaneous
 // velocity/yaw-rate sample (which overshoots badly whenever that rate spikes and
-// reverses within one scoring interval -- exactly what a sliding car's yaw rate
-// does), every render reads a straight interpolation BETWEEN the two most
-// recently received real samples for each car. That means the displayed state is
-// always bounded by two points the game actually reported -- never a guess that
-// can run ahead of reality -- at the cost of a constant ~1 scoring-interval
-// (~0.2s) presentation delay, applied uniformly to every car (so the RELATIVE
-// positions/headings the radar actually shows are unaffected).
+// reverses -- exactly what a sliding car's yaw rate does; tried first), every
+// render interpolates BETWEEN two real samples of each car. That means the
+// displayed state is always bounded by two points the game actually reported --
+// never a guess that can run ahead of reality -- at the cost of a small delay.
 //
-// The measured interval between those two samples is CAPPED (see Read()), so an
-// interrupted scoring stream can't stretch one stale step out into seconds of
-// slow-motion drift.
+// Two sources, chosen per car in Read():
+//  - Telemetry (~50 Hz, OnTelemetry), used while under 0.5 s old. All cars are
+//    drawn at ONE common, smoothed sim time a little behind the newest sample
+//    (40..300 ms), so their positions relative to each other do not flicker.
+//  - Scoring (~5 Hz, Update), the fallback: between its last two samples, so
+//    ~0.2 s behind. The measured interval between those is CAPPED, so an
+//    interrupted scoring stream can't stretch one stale step out into seconds
+//    of slow-motion drift.
+// Which cars there are, and their pit flags, always come from scoring.
+//
+// World axes: x and z are the ground plane, metres. 'heading' is
+// atan2(mOri[2].x, mOri[2].z). To turn a world offset (dx, dz) from the player
+// into the player's own axes, with h = the player's heading:
+//   relX = dx*cos(-h) - dz*sin(-h)     relZ = dx*sin(-h) + dz*cos(-h)
+//   right = -relX                      ahead = -relZ
+// Both minus signs belong there: in rF2 a car's +x points out of its LEFT side
+// and +z out of its BACK. Without them the radar was turned 180 degrees.
 struct CarPos
 {
     long id;          // VehicleScoringInfoV01::mID -- stable per car across
@@ -75,13 +86,18 @@ public:
     void Init();
     // NOTE: must be 'struct' -- ScoringInfoV01 is declared as a struct in the SDK,
     // and class/struct mismatch changes MSVC name mangling (link error).
+    // Scoring thread, ~5 Hz.
     void Update(const struct ScoringInfoV01& info);
     // Every car's telemetry (scope 2), ~50 Hz: a fresher position/heading/
     // speed than the ~5 Hz interpolated scoring path, which is ~0.2 s behind.
     // Read() uses it for a car while it is under 0.5 s old, else falls back
     // to scoring. Scoring still owns the car list, identity and pit flags.
+    // Only comes in while something on the HUD needs every car's telemetry
+    // (WantsTelemetryUpdates in Plugin.cpp).
     void OnTelemetry(const struct TelemInfoV01& info);
-    // Copies the latest snapshot out, interpolated to 'now'.
+    // Copies every car out, interpolated to 'now'. Render thread, once a frame:
+    // each call also moves the smoothed clock on, so a second caller would
+    // disturb it. Share one CarSnapshot instead (Overlay.cpp, FrameCars).
     int Read(CarPos* out, int maxCars, double& outPlayerHeading, bool& outHasPlayer);
     void Read(CarSnapshot& out) { out.count = Read(out.cars, CarSnapshot::kMaxCars, out.playerHeading, out.hasPlayer); }
     void Clear();

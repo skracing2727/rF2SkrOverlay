@@ -1,3 +1,4 @@
+// The bars at the screen's sides for cars beside you: see ProximityHue.h.
 #include "ProximityHue.h"
 #include "Renderer.h"
 #include "CarState.h"
@@ -20,10 +21,9 @@ namespace
 ProximityHue g_proximityHue;
 
 // Every knob below lives in RadarConfig (the [Radar] section of the INI), so
-// the whole look of the bars can be tuned without a rebuild. What is NOT
-// tunable here is WHICH cars trigger a bar: that comes from the shared
-// Danger*Meters window, so the bars and the red radar blips can never
-// disagree.
+// the whole look of the bars can be tuned without a rebuild. WHICH cars can
+// trigger a bar comes from the Danger*Meters window shared with the red radar
+// blips; Draw() adds a few conditions of its own to that.
 namespace
 {
     // Lateral distance drives the bar's base opacity. At/inside sideBarNearM
@@ -190,9 +190,10 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, c
             nowS = static_cast<double>(t.QuadPart) / static_cast<double>(m_freq.QuadPart);
     }
 
-    // Deliberately mirrors DrawRadar()'s per-car pipeline step for step. If
-    // that one's range/fade/danger rules change, change these to match --
-    // the whole point of this widget is that it agrees with the red blips.
+    // Deliberately mirrors the per-car steps of DrawRadar() (Overlay.cpp). If
+    // that one's range/fade/danger rules change, change these to match, so
+    // the bars keep to the red blips. The extra conditions here (side offset,
+    // closing speed, holds, whole pit lane) are on purpose.
     for (int i = 0; i < count && !playerParked; ++i)
     {
         if (cars[i].isPlayer)
@@ -244,9 +245,8 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, c
             if (m_contributions[s].id == carId) { prev = s; break; }
         const bool wasLit = prev >= 0 && m_contributions[prev].fade > 0.0f;
 
-        // The same test Radar.cpp uses for a red blip, off the same config
-        // values -- a bar appearing and a blip going red must mean the same
-        // thing. One difference: a car already alongside keeps its bar until
+        // The same test DrawRadar uses for a red blip, off the same config
+        // values. One difference: a car already alongside keeps its bar until
         // it is 0.5 m beyond the front/back of the window, so a car hovering
         // on the edge does not flicker it (CrewChief review 2026-11-24, after
         // CrewChief's NoisyCartesianCoordinateSpotter length hysteresis).
@@ -360,8 +360,8 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, c
     // away from the periphery where it needs to be seen. Horizontally it is
     // solid at the screen edge and fades to nothing at the inner edge, so
     // there is no hard vertical line cutting across the view -- it just
-    // dissolves. kInnerEdgeAlpha is the multiplier applied at that inner
-    // edge; the outer edge always keeps the full value.
+    // dissolves. innerAlpha (INI SideBarInnerEdgeAlpha) is the multiplier
+    // applied at that inner edge; the outer edge always keeps the full value.
     for (int s = 0; s < kMaxContributions; ++s)
     {
         Contribution& c = m_contributions[s];

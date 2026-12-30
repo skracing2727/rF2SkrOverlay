@@ -1,8 +1,12 @@
 #pragma once
 #include <Windows.h>
 
-// Drag-to-position for every HUD panel, plus the keyboard nudges that do the
-// same thing without a mouse.
+// Layout mode: drag-to-position and resize for every HUD panel. A click on a
+// panel (without moving) opens its settings (SettingsBox.h). Also keeps boxes on
+// the screen and lays out a new car's boxes in rows. Called by Overlay.cpp once
+// per frame and by every panel's Draw; render thread only. Changes the panel's
+// own Config values and queues the INI writes; the per-car copy is CarLayout.h's
+// job.
 //
 // HOW A PANEL BECOMES DRAGGABLE: it calls Register() once per frame, right
 // where it already computes the rectangle it draws its own background into,
@@ -24,30 +28,28 @@
 //
 // PANELS ARE REMEMBERED, NOT JUST REGISTERED. The registry is NOT cleared
 // each frame. A panel's box is stored as an OFFSET FROM ITS OWN ANCHOR, and
-// once seen it stays in the registry for the rest of the session, redrawn at
-// (anchor + offset) whenever layout mode is on.
+// once seen it stays in the registry for the rest of the game.
 //
-// This is what makes the mode usable at all. rFactor 2 only frees the mouse
-// cursor when the game puts a menu up -- and every one of those exits
-// realtime, at which point virtually every panel stops drawing (Radar.cpp
-// only draws them inside its g_inRealtime block). A registry rebuilt per
-// frame would therefore be EMPTY exactly when the cursor is available: the
-// one moment you can drag is the one moment there is nothing to drag. The
-// only situation that worked was the mid-race Escape dialog, which happens
-// to keep realtime alive. Caching the offset also solves the faded-out panel
-// for free -- a pedal trace that has faded to nothing still has a box.
+// But only panels drawn within the last 1.5 s are outlined and can be grabbed
+// (user, 2026-11-27: layout mode shows only the boxes that are on). The 1.5 s
+// keep throttled and auto-hiding boxes from flickering. The driving panels
+// draw only in the car, or with the shortcut list open (Overlay.cpp), so
+// layout mode is used from the cockpit, with rF2's Toggle Cursor key pressed
+// for the driver; out of the car only the panels that draw everywhere (perf
+// stats, clock, benchmark, DLL cost) can be moved. Leaving the car switches
+// the mode off.
 //
-// The cost is that a panel must have been SEEN ONCE this session before it
-// can be dragged. Nothing knows how big an unseen panel is.
+// The remembered boxes that are off still serve the shortcut list's screen map
+// ("last position"). A panel must have been SEEN ONCE before its box is known.
 //
 // INPUT IS POLLED, NOT HOOKED -- the same GetAsyncKeyState approach
 // Shortcuts uses, extended to VK_LBUTTON and GetCursorPos. That means the
 // click is OBSERVED but not CONSUMED: the game sees it too. Consuming it
 // would need a window-procedure or low-level input hook, which is a far more
 // invasive thing to put in a plugin that otherwise only hooks Present, and a
-// much better way to hang the game. Hence LAYOUT MODE: outside it the mouse
-// is not looked at even once, so behaviour is identical to having none of
-// this; inside it you are (in practice) stopped in the pits arranging the
+// much better way to hang the game. Hence LAYOUT MODE: outside it this
+// module does not look at the mouse at all (the open shortcut list does, through
+// CursorPosition); inside it you are (in practice) stopped in the pits arranging the
 // HUD, where a click reaching the game as well costs nothing.
 class Renderer;
 
@@ -55,8 +57,7 @@ namespace Layout
 {
     // Marks every remembered panel as not-yet-seen this frame. Called once
     // per Present, BEFORE any panel draws. Panels that do not re-register
-    // keep their remembered box and are still draggable -- see the note
-    // above.
+    // keep their remembered box -- see the note above.
     void BeginFrame(int screenWidth, int screenHeight);
 
     // Called by a panel from inside its own Draw, after it has worked out
@@ -66,11 +67,16 @@ namespace Layout
     // dragging mutates them in place, so the very next frame draws in the
     // new spot with no other plumbing.
     //
+    // Pass the BIGGEST box the panel can get, not its size with today's text
+    // (user, 2026-12-01): a box that grows later would cover its neighbours,
+    // and KeepOnScreen would push it and save the new place.
+    // All the strings and pointers are kept, so they must be static. At most
+    // 64 panels (kMaxPanels); one more is dropped, with a log line.
     // A panel that is hidden simply never registers, and so is not
     // draggable -- which is the wanted behaviour, not a special case.
     // 'scale' and 'scaleKey', when given, make the panel RESIZEABLE: layout
-    // mode draws a grab handle at its bottom-right corner, and dragging that
-    // multiplies the panel's own scale factor. Every panel already funnels
+    // mode draws a grab handle at each corner, and dragging one (the opposite
+    // corner stays put) multiplies the panel's own scale factor (0.5 to 2.5). Every panel already funnels
     // all of its pixel sizing through one uiScale value, so folding this in
     // there resizes text, padding, gaps and corner radii together, in exact
     // proportion -- which is why the scale lives in the panel's config
@@ -101,8 +107,7 @@ namespace Layout
     // (in pixels at 2160p, saved as wKey/hKey in 'section') instead of one
     // uniform scale -- for a plain box with no content to keep in
     // proportion. The panel's position fractions must place its TOP-LEFT
-    // corner: the resize keeps that corner fixed and the handle follows the
-    // cursor.
+    // corner. Any corner can be dragged; the opposite one stays put.
     void RegisterBox(const char* name,
                      const char* section, const char* xKey, const char* yKey,
                      float* xFraction, float* yFraction,
@@ -139,8 +144,9 @@ namespace Layout
     void ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight);
     // Every panel at one common size, the largest at which they all fit, laid
     // out in rows so none overlap -- the starting layout for a new car (user,
-    // 2026-12-03), easy to pick apart in layout mode. Runs ~2 s after the call, from Poll, so the
-    // panels just switched on have drawn and their sizes are known. Cover
+    // 2026-12-03), easy to pick apart in layout mode. Runs ~2 s after the
+    // call, from TilePoll, so the panels just switched on have drawn and their
+    // sizes are known. Cover
     // boxes keep their size but are placed too. Saved like a drag.
     void RequestTile();
     void KeepOnScreen(int backbufferWidth, int backbufferHeight);   // every frame, after the panels drew
@@ -199,8 +205,9 @@ namespace Layout
     void Draw(Renderer& renderer, int screenWidth, int screenHeight, bool inCar);
 
     // Shifts one position fraction and writes it back to the INI, clamped
-    // the same way a drag is. Used by the keyboard nudge hotkeys. Returns
-    // false if the INI write failed, so the caller can warn.
+    // the same way a drag is. Nothing calls it any more: it was for keyboard
+    // nudge hotkeys, which are gone. Returns false if the write could not be
+    // queued.
     bool NudgeFraction(float* fraction, const char* section, const char* key, float delta);
 
     // Read-only view of the remembered panel boxes, for the shortcut list's

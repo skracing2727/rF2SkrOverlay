@@ -8,6 +8,10 @@
 // via OS perf counters, used for the GPU frame time readout instead of a
 // D3D11 timestamp-query approach that was tried here and dropped -- see
 // GpuEngineUsage.h for why).
+//
+// Two threads: OnBeforePresent/OnFrame on the render thread every frame, Poll
+// on the stats poller, which this file owns. The Get functions only copy the
+// last value and are called on the render thread.
 namespace PerfStats
 {
     // Polls the slow stats (process RAM, VRAM, the Windows "GPU Engine"
@@ -41,10 +45,9 @@ namespace PerfStats
     // Present() call returns. Cheap: one QueryThreadCycleTime call.
     void OnFrame();
 
-    // Cheap; call at the perf overlay's own refresh cadence (not every
-    // frame) -- GetProcessMemoryInfo/QueryVideoMemoryInfo are OS calls, not
-    // something to do 60-500 times a second for a once-or-twice-a-second
-    // readout.
+    // RAM and VRAM. Called only by the stats poller thread, [Performance]
+    // UpdateHz times a second: these are OS and driver calls, too slow for
+    // the render thread.
     void Poll();
 
     // Smoothed CPU time this process's render/main thread (the one calling

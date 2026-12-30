@@ -1,3 +1,4 @@
+// FPS, frame time, min / 1% low / max, cap detection. See FrameRate.h.
 #include "FrameRate.h"
 #include <Windows.h>
 #include <cmath>

@@ -1,3 +1,4 @@
+// See SetupInfo.h.
 #include "SetupInfo.h"
 #include "InternalsPlugin.hpp"
 
@@ -33,9 +34,9 @@ void SetupInfoStore::OnTelemetry(const TelemInfoV01& info)
     m_state.valid = true;
     m_state.rearBrakeBiasPercent = info.mRearBrakeBias * 100.0;
 
-    // First sample of the session is the setup's own value -- nothing has
-    // been adjusted in-car yet at that point. Held from then on, so the
-    // delta below measures the whole session's worth of adjustment.
+    // First sample after entering the car (ResetBaseline) is the setup's own
+    // value -- nothing has been adjusted in-car yet at that point. Held from
+    // then on, so the readers' difference is the whole stint's adjustment.
     if (m_state.garageRearBrakeBiasPercent < 0.0)
         m_state.garageRearBrakeBiasPercent = m_state.rearBrakeBiasPercent;
     LeaveCriticalSection(&m_lock);

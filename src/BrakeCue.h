@@ -7,10 +7,11 @@
 // Beeps at each braking point from your own best lap.
 //
 // While you drive, every point where you start braking is recorded against your
-// distance around the lap. If that lap turns out to be a new personal best when
-// it completes, those points become the reference; on every lap after that, you
-// get a beep at each one as you reach it -- effectively "this is where you braked
-// when you set your best time."
+// distance around the lap. If that lap turns out to be your best of THIS
+// SESSION when it completes, those points become the reference; on every lap
+// after that, you get a beep at each one as you reach it -- effectively "this
+// is where you braked when you set your best time." The points are not saved:
+// a new session starts silent until its first valid lap.
 //
 // Only big stops beep: each point remembers how much speed the reference lap
 // lost there, and points below BrakeCueConfig::minSpeedDropKmh (a slider in
@@ -56,14 +57,15 @@ public:
     // Beep-to-pedal reaction times, for the on-screen readout.
     struct State
     {
-        // Rolling average over the last kReactionHistorySize measurements --
-        // also what the beep's lead time is set to. -1 = nothing measured yet.
+        // Rolling average over the last kReactionHistorySize measurements.
+        // Shown only, unless adaptiveLeadTimeEnabled is on (then it is also
+        // the beep's lead time). -1 = nothing measured yet.
         double avgReactionSeconds = -1.0;
         // The single most recent measurement. -1 = nothing measured yet.
         double latestReactionSeconds = -1.0;
         int sampleCount = 0;
-        // The lead time actually in use right now: the learned average once
-        // there is one, otherwise BrakeCueConfig::leadTimeSec.
+        // The lead time actually in use right now: BrakeCueConfig::leadTimeSec,
+        // or the learned average with adaptiveLeadTimeEnabled on.
         double leadTimeInUseSeconds = 0.0;
     };
     State Read();
@@ -155,9 +157,8 @@ private:
 
     short m_lastTotalLaps = -1;
     // Latch the minimum mCountLapFlag seen across the current lap, not a
-    // snapshot at lap completion -- the flag resets to a new lap before being
-    // read here, so single-point reads would miss valid laps. Use the latch
-    // instead. Counts at >= 1, like LapDelta (online servers report 1 for
+    // snapshot at lap completion: by then the flag already belongs to the new
+    // lap, so a lap cut halfway round would look fine. Counts at >= 1, like LapDelta (online servers report 1 for
     // ordinary flying laps -- review F57); only 0 rejects.
     short m_lapValidityLatch = 2;
 

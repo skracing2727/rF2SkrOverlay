@@ -1,3 +1,5 @@
+// The benchmark box: sampling, the lap stores, GPU timestamps, the percentile
+// worker thread and the drawing. What it shows and its threads: Benchmark.h.
 #include "Benchmark.h"
 #include "InternalsPlugin.hpp"
 #include "Renderer.h"
@@ -23,15 +25,15 @@ namespace
 {
     // ---- sizes (all storage is fixed; see Benchmark.h) ----
     const int kSeries = 3;               // 0 = present, 1 = CPU, 2 = GPU
-    const int kHistoryLaps = 10;         // previous laps kept on screen
+    const int kHistoryLaps = 10;         // finished laps kept, only to work out the axis ranges (not drawn one by one)
     const double kBucketSec = 0.2;       // stored lap lines: one point per 0.2 s
     const int kMaxBuckets = 3000;        // 600 s; a longer lap just stops growing
     const double kBinMs = 0.01;          // histogram bin width (user; frame times are QPC / GPU-timestamp based, sub-microsecond)
     const int kBins = 5001;              // 0..49.99 ms in 0.01 ms bins, [5000] = 50 ms and over
     const double kFBinFps = 0.1;         // FPS histogram bin width (user)
     const int kFBins = 5001;             // 0..499.9 FPS, [5000] = 500 FPS and over
-    const double kDotSeconds = 1.0;      // live dots fade out over this long (user: 1 s)
-    const int kMaxDots = 4000;           // per series: one dot per frame up to 400 FPS over the 10 s
+    const double kDotSeconds = 1.0;      // unused: from when the live dots faded out
+    const int kMaxDots = 4000;           // ring of the latest frames per series; only the newest is drawn now
     const double kMinLapSeconds = 5.0;   // shorter "laps" (resets, pit exits) are not kept
 
     const float kColour[kSeries][3] = {
@@ -95,8 +97,9 @@ namespace
     int g_dotNext[kSeries] = {};
     int g_dotCount[kSeries] = {};
     double g_dotLastWall[kSeries] = {};
-    // Histogram dots: one per frame at that frame's bin, at the bin's count
-    // just after it -- older dots sit lower, so they trace the curve building.
+    // Histogram dots, one per frame (its bin and the bin's count just after
+    // it). Still filled but no longer drawn: the histogram's dots now come
+    // from the lap's bins.
     struct HDot { short bin; short fbin; unsigned count; unsigned fcount; double wall; };
     bool g_histFps = false;   // histogram shows FPS instead of frame time (click toggles)
     bool g_histClickDown = false;
@@ -112,8 +115,8 @@ namespace
     int g_cellTUsed = 0;                     // time cells in use (last + 1)
 
     // ---- lap timing, written by the telemetry thread ----
-    // The render thread never touches scoring: the player's own telemetry
-    // carries the lap start time, and these atomics are all it reads.
+    // The player's own telemetry carries the lap start time; the render
+    // thread only reads these atomics, never the game's data.
     std::atomic<double> s_lapStartET{ -1.0 };
     std::atomic<double> s_lapTime{ 0.0 };        // ET - lap start at that telemetry
     std::atomic<long long> s_telemQpc{ 0 };      // when that telemetry arrived
@@ -177,7 +180,8 @@ namespace
         }
     }
 
-    // Line crossed: keep the finished lap (one 37 KB copy per lap, not per frame).
+    // Line crossed: keep the finished lap (one copy of about 156 KB per lap,
+    // not per frame). Caller holds g_dataLock.
     void CommitLap()
     {
         FlushBucket();
@@ -228,8 +232,8 @@ namespace
         }
         ++g_current.frames[series];
         if (g_lapNow > g_current.lengthSec) g_current.lengthSec = g_lapNow;
-        // Live dots: one per frame (user request). Above 400 FPS the ring
-        // holds less than the full 10 s, so the oldest dots drop early.
+        // The latest frames, one per frame. Draw uses only the newest one of
+        // each series (the bigger "now" dot); the lap's dots are g_cells.
         {
             g_dotLastWall[series] = g_wallNow;
             Dot& d = g_dots[series][g_dotNext[series]];
@@ -332,7 +336,7 @@ namespace
 
     // ---- percentile worker (efficiency mode, user 2026-11-25) ----
     // The percentile scans (5001 bins per lap and series, over the current
-    // lap and the 10 kept laps) run 4x a second on a background thread in
+    // lap and the 10 kept laps) run 10x a second on a background thread in
     // EcoQoS, so they go to the E-cores instead of the render thread. The
     // render thread only copies the results. g_dataLock is held exclusive
     // by the render thread while it moves or clears whole laps (CommitLap,
@@ -585,7 +589,7 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     float y = cy - halfH + pad;
 
     // The numbers (avg, 1% / 0.1% lows) and the GPU caveat are drawn inside
-    // the FPS graph's top-left corner, after the lines (user, 2026-11-24).
+    // the FPS graph's bottom-left corner, after the lines.
 
     // ---- Graph 1: FPS vs lap time ----
     const float axisW = 52.0f * s;
@@ -635,7 +639,7 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     float yMax = fastestMs < 1e8f ? 1000.0f / fastestMs * 1.05f : 60.0f;
     // The frames' own spread, from the lap histograms: the fastest 0.1% sets
     // the top (the points stay on screen now), the slowest 0.5% the break.
-    // The scans themselves run on the percentile worker (4x a second, EcoQoS).
+    // The scans themselves run on the percentile worker (10x a second, EcoQoS).
     const PctResults pct = GetPercentiles();
     static double s_slowFrameMs = 0.0, s_fastFrameMs = 1e9;
     if (pct.valid) { s_slowFrameMs = pct.slowMs; s_fastFrameMs = pct.fastMs; }
@@ -736,7 +740,8 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     // keeps vertex count flat however long the lap is.
     const float pxPerBucket = static_cast<float>(kBucketSec / xMax) * gw;
     const int step = pxPerBucket >= 3.0f ? 1 : static_cast<int>(ceilf(3.0f / (pxPerBucket > 0.01f ? pxPerBucket : 0.01f)));
-    // History laps are drawn coarser (segments ~8 px) than the current lap.
+    // stepHist is left from when earlier laps were drawn too (coarser,
+    // segments ~8 px).
     const int stepHist = (std::max)(step, static_cast<int>(ceilf(8.0f / (pxPerBucket > 0.01f ? pxPerBucket : 0.01f))));
     auto drawLine = [&](const LapLine& l, int sIdx, int lastBucket, float alpha, float w, const float* col, int stp) {
         float px = 0.0f, py = 0.0f; bool have = false;
@@ -797,8 +802,8 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     }
     // The accumulated average over all laps at each point of the lap, with
     // an outline so it reads over the dots (white around CPU and GPU, dark
-    // around Present). The bucket being filled now is included, so the line
-    // reaches the current position. Segments ~3 px.
+    // around Present). Finished laps only: it changes once per lap, at the
+    // line (CommitLap), and there is none in the first lap. Segments ~3 px.
     if (g_accBuckets > 0)
     {
         static const float white[3] = { 1.0f, 1.0f, 1.0f }, dark[3] = { 0.05f, 0.05f, 0.05f };
@@ -839,7 +844,7 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             renderer.AddFilledCircle(X(d.lapT), Y(d.ms), dotR * 2.0f, kColour[sIdx][0], kColour[sIdx][1], kColour[sIdx][2], 1.0f, 12);
         }
 
-    // ---- Stats, top-left inside graph 1 ----
+    // ---- Stats, bottom-left inside graph 1 ----
     //            Present  CPU  GPU
     //   avg        133    195  133
     //   1% low      98    141   99
@@ -901,8 +906,8 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     }   // graph 1
 
     // ---- Graph 2: histogram, frame time (0.01 ms bins) or FPS (0.1 FPS
-    // bins); a click on it switches (user). Rebuilt once a second (user):
-    // each second's frames are added at once. Replayed in between.
+    // bins); a click on it switches (user). Rebuilt 10 times a second, like
+    // graph 1, and replayed in between.
     if (Layout::Active() || !s_g2Throttle.TryReplay(renderer))
     {
     RenderThrottle::Capture g2Capture(s_g2Throttle, renderer);
@@ -914,8 +919,8 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
     // 10..20 ms; FPS: 99.9%, 10 FPS steps, at most 500). Axis break: when
     // under 0.5% of frames are below some value, 0..that is squeezed into
     // the left 6% with a break mark.
-    // Refreshed 4x a second (and on a mode switch), like graph 1's scans.
-    // From the percentile worker (both modes kept, so a switch is instant).
+    // From the percentile worker, 10x a second like graph 1's scans (both
+    // modes kept, so a switch is instant).
     const PctResults pct2 = GetPercentiles();
     double vMax = pct2.vMax[fm ? 1 : 0], vLow = pct2.vLow[fm ? 1 : 0];
     if (fm) { vMax = ceil((vMax > 30.0 ? vMax : 30.0) / 10.0) * 10.0; if (vMax > 500.0) vMax = 500.0; }
@@ -1026,7 +1031,8 @@ bool Benchmark::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         // No numbers on this axis (user, 2026-11-24): the height is read as
         // shape only; faint gridlines stay as a guide.
     }
-    // History curves coarser (~6 px groups) than the current lap's (vertex budget).
+    // grpHist is left from when earlier laps' curves were drawn too (coarser,
+    // ~6 px groups).
     const int grpHist = (std::max)(grp, static_cast<int>(ceilf(vBins / ((gw > 1.0f ? gw : 1.0f) / 6.0f))));
     auto drawHist = [&](const unsigned* h, unsigned long long n, int sIdx, float alpha, float w, int g) {
         if (n == 0) return;

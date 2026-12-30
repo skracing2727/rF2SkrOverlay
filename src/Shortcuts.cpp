@@ -1,3 +1,7 @@
+// See Shortcuts.h. In this order: the panel table and the list's entries, the
+// wheel functions and their icons, sending keys to rF2, reading Controller.JSON,
+// quick chat, the input thread, Poll (applies everything), Draw (list, chat,
+// messages, knob box and wheel menu).
 #include "CarLayout.h"
 #include "Shortcuts.h"
 #include "TrackAiw.h"
@@ -41,9 +45,9 @@ namespace
         bool visible;
     };
 
-    // Order here is the order the on-screen list reads in -- grouped roughly
-    // by what they are for (safety, driving reference, timing, housekeeping)
-    // rather than alphabetically, so the list is scannable.
+    // Same order as Shortcuts::Element. (The on-screen list has its own order,
+    // kListOrder.) The letters and on/off states here are placeholders:
+    // SyncFromConfig fills in the real ones from the INI.
     Entry g_entries[Shortcuts::ElementCount] =
     {
         { "Radar",                 "ShowRadar",          'R', true },
@@ -94,8 +98,9 @@ namespace
     // Shortcut-list scrolling, for when the list is taller than the screen
     // below it. Scrolls by whole rows (the first row shown), since the
     // renderer has no clipping -- a row is either drawn whole or not at all.
-    // Driven by a draggable bar (no mouse wheel: that would need the game's
-    // window procedure hooked). Kept across opens, clamped every frame.
+    // Driven by a draggable bar, no mouse wheel (that needs a hook on the
+    // game's window; only the settings window has one, SettingsBox.h).
+    // Kept across opens, clamped every frame.
     int g_listFirstRow = 0;
     bool g_listScrollDragging = false;
     bool g_mapRotDragging = false; // the track map rotation slider
@@ -368,9 +373,12 @@ namespace
     }
     LARGE_INTEGER g_elemSelTime = {};   // last centre-rotary/on-off use; 0 = never
 
-    // Which setting each side rotary changes. No braking-aid settings here.
+    // The functions a wheel control can have.
     // In list order, grouped (2026-11-23): brakes and chassis, engine and TC,
     // race strategy, HUD, cover boxes, driving position, lights.
+    // A new one goes in here, in kKnobSettingName at the same place, and in the
+    // group, icon, KnobAvailable, value and Poll switches. The INI stores a
+    // control's function by its NAME: renaming one resets it for everybody.
     enum { kKnobAbs, kKnobBias, kKnobFrontArb, kKnobRearArb,
            kKnobTcLevel, kKnobTcCut, kKnobTcSlip, kKnobMixture, kKnobShiftTarget,
            kKnobFuelStint, kKnobFuelBox, kKnobRequiredStops, kKnobTyreWear, kKnobTyreTime,
@@ -386,6 +394,7 @@ namespace
         "Cover box opacity", "Cover box shade",
         "Field of view", "Seat fore/aft", "Seat height",
         "Headlights" };
+    // Each group has its own colour (KnobGroupColour).
     enum { kGroupChassis, kGroupEngine, kGroupStrategy, kGroupHud, kGroupCover, kGroupSeat, kGroupLights };
     // What a wheel control can be given: every knob setting, or nothing (any
     // number of controls). The on/off list was one too until 2026-12-13; it is
@@ -815,11 +824,14 @@ namespace
              : mode == 3 ? "vs session fastest (anyone)" : "off";
     }
 
-    // Settings with no telemetry value to set (FOV, mixture, TC, ARB, ABS,
-    // seat, headlights) press rF2's own controls instead: a keyboard key
-    // (DirectInput scan code from ShortcutConfig) sent with SendInput, which
-    // you bind to that control once in rF2. One queue serves them all, so
-    // presses go out one at a time in the order they were asked for.
+    // FOV has no telemetry value to set, so the knob presses rF2's own
+    // Increase/Decrease Vertical FOV controls: a keyboard key (DirectInput
+    // scan code, ShortcutConfig::fovUpKey/fovDownKey) sent with SendInput,
+    // which you bind to those controls once in rF2. Each press is held ~60 ms
+    // so rF2's input polling sees it (PumpKeyPresses).
+    // The same goes for engine mixture (Increment/Decrement Mixture,
+    // ShortcutConfig::mixtureUpKey/mixtureDownKey). One queue serves both,
+    // so presses go out one at a time in the order they were asked for.
     //
     // Poll only QUEUES the presses; the input thread (JoyThreadProc) sends
     // them. SendInput does not return until every low-level keyboard hook on
@@ -1141,8 +1153,8 @@ namespace
     // rF2's own Toggle Cursor binding (Config::ReadToggleCursorKeyName /
     // ReadToggleCursorScanCode): shown in the list and the layout banner,
     // and pressed on turning layout mode on. Each of those reads
-    // Controller.JSON, which gave 8-26 ms spikes on the render thread (spike
-    // log, 2026-11-23). So the input thread reads it once at start and
+    // Controller.JSON, the best guess for 8-26 ms spikes on the render thread
+    // (spike log, 2026-11-23; never proven). So the input thread reads it once at start and
     // again only when the file's last-write time or size changes (looked at
     // every ~2 s -- the binding only changes in rF2's own Controls menu),
     // and the render thread just copies the result.
@@ -1468,7 +1480,7 @@ namespace
         for (int h = 0; h < kHotCount; ++h)
         {
             // For A-Z the virtual-key code IS the uppercase ASCII value, which is
-            // exactly what ReadChar normalises to. key <= 0 means unassigned
+            // exactly what Config's ReadKey gives. key <= 0 means unassigned
             // (see ShortcutConfig) -- GetAsyncKeyState takes 1-254, so this is
             // skipped entirely rather than passing 0 to it.
             const int key = HotKey(cfg, h);
@@ -3057,8 +3069,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         // binding and cannot be clicked.
         addInfo("Click a row below to toggle it (mouse cursor must be visible)");
         // rF2's Toggle Cursor key: the input thread's cached copy (see
-        // CopyCursorKey). Reading rF2's controller file here gave 8-26 ms
-        // spikes (spike log, 2026-11-23).
+        // CopyCursorKey). No file read here: see CursorKey for the spikes.
         const CursorKey cursorKey = CopyCursorKey();
         char cursorInfo[64];
         sprintf_s(cursorInfo, "Enable mouse cursor: Toggle Cursor (%s)", cursorKey.name);
@@ -3598,9 +3609,10 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
                 const float rowTop = rowsTopY + rowY[i] - scrollOffset;
                 if (cursorY >= rowTop && cursorY < rowTop + rowStep[i])
                 {
-                    // Only the ELEMENT rows toggle. The action rows below
-                    // them run resets and mode changes, which must not fire
-                    // from a stray click on a list you opened to read.
+                    // Only the element rows and the setting rows (rowCustom)
+                    // can be clicked. The action rows (list, layout mode,
+                    // overlay on/off, best-lap resets) must not fire from a
+                    // stray click on a list you opened to read.
                     if (rowElementIndex[i] >= 0 || rowCustom[i] >= 0)
                         hoveredRow = i;
                     break;
@@ -4175,10 +4187,9 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         }
     }
 
-    // --- Rotary setting box. For 10 s after the centre rotary / on-off
-    // button (or Home/End) is used it lists the on/off entries; while a side
-    // rotary is being turned it lists the settings; otherwise it shows both
-    // side rotaries' settings, left and right.
+    // --- Knob box: what the rotaries change and its value (in Moza KS mode
+    // the five wheel controls, each with its function and value).
+    // elemView: how visible the show/hide list is (1 = full, then fades).
     float elemView = 0.0f;
     if (g_elemSelTime.QuadPart != 0)
     {
@@ -4186,13 +4197,12 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         const float hold = 10.0f; // stays up 10 s after the last use, then fades
         elemView = since < hold ? 1.0f : (since < hold + 0.4f ? 1.0f - (since - hold) / 0.4f : 0.0f);
     }
-    // Knob box: both setting knobs' current settings, always shown while
-    // driving. While a rotary is in use, its 10-line list shows at the side
-    // of the screen: the left knob's on the left, the right knob's and the
-    // on/off list on the right (DrawScrollList: fixed width, numbered).
+    // Moza KS mode: the stick's menus (on/off list, and the function list of
+    // each control) are 10-line lists in ONE box at the "left" place
+    // (DrawScrollList: fixed width, numbered; user, 2026-12-14).
     // Not with the overlay switched off or shortcuts disabled (review F207).
     // Always on screen only when knob wheel buttons are set; otherwise for a
-    // few seconds after a knob key is used (Micha / user, 2026-12-01). Not
+    // few seconds after a knob key is used (user, 2026-12-01). Not
     // kept up while the shortcut list is open: it would cover its bottom rows.
     const ShortcutConfig wheel = WheelConfig();
     const bool ksMode = wheel.mozaKsWheel;
@@ -4338,11 +4348,10 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
         }
         }
 
-        // The rotary lists: at the screen's side edges, mid-height -- the
-        // left knob's on the left, the right knob's and the centre (on/off)
-        // list on the right.
-        // Placed and sized from [Shortcuts] Rotary* (layout mode drags /
-        // resizes them; in layout mode both sides are shown so they can be).
+        // The menu box, placed and sized from [Shortcuts] RotaryLeft* and
+        // RotaryListScale (layout mode shows it, so it can be dragged). oneBox
+        // is Moza KS mode; without it there is a second list on the right
+        // (RotaryRight*).
         const float ls = uiScale * cfg.rotaryListScale;
         const float rlPx = 34.0f * ls;
         const float leftEdgeX = screenWidth * cfg.rotaryLeftXFraction, leftY = screenHeight * cfg.rotaryLeftYFraction;

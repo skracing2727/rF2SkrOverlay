@@ -4,15 +4,20 @@
 
 // Frequency content of the force feedback rF2 sends to the wheel, laid out
 // on the same points as Moza Pit House's FFB equalizer (0, 5, 10, 15, 25,
-// 30, 40, 50, 60, 80, 100 Hz) so it can be read straight across: a lot of
-// force at a point = that is where the EQ would act.
+// 30, 40, 50, 60, 80, 100 Hz; the axis goes on to 200) so it can be read
+// straight across: a lot of force at a point = that is where the EQ would act.
 //
 // The signal is the value rF2 passes to the plugin's ForceFeedback() hook
 // (~400 calls/s, -1..+1). Reading it works; editing it does not -- the game
-// discards the plugin's value (see memory/project-rf2-ffb-plugin-edits-
-// ignored), so the hook only ever records and returns false. What the wheel
+// ignores a value changed by a plugin (tried), so the hook only ever records
+// and returns false: do not try that again. What the wheel
 // base then does with the signal (Pit House filters, its own EQ) is not
 // visible from here.
+//
+// Threads: OnForce = rF2's force feedback callback, OnTelemetry = telemetry
+// callback, the analysis and drawing = render thread. m_lock guards the ring
+// of samples. Nothing on disk. Latest(), Lap() and SpeedMs() are also used by
+// PedalTrace and FfbLevel, so they are kept up to date with the graph hidden.
 class FfbSpectrumStore
 {
 public:
