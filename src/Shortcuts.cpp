@@ -2500,7 +2500,7 @@ void Shortcuts::Poll()
     // without any wheel buttons set (they all default to 0).
     TrackMapConfig& tmc = g_trackMapConfig;
 
-    // Track map colouring: step through off / PB / SB / session fastest / wet.
+    // Track map colouring: step through off / PB / SB / session fastest.
     const int mapSteps = g_mapModeSteps.exchange(0) * (g_shortcutConfig.showOverlay ? 1 : 0);
     if (mapSteps != 0)
     {

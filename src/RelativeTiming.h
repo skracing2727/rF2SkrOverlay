@@ -248,7 +248,7 @@ public:
         int classesInSession = 0;
 
         // Gap box: the two cars placed just ahead of the player, the player,
-        // and the one just behind, picked from the whole field by place
+        // and the two just behind, picked from the whole field by place
         // (retired cars skipped) -- not from the standings rows above, whose
         // window can leave those places out.
         int gapRowCount = 0;
@@ -447,6 +447,6 @@ namespace RelativeTiming
     bool Draw(Renderer& renderer, int screenWidth, int screenHeight);
 
     // The gap box: the same table cut down to the two places ahead of you,
-    // you, and the one place behind -- no header or footer.
+    // you, and the two places behind -- no header or footer.
     bool DrawGapBox(Renderer& renderer, int screenWidth, int screenHeight);
 }

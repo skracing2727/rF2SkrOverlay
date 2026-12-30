@@ -1377,8 +1377,8 @@ struct MiniSectorConfig
     float neutralDeadbandKmh = 0.8f;
     float alpha = 0.95f;
 
-    // A continuous thin line along each strip's own bottom edge, GREEN where
-    // that mini-sector was driven under acceleration and RED where the brake
+    // A continuous thin line along each strip's own bottom edge, CYAN where
+    // that mini-sector was driven under acceleration and AMBER where the brake
     // was used. Replaces the single tick that used to mark only where a
     // braking application STARTED: the line shows the whole braking zone and
     // its length, which is the part worth comparing lap to lap, and it costs

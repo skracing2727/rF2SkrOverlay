@@ -1,6 +1,6 @@
 # How rF2SkrOverlay works
 
-For a programmer who has never seen this code. Written 2026-12-30 from the code of build 26.12.29.2, the development log, the code reviews and the old conversations.
+For a programmer who has never seen this code. Written 2026-12-30 from the code of build 26.12.29.2 (public version: 26.12.29.1), the development log, the code reviews and the old conversations.
 
 How sure each statement is:
 
@@ -68,7 +68,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 
 1. Bind to the swap chain; make a new render target view; save the game's state.
 2. `Renderer::BeginFrame`, `Shortcuts::Poll` (applies button presses), `CarLayout::Poll`, layout mode's own start.
-3. With the HUD switched off it stops here. Else the driving boxes, only in the car or with the shortcut list open.
+3. The driving boxes, only in the car or with the shortcut list open. (With the HUD switched off all boxes are skipped; only its own messages are drawn, and the frame is finished as usual.)
 4. Boxes shown everywhere: performance line, benchmark, clock, cost.
 5. Layout mode: keep boxes on the screen, handles, dragging.
 6. Top layer: shortcut list, settings window.
@@ -183,7 +183,7 @@ Cost of the whole HUD: 1.4 to 1.8 ms a frame at first, 2.38 → 0.12 ms on 2026-
 Writing the INI on the render thread cost 5 to 30 ms [M 2026-11-23]. So every store only marks itself changed. The save thread writes when you cross the finish line or leave the car. Learned data at the line; settings and layouts only out of the car. Losing the last lap's data in a crash is accepted. [C]
 
 ### 4.5 Learn from clean laps, and use the median
-Fuel per lap = median of the last 10 good laps, pace = median of the last 5. An average is spoiled for a long time by one safety car lap. "Clean" = you drove all of it, no pit lane, no garage, no full-course yellow, lap flag never 0. [C]
+Fuel per lap = median of the last 10 good laps, pace = median of the last 5. An average is spoiled for a long time by one safety car lap. "Clean" = you drove all of it, no pit lane, no garage, no full-course yellow, lap flag never 0, not the first race lap, and not far slower than your pace. The first real lap of a session replaces the saved value. [C]
 
 ### 4.6 Fuel and laps left (`FuelStore.cpp`)
 - Fuel is only in telemetry, lap validity only in scoring, and both see the line at different moments. Each side posts an item with the time of the crossing; they are joined when less than 2 s apart. [C]
