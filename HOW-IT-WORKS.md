@@ -283,6 +283,7 @@ Checked: *user* = the author confirmed it after driving; *log* = seen in the log
 | Wear spread: the "this lap" dot stood still | it showed the finished lap from the first line on | only for the seconds set, as in the tyre box | code | WearSpread |
 | Random red and green mini-sectors on straights | up to 10 ms of the crossing tick counted for the wrong side | the tick is split at the boundary | simulated: error 3.3 km/h on average, worst 9 -> 0 | MiniSector |
 | Spa's weather at a track with "Spain" in its name | "spa" was found inside the word | "spa" must stand alone | test | Weather |
+| SB and PB numbers jumped about after the line | no hold after a lap without a time; the trend was measured across the line, so the old lap's delta counted as time won or lost | every crossing holds 5 s; the trend starts afresh | 369 recorded laps: largest change in the first 5 s 68 s -> 0.03 s | LapDelta |
 | A best lap was gone after a restart | the car had rolled back a little: saved, but refused when read | the trace never steps back | simulated | LapDelta |
 | No reference lap above 360 km/h | check on impossible speed too low | 540 km/h | code | LapDelta |
 | "+1L" rows or the class leader missing from the standings | cutting to "cars shown" took the last row | they stay; the farthest car goes | 100000 random tables | RelativeTiming |

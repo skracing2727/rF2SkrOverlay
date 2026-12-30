@@ -68,6 +68,7 @@ public:
         double bestAtLine = 0.0;
         double sessionAtLine = 0.0;
         LARGE_INTEGER lineCrossedAt = {};
+        double barWindowAtLine = 1.0;   // the bar's range while the reading is held
 
         // The Session bar's current auto-sized window, in seconds (see
         // LapDeltaConfig::autoBarWindowEnabled) -- what the bar's fill
@@ -164,6 +165,7 @@ private:
 
     std::string m_currentKey;  // sanitized "car__track", identifies which save file applies
     std::string m_legacyKey;   // sanitized "class__track" (pre-2026-11-24 files)
+    double m_prevLastLapTime = 0.0;   // mLastLapTime of the tick before: tells a new lap time from an old one
     short m_lastTotalLaps = -1;
     // Latch the MINIMUM mCountLapFlag seen across the current lap: one
     // "don't count" moment (a cut) rules the whole lap out. Reset to 2 at

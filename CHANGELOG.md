@@ -11,6 +11,8 @@
   copy any saved layout onto the car you are in.
 
 ### Changed
+- **Lap delta**: at the line the SB and PB numbers now stand still for 5 seconds (was 3), after every lap, then show the new lap.
+  An .ini you already have keeps its value: set `[LapDelta] FreezeAfterLineSeconds=5`.
 - **Layouts per car**: an update keeps the layout you saved. The first time you drive a car after it, a message names
   the boxes that are new. Every box's on/off is now per car, so trying a new car no longer brings hidden boxes back in your
   other cars. *Use a saved layout* leaves your stint length and tyre targets alone.
@@ -26,6 +28,8 @@
   lines now move faster; set 14 to get the old picture back.
 
 ### Fixed
+- **Lap delta**: the numbers jumped about just after the line: they did not hold after a lap without a time (cut, pits), and
+  shook for a few seconds because the jump from the old lap to the new one was read as time lost or won.
 - **Pedal trace**: letting go of the brake was marked as ABS.
 - **Wear spread**: the dot for the current lap stood still after the first lap.
 - **Mini-sectors**: random red and green on fast straights.
@@ -97,7 +101,7 @@
   leaving the garage, then the time to the line and the time to spare. Green if you can still start a flying lap, red if
   you can't. Your time from the garage to the line is measured on your out laps. `[RelativeTiming] ShowLastFlyingLap=0`
   switches it off.
-- **From Micha** (his own version, adapted):
+- **From a tester** (their own version, adapted):
   - **Pedal trace**: shaded area under each line (`[PedalTrace] FillAlpha`, 0 = off), a thinner line for what is left
     after ABS/TC (`ResultLineThickness`), and `IdleFade=0` to keep the box on screen when stopped.
   - **Tyre temps**: carcass temperature under each tyre (`[TyreTemps] ShowCarcass`). `LiveValues=1` shows the
@@ -128,7 +132,7 @@
 - **New car**: the boxes are now laid out in clean rows with nothing on top of anything, delta bar at the top. A box
   that only shows up later gets a free spot, until you move something yourself. A new car no longer switches the
   braking-point beep on.
-- **Pedal trace, ABS**: the brake pressure your pedal normally gives is now learned per pedal position (by Micha), so
+- **Pedal trace, ABS**: the brake pressure your pedal normally gives is now learned per pedal position (by a tester), so
   cars without ABS show it by mistake less often.
 - **Pedal trace, ABS per car**: rF2 does not say when ABS works, so it can still be shown by mistake. New row *ABS in pedal
   trace (this car)* in the shortcut list: on by default, remembered per car.
@@ -136,7 +140,7 @@
 ## 26.12.13.4
 
 ### Added
-- **Pedal trace** (by Micha): each line is now one smooth, continuous line, and the ABS/TC colour fades in and out. Your throttle and brake percentages show beside the graph. INI `[PedalTrace] LineThickness` (4), `LineSmoothing` (0-8, default 2), `ValueTextSize` (30, 0 = hidden).
+- **Pedal trace** (by a tester): each line is now one smooth, continuous line, and the ABS/TC colour fades in and out. Your throttle and brake percentages show beside the graph. INI `[PedalTrace] LineThickness` (4), `LineSmoothing` (0-8, default 2), `ValueTextSize` (30, 0 = hidden).
 - **Pedal trace**: in layout mode its width and height can be set separately, with the handles in the middle of the sides.
 - **Standings**: a small damage picture for every car (`[RelativeTiming] ShowDamage`), and the kind of the next penalty to serve: `DT`, `SG 10`, `DT+1` (`ShowPenaltyKind`).
 - **Standings, several classes**: a class column (`ShowClass`), and cars outside your class in off-white (`DimOtherClasses`). Both are also rows in the shortcut list.
@@ -174,8 +178,8 @@
 ## 26.12.05.1
 
 ### Added
-- **Tyre temps**: each tyre's mean peak temperature (the average of its three bars) is shown as a small number on its outer side, so you don't need the rF2 pit menu (Micha's idea). INI `[TyreTemps] ShowMeans` (default 1).
-- **G-force**: each ring now shows its g value (1g, 2g, ...) next to the right-hand cross-hair (Micha's idea). INI `[GForce] ShowRingLabels` (default 1).
+- **Tyre temps**: each tyre's mean peak temperature (the average of its three bars) is shown as a small number on its outer side, so you don't need the rF2 pit menu (a tester's idea). INI `[TyreTemps] ShowMeans` (default 1).
+- **G-force**: each ring now shows its g value (1g, 2g, ...) next to the right-hand cross-hair (a tester's idea). INI `[GForce] ShowRingLabels` (default 1).
 - **Session multipliers** box (FUEL, TYRES & BRAKES group): the session's fuel use and tyre wear multipliers as rFactor 2 reports them (online: the server's settings). `1x` white, above 1x amber, `off` grey for 0x, `--` until the game has said. INI `[SessionMults]` `Enabled`, `CenterXFraction`, `CenterYFraction`, `Scale`.
 
 ### Fixed

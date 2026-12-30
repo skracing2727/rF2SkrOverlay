@@ -904,7 +904,7 @@ namespace
 "; Hold the delta shown AT the line for this many seconds after crossing,\n"
 "; so the completed lap can be read on the home straight instead of the\n"
 "; number resetting the instant it becomes meaningful. 0 disables.\n"
-"FreezeAfterLineSeconds=3.0\n"
+"FreezeAfterLineSeconds=5.0\n"
 "\n"
 "; Dark grey panel behind the bar+number, same idea as the FPS/perf stats\n"
 "; box -- keeps it readable over any track scenery.\n"

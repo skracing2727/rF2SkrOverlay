@@ -88,7 +88,6 @@ namespace
         { "RelativeTiming.PitTimeMode", 0, 1 }, { "RelativeTiming.TimeDecimals", 1, 3 }, { "RelativeTiming.VisibleCars", 3, 12 },
         { "FuelSave.FuelBoxMode", 0, 1 }, { "FuelSave.RequiredStops", 0, 9 }, { "FuelSave.StintMinutes", -1, 240 },
         { "FuelSave.ReserveLitres", 0, 10 }, { "BrakeCue.MinSpeedDropKmh", 0, 150 }, { "Performance.UpdateHz", 0.2f, 30 },
-        { "GearDisplay.SpeedRefLookaheadSeconds", 0, 1 }, { "GearDisplay.SpeedRefTolerancePercent", 1, 10 },
         { "FuelTyrePanel.TyreMinPercent", 0, 90 }, { "FuelTyrePanel.FuelMarginMinutes", 0, 10 },
         { "FuelTyrePanel.FuelMarginLaps", 0, 10 }, { "MiniSector.SegmentCount", 8, 256 }, { "Shortcuts.ListTextSize", 0, 2 },
         { "GForce.TrailSeconds", 0.5f, 10 }, { "GForce.MaxG", 0.5f, 8 }, { "TyreSave.TargetWearPercent", 5, 100 },

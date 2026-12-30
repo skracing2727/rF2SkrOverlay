@@ -1230,7 +1230,7 @@ struct LapDeltaConfig
     // new lap -- the one moment the number matters most is also the moment
     // it normally vanishes, and the home straight is where there is time to
     // read it. 0 disables the hold.
-    float freezeAfterLineSeconds = 3.0f;
+    float freezeAfterLineSeconds = 5.0f;
 
     // Dark grey panel behind the bar+number, same idea as the FPS/perf
     // stats box -- keeps it readable over any track scenery.

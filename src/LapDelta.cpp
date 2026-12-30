@@ -588,25 +588,44 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
     // trace for the lap now underway.
     if (m_lastTotalLaps >= 0 && player->mTotalLaps > m_lastTotalLaps)
     {
-        // Snapshot the delta as it stood at the line, BEFORE anything below
-        // recomputes it against the new lap. m_state still holds the previous
-        // tick's values, which is exactly the reading wanted.
-        // The held number is the lap's real result (last lap minus the
-        // reference lap time, as the timing screen shows it), not the last
-        // sample before the line (review F100). The references are still the
-        // pre-update ones here. No reference = no hold.
-        if (g_lapDeltaConfig.freezeAfterLineSeconds > 0.0f)
+        // The number held after the line, taken BEFORE anything below changes
+        // the references. Normally the lap's real result (last lap minus the
+        // reference lap time, as the timing screen shows it; review F100).
+        // rF2 gives some laps no time (cut, pits) or, rarely, none yet: then
+        // the number that was on screen is held. A reference that only starts
+        // with this lap holds 0. So every crossing holds, and the new lap's
+        // first seconds never show (user, 2026-12-30).
         {
+            LARGE_INTEGER lineNow;
+            QueryPerformanceCounter(&lineNow);
             const double ll = player->mLastLapTime;
-            const bool llOk = ll > 5.0 && ll < 100000.0;
-            const bool bestOk = llOk && m_best.lapTimeSeconds > 0.0 && !m_resetPbRequested.load();
-            const bool sessOk = llOk && m_session.lapTimeSeconds > 0.0;
+            const bool fresh = ll > 5.0 && ll < 100000.0 && ll != m_prevLastLapTime;
+            auto held = [&](const DeltaState& s, double refLap) -> double
+            {
+                if (!s.valid) return 0.0;
+                if (fresh && refLap > 0.0) return ll - refLap;
+                double el = m_freq.QuadPart > 0
+                    ? static_cast<double>(lineNow.QuadPart - s.updatedAt.QuadPart) / static_cast<double>(m_freq.QuadPart) : 0.0;
+                el = (std::min)((std::max)(el, 0.0), 0.5);   // as Draw extrapolates
+                return s.deltaSeconds + s.trendPerSecond * el;
+            };
             EnterCriticalSection(&m_lock);
-            m_state.haveLineFreeze = (bestOk && m_state.best.valid) || (sessOk && m_state.session.valid);
-            m_state.bestAtLine = bestOk ? ll - m_best.lapTimeSeconds : m_state.best.deltaSeconds;
-            m_state.sessionAtLine = sessOk ? ll - m_session.lapTimeSeconds : m_state.session.deltaSeconds;
-            QueryPerformanceCounter(&m_state.lineCrossedAt);
+            m_state.bestAtLine = held(m_state.best, m_best.lapTimeSeconds);
+            m_state.sessionAtLine = held(m_state.session, m_session.lapTimeSeconds);
+            m_state.haveLineFreeze = true;
+            m_state.lineCrossedAt = lineNow;
+            double w = m_barWindowSeconds;
+            if (g_lapDeltaConfig.autoBarWindowEnabled)
+                while (fabs(m_state.sessionAtLine) > w && w < g_lapDeltaConfig.barWindowMaxSeconds) w += 1.0;
+            m_state.barWindowAtLine = w;
+            // The trend starts afresh: measured across the line it took the
+            // jump from the old lap's delta to the new one's for time won or
+            // lost, and shook the number for the next seconds.
+            m_state.best.trendPerSecond = 0.0;
+            m_state.session.trendPerSecond = 0.0;
             LeaveCriticalSection(&m_lock);
+            m_best.lastTrendTime.QuadPart = 0;
+            m_session.lastTrendTime.QuadPart = 0;
         }
 
         // Reset the delta bar's auto window back to its floor for the lap
@@ -746,6 +765,7 @@ void LapDeltaStore::OnScoring(const ScoringInfoV01& info)
         LeaveCriticalSection(&m_lock);
     }
     m_lastTotalLaps = player->mTotalLaps;
+    m_prevLastLapTime = player->mLastLapTime;
 
     // Folded in AFTER the lap-completion check: the line tick's flag and
     // state belong to the lap just starting, not the one just judged (F101).
@@ -1243,7 +1263,8 @@ bool LapDelta::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         // between the ~5Hz scoring updates, but the correction that lands
         // WITH each real update still moved the fill instantly, which read
         // as the bar visibly jumping in length every scoring tick.
-        const double barWindowSeconds = (state.barWindowSeconds > 0.01) ? state.barWindowSeconds : cfg.maxBarSeconds;
+        const double window = freezeActive ? state.barWindowAtLine : state.barWindowSeconds;
+        const double barWindowSeconds = (window > 0.01) ? window : cfg.maxBarSeconds;
         double fillFrac = displayDelta / barWindowSeconds;
         if (fillFrac > 1.0) fillFrac = 1.0;
         if (fillFrac < -1.0) fillFrac = -1.0;

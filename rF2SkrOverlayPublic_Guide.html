@@ -930,7 +930,8 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <li>The bar is full at 1 s. If a lap's delta grows past that, the bar's range grows in whole seconds (up to
       10 s) for the rest of that lap, and starts again at 1 s on the next lap (<code>MaxBarSeconds</code>,
       <code>AutoBarWindowEnabled</code>, <code>BarWindowMaxSeconds</code>).</li>
-      <li>At the line the delta of the lap you just finished stays on screen for 3 s, so you can read it
+      <li>At the line the SB and PB numbers stand still for 5 s with the result of the lap you just finished, then show
+      the new lap. If rF2 gives the lap no time (cut, pits), the last number stays
       (<code>FreezeAfterLineSeconds</code>).</li>
       <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> clears the session best; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>6</kbd>
       twice deletes the saved personal best for this car and track.</li>
