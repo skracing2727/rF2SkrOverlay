@@ -24,6 +24,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 |---|---|---|---|---|
 | B1 | Every box can be dragged and resized in the game, with the corner squares only (the pedal trace also has side handles for its width) | 09-03, 11-22 | `Layout` | built |
 | B2 | A layout per car, by car model, not by class | 11-24, 12-14 | `CarLayout` | built |
+| B2a | The knob setting box, the message box and the wheel menu are placed and sized per car too | 12-30 | `CarLayout` | not built yet |
 | B3 | **An update never resets or moves a saved layout** (was: tiled again after each build, 12-20) | 12-22 | `CarLayout` | built |
 | B4 | A car never seen before: all boxes on, tiled | 12-03, 12-20 | `Layout`, `CarLayout` | built |
 | B5 | Any saved layout can be chosen for the present car | 12-20 | HUD layouts window | built, not driven since 12-22 |

@@ -30,7 +30,7 @@ namespace
     // 'box', on the row of a box's X position: its name on screen. A layout
     // saved before that box existed says so by it, and the box is moved off
     // the others (not for the ones without a name: cover boxes, the pit
-    // limiter bar, the centred delta bar and its strip).
+    // limiter bar, the centred delta bar and its strip, the [Shortcuts] boxes).
     struct FloatItem { const char* section; const char* key; float* value; const char* box; };
     const FloatItem kFloats[] =
     {
@@ -84,6 +84,20 @@ namespace
         { "ButtonLog", "CenterXFraction", &g_buttonLogConfig.centerXFraction, "Button log" },
         { "ButtonLog", "CenterYFraction", &g_buttonLogConfig.centerYFraction },
         { "ButtonLog", "Scale", &g_buttonLogConfig.scale },
+        // The message box, the knob box and the wheel menu (user, 2026-12-30). No
+        // name on their X rows: a layout saved before takes the place they have
+        // now, and they are not announced as new boxes or moved.
+        { "Shortcuts", "MessageCenterXFraction", &g_shortcutConfig.messageCenterXFraction },
+        { "Shortcuts", "MessageCenterYFraction", &g_shortcutConfig.messageCenterYFraction },
+        { "Shortcuts", "MessageScale", &g_shortcutConfig.messageScale },
+        { "Shortcuts", "KnobBoxCenterXFraction", &g_shortcutConfig.knobBoxCenterXFraction },
+        { "Shortcuts", "KnobBoxCenterYFraction", &g_shortcutConfig.knobBoxCenterYFraction },
+        { "Shortcuts", "KnobBoxScale", &g_shortcutConfig.knobBoxScale },
+        { "Shortcuts", "RotaryLeftXFraction", &g_shortcutConfig.rotaryLeftXFraction },
+        { "Shortcuts", "RotaryLeftYFraction", &g_shortcutConfig.rotaryLeftYFraction },
+        { "Shortcuts", "RotaryRightXFraction", &g_shortcutConfig.rotaryRightXFraction },
+        { "Shortcuts", "RotaryRightYFraction", &g_shortcutConfig.rotaryRightYFraction },
+        { "Shortcuts", "RotaryListScale", &g_shortcutConfig.rotaryListScale },
         { "WearSpread", "CenterXFraction", &g_wearSpreadConfig.centerXFraction, "Tyre wear spread" },
         { "WearSpread", "CenterYFraction", &g_wearSpreadConfig.centerYFraction },
         { "WearSpread", "Scale", &g_wearSpreadConfig.scale },

@@ -16,6 +16,7 @@
 - **Layouts per car**: an update keeps the layout you saved. The first time you drive a car after it, a message names
   the boxes that are new. Every box's on/off is now per car, so trying a new car no longer brings hidden boxes back in your
   other cars. *Use a saved layout* leaves your stint length and tyre targets alone.
+- **Knob box, message box and wheel menus**: their place and size are now saved per car, like the other boxes.
 - **New car**: the boxes start at the largest size that fits instead of the smallest.
 - **Layout mode**: map rotation and the side bar sliders sit on small dark panels in a free spot; box names no longer cover
   the close buttons; no second message over the banner; room for more boxes.

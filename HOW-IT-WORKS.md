@@ -222,7 +222,7 @@ Two forecasts: rF2's own (local web interface) and Open-Meteo at the track's coo
 The wheel is read with DirectInput (winmm only sees 32 buttons), 100 times a second on an own thread. rF2's levels (TC, ABS, roll bars, field of view) cannot be read or set by a plugin, so the HUD presses the *keyboard* key that rF2 has bound to it: 60 ms down, 50 ms between. rF2 holds one binding per control; if it is on the wheel, the HUD cannot press it. The "+3" shown counts presses, it is not the car's value. Two menus: by default two rotaries choose a setting, two buttons change it and a centre rotary walks the on/off list, button numbers from the INI (0 = none). With `MozaKsWheel=1` the button numbers of that wheel are used and each of five controls keeps one function of its own, picked in one list with the left stick. [C]
 
 ### 4.15 Layouts
-One section per car in `rF2SkrOverlayPublic_Layouts.ini`. **An update never resets or moves a saved layout** (decision of 2026-12-22). A box that is new in an update is named in a message, and is moved only if it is still at its built-in place and lies on another box. A car never seen before gets all boxes, tiled. [C]
+One section per car in `rF2SkrOverlayPublic_Layouts.ini`, with every box's place, size and on/off. Quick chat, the shortcut list and the layout mode banner are the exception: one place for all cars. **An update never resets or moves a saved layout** (decision of 2026-12-22). A box that is new in an update is named in a message, and is moved only if it is still at its built-in place and lies on another box. A car never seen before gets all boxes, tiled. [C]
 
 ---
 
