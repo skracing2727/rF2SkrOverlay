@@ -58,6 +58,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | D6 | Braking-point beep, off by default, fixed lead of 0.3 s, only for stops that lose 50 km/h or more | 09-03, 10-29 | `BrakeCue` | built |
 | D7 | Brake bias as 55F/45R with one decimal; a change shown for 10 s | 11-29, 12-15 | `FuelTyrePanel` | built |
 | D8 | Lap delta bar: two colours, colour says whether it grows or shrinks | 09-05 | `LapDelta` | built |
+| D10a | SB and PB delta stand still for 5 s after the line with the finished lap's result, then show the new lap | 12-30 | `LapDelta` | in source, not built |
 
 ## E. Standings, radar, map
 
