@@ -17,7 +17,8 @@
   the boxes that are new. Every box's on/off is now per car, so trying a new car no longer brings hidden boxes back in your
   other cars. *Use a saved layout* leaves your stint length and tyre targets alone.
 - **Last flying lap (qualifying)**: the time you can still wait in the garage was often far too short: the estimate before your first out lap
-  was 20 to 40 s off, and one slow out lap spoiled the figure. Both fixed.
+  was 20 to 40 s off, and one slow out lap spoiled the figure. Both fixed. Your
+  ten fastest out laps per car and track are now saved, the fastest one counts, and 5 seconds are taken off as a margin while you are in the pits.
 - **Layouts per car**: all numbers of a car share one layout, also when the overlay only knows the car by its entry name.
 - **Standings**: the box is only as tall as the cars in it, up to *cars shown*. The class line above the table is off by default
   (`[RelativeTiming] ShowClassLine`; an .ini you already have keeps its value).

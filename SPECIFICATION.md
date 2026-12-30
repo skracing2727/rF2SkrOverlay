@@ -80,7 +80,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built; the numbers are off by default |
 | E13 | Stopped cars ahead: under 40 km/h, cars within 150 m are one warning, steady, no beep | 11-23, 11-25 | `TrackAlerts` | built |
 | E14 | LAST LAP notice without a sound; not in a timed race before time is up | 12-03, 12-10 | `LastLap` | built, not driven |
-| E15 | Last flying lap countdown in the last 5 minutes of qualifying; one slow out lap must not spoil it | 12-13, 12-30 | `LastFlyer` | built; the correction of 12-30 not built yet |
+| E15 | Last flying lap countdown in the last 5 minutes of qualifying; from the garage, by the fastest out lap on record, with a 5 s margin | 12-13, 12-30 | `LastFlyer` | built; the correction of 12-30 not built yet |
 | E16 | Standings only as tall as the cars in it, up to "cars shown"; no class line | 12-30 | `RelativeTiming` | not built yet |
 
 ## F. Fuel, tyres, weather

@@ -193,6 +193,7 @@ static void PersistPass(bool all)
     SaveStep("track map", [] { TrackMap::FlushIfDirty(); });
     SaveStep("fuel profile", [] { FuelSave::FlushIfDirty(); });
     SaveStep("tyre profile", [] { TyreSave::FlushIfDirty(); });
+    SaveStep("out laps", [] { LastFlyer::FlushIfDirty(); });
 
     // Faults caught since the last pass (reviews F263, F271).
     static long s_crtLogged = 0, s_cbLogged = 0;
@@ -225,11 +226,12 @@ static void PersistPass(bool all)
     Log::FlushBuffered();
 }
 
-// Persist::RequestLoad: only the profile reads, no writes (review F275).
+// Persist::RequestLoad: only the profile and out lap reads, no writes (review F275).
 static void PersistLoadPass()
 {
     FuelSave::FlushIfDirty(true);
     TyreSave::FlushIfDirty(true);
+    LastFlyer::FlushIfDirty(true);
 }
 
 // The player's completed laps at the last scoring tick, to see the line

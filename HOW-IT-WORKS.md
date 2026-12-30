@@ -295,7 +295,7 @@ Checked: *user* = the author confirmed it after driving; *log* = seen in the log
 | One failing store could cost the others their save | one exception ended the whole save pass | each store has its own guard | code | Plugin, Persist |
 | Possible crash at exit | some threads could outlive the DLL | the DLL stays loaded if one does (`PinModule.h`) | code, never seen | all with a thread |
 | No HUD after the plugin was stopped and started | the hook and some threads never started again | they do; another program's hook is left alone | not driven | Hook and others |
-| Last flying lap: far too early "too late" | guess for the out lap 20 to 40 s too long; one slow out lap was believed | guess from recordings; middle of the last three, odd ones left out | replay | LastFlyer |
+| Last flying lap: far too early "too late" | guess for the out lap 20 to 40 s too long; one slow out lap was believed | guess from recordings; record of the ten fastest, fastest used, 5 s margin in the pits | replay | LastFlyer |
 | New installs differed from old INIs | two lists of defaults | `Config.h` now equals the INI text; dead lines removed | script | Config |
 
 More, per version: `CHANGELOG.md`.
@@ -359,6 +359,7 @@ More, per version: `CHANGELOG.md`.
 | `rF2SkrOverlayPublic.ini` | settings, one section per box. Missing keys are added at start, existing lines are never touched |
 | `rF2SkrOverlayPublic_Layouts.ini` | `[car:<vehicle folder>]` (or `[class:<class>]` when the folder is not known), lines `<Section>.<Key>=<value>` of the main INI, and `LayoutBuild=`; `[_ModelClass]` = which class a folder belongs to; `[_BoxesBeforeNewCar]` = which boxes were on before a new car switched them all on |
 | `BestLaps\<car>__<track>.csv` | line 1 lap time in s, then `distance,time`. The word `cleared` = deleted by the user: must stay |
+| `BestLaps\<car>__<track>.outlaps` | `outlaps 1`, then up to ten out laps, fastest first: `lap,<s>,<m>,<start m>,<date>,<points>` and that many `metres,seconds` lines |
 | `FuelStats\<car>__<track>.txt` | litres per lap at 1x, pace in s, the word `norm` (without it the litres are ignored) |
 | `FuelStats\..._profile.txt`, `..._tyreprofile.txt` | 51 points of the fuel and tyre use round the lap |
 | `ShiftTargets\<class>__<car>.txt` | shift point as a share of max RPM (0 = use the INI), then 9 corrections |

@@ -1006,7 +1006,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         <text x="12" y="88" fill="#9aa0a6" font-size="11">Too late</text>
         <text x="185" y="88" fill="#e8eaed" font-size="12" font-family="Consolas, monospace" xml:space="preserve">0:59 remain <tspan fill="#ff594d">| No time for a flying lap (0:29 short)</tspan></text>
     </svg>
-    <p>The plugin measures your time from the garage to the line on your out laps, practice included, and uses the middle one of the last three; unusually slow ones are left out. A <em>~</em> means it is an estimate from your lap time, because there is no such out lap yet at this track since starting the game. A queue at the pit exit is not counted. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
+    <p>The plugin measures your time from the garage to the line on your out laps, practice included, and keeps the ten fastest per car and track. The fastest one counts, unless it is far off your lap times of today (rain), and 5 seconds are taken off as a margin while you are in the pits. The time is the one to leave your garage by: the drive down the pit lane is already in it. A <em>~</em> means it is an estimate from your lap time, because there is no such out lap yet. A queue at the pit exit is not counted. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
     <p><code>[RelativeTiming] OwnClassOnly=1</code> lists only your own class, with class positions and the class leader at the top (off by default; with a single class nothing changes). <code>TimeDecimals</code> shows lap times and gaps with 1, 2 or 3 decimals (default 1).</p>
     <table>
       <tr><th>Column</th><th>Meaning</th></tr>
@@ -2444,7 +2444,7 @@ of the shortcut list (SCREEN group). Layout mode switches on and a window lists:
   <tr><td><code>FuelStats\</code></td><td>Learned fuel consumption per car and track.</td></tr>
   <tr><td><code>PitLimits\</code></td><td>Learned pit-lane speed limit per car and track.</td></tr>
   <tr><td><code>PitLaneLimits\</code></td><td>The pit-lane speed limit you set per track (saved once you are out of the car).</td></tr>
-  <tr><td><code>BestLaps\</code></td><td>Your all-time best lap per car and track, for the delta bar, and the braking-point beep's points.</td></tr>
+  <tr><td><code>BestLaps\</code></td><td>Your all-time best lap per car and track, for the delta bar, the braking-point beep's points, and your ten fastest out laps (<code>.outlaps</code>).</td></tr>
   <tr><td><code>ShiftTargets\</code></td><td>Your shift point and the cue's learned timing per gear, one file per car entry.</td></tr>
   <tr><td><code>ShiftPoints\</code></td><td>Older per-class shift points; only read to start a car that has no ShiftTargets file yet.</td></tr>
 </table>
