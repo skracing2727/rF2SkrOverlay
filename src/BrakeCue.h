@@ -121,8 +121,7 @@ private:
     std::atomic<bool> m_cueAllowed{ false };
     std::atomic<bool> m_recordAllowed{ false };
 
-    // The public build keeps no brake pedal profile and writes no .brake
-    // file: nothing here reads one (review F63).
+    // Nothing of the pedal itself is kept or saved, only the braking points.
     double m_currentDist = 0.0;       // this tick's extrapolated lap distance
     // This lap's recording began at the line and stayed under local control.
     // Telemetry thread owns it; scoring asks for a reset via m_invalidateLap.

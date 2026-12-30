@@ -124,7 +124,7 @@ void PitStint::OnScoring(const ScoringInfoV01& info)
             // pit state, or the stop counter going up (as TinyPedal judges).
             const double speed = sqrt(v.mLocalVel.x * v.mLocalVel.x + v.mLocalVel.y * v.mLocalVel.y
                                       + v.mLocalVel.z * v.mLocalVel.z);
-            if (speed < 0.28)   // 1 km/h, the same rule as SKR Studio
+            if (speed < 0.28)   // 1 km/h
                 c.stillSeconds += dt;
             if (c.stillSeconds > 1.0 || v.mPitState == 3 || v.mNumPitstops > c.stopsAtEntry)
                 c.stopped = true;

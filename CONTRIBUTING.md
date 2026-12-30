@@ -17,7 +17,7 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 - See how TinyPedal and CrewChief do it. Both are open source.
 - Which thread are you on? Callback: work it out, store it under the store's lock, no files. Render thread: copy and draw, nothing slow, no files. Save thread: files.
 - Text into a buffer: `_snprintf_s(..., _TRUNCATE, ...)` unless you are certain of the longest text. `sprintf_s` ends the game when it does not fit.
-- Keep each file's line endings; the source has both kinds. No `//` comment may end in a backslash. ASCII only in the source.
+- Keep each file's line endings as they are. No `//` comment may end in a backslash. ASCII only in the source.
 
 ## How to add a setting
 
@@ -26,7 +26,7 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 3. Text: `KeyNote()` gives the short help. If you also put it in `kDefaultIni`, use the same value as in `Config.h`. Old INI files get the key by themselves.
 4. `SettingsBox.cpp`: the row appears by itself. Repeat clamps in `kLimits`; `kChoices` for numbers that are a choice; `kNeedsRestart` if it is only read at start.
 5. Per car? A row in `CarLayout.cpp`: `kFloats`, `kInts` (before `AbsTrace`, which must stay last) or `kBools`.
-6. On a wheel control or in the shortcut list? `Shortcuts.cpp`: see the comments at `kKnobSettingName` and `kElemListCount`.
+6. On a wheel control or in the shortcut list? `Shortcuts.cpp`: see the comments at `kKnobSettingName` and `kListOrder`.
 
 ## How to add a box
 
@@ -35,9 +35,10 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 3. Add the `.cpp` to `build.bat`. No comment lines inside that long command.
 4. `Overlay.cpp`, `PresentBody`: `{ DRAWN("Name"); NewBox::Draw(g_renderer, sw, sh); }`.
 5. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`.
-6. `CarLayout.cpp`: place and scale in `kFloats`, on/off in `kBools`. This is what lets old layouts keep their places.
-7. `Shortcuts.cpp`: the on/off row (raise `kElemListCount` and follow the list in the comment there).
-8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together).
+6. `CarLayout.cpp`: place and scale in `kFloats`, with the box's name on screen in the X row (without it the box is not announced or moved clear in old layouts), on/off in `kBools`. This is what lets old layouts keep their places.
+7. `Shortcuts.cpp`: the on/off row: `kListOrder`, and the switches that give its label, state, toggle and "off" text.
+8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together), but the cost and vertex tables have 32 places and are full or nearly full: see `VertexTally` in `Overlay.cpp`.
+9. "Use a saved layout" copies every per-car value from the other car except the few named in `CarLayout.cpp`, `OnChoose`: add a setting there if it should stay with its own car.
 
 ## Build and test
 
@@ -59,4 +60,4 @@ Write down what you tested *and what you did not*.
 - One subject per change. Say what you tested in the game.
 - A line in `CHANGELOG.md`; if it can be seen on screen, the guide too.
 - No braking help other than the existing beep: that is a decision of the author.
-- No SDK headers in a commit (`sdk\` is ignored by git for that reason).
+- No SDK headers in a commit (`.gitignore` names the two files for that reason).

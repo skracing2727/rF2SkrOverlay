@@ -99,7 +99,7 @@ struct DllCostConfig
     // the total.
     float labelMinShare = 0.08f;
     // Diagnostic: every 10 s of driving, log the render-thread frames that
-    // cost the DLL the most and which modules were in them (rF2SkrOverlay.log).
+    // cost the DLL the most and which modules were in them (rF2SkrOverlayPublic.log).
     bool logSpikes = false;
     // Each box shows its rebuild rate and its cost per frame (ms) in its
     // top-right corner (user, 2026-11-24). Shortcut-list row toggles it.
@@ -179,8 +179,6 @@ struct ShortcutConfig
     // per-element toggles: those are about which panels you want, this is
     // about wanting the overlay at all.
     int masterToggle = 'H';
-    // Ctrl+Shift+A: draw the HUD even when not driving (watching a team-mate
-    // drive your shared car, the monitor, a replay). Kept until toggled off.
 
     int resetSessionBest = 0;    // Zero the session best -- in-memory, no confirm
     int resetPersonalBest = 0;   // WIPE the saved PB -- destructive, press twice
@@ -716,7 +714,7 @@ struct FrameLatencyConfig
     // --- Extra diagnostic stats (off by default -- opt in via INI) ---
     //
     // Per-frame CPU compute time of the render/main thread (the one calling
-    // Present), via GetThreadTimes deltas -- NOT process-wide CPU%, which is
+    // Present), via thread cycle counts (QueryThreadCycleTime) -- NOT process-wide CPU%, which is
     // meaningless on a multi-core box when only a couple of threads are
     // doing real work.
     bool showCpuFrameTime = false;
@@ -762,8 +760,7 @@ struct GearDisplayConfig
     bool showPenaltyKind = true;
 
     // Default sits just above the pedal trace's default position
-    // (PedalConfig::centerYFraction = 0.9149, height 0.066667 -> top edge
-    // ~0.8816), same horizontal centre.
+    // (PedalConfig::centerYFraction), same horizontal centre.
     float centerXFraction = 0.5f;
     float centerYFraction = 0.83f;
 
@@ -811,7 +808,7 @@ struct GearDisplayConfig
     // Not separately positionable: it rides with the gear panel.
     bool absTcBoxEnabled = true;
     // Which interventions light the box (toggled from the shortcut list).
-    // The pit-limiter "PIT" readout is not affected by either.
+    // The "PIT LIMITER ON" readout is not affected by either.
     bool showAbs = true;
     // Guess ABS from wheel brake pressure (off: only the driving aid lights it).
     // User, 2026-12-15: false positives in a car with ABS.
@@ -863,10 +860,8 @@ struct GearDisplayConfig
     float shiftRpmFraction = 0.93f;
     float shiftR = 1.0f, shiftG = 0.15f, shiftB = 0.15f;   // red
 
-    // Target fraction of maxRpm to actually shift AT -- used as the seed
-    // before any upshift has been observed, and as the fallback whenever
-    // learnedShiftRpmFraction/learnedShiftRpmFractionByGear haven't got a
-    // value yet. Despite the name this is no longer "flash at the true rev
+    // Target fraction of maxRpm to actually shift AT, for a car whose shift
+    // point was never set (State::shiftTargetFraction is 0). Despite the name this is no longer "flash at the true rev
     // limiter": the blue cue below fires LED BACK from this point by the
     // reaction-time lead, so a shift landing on it is the intended outcome,
     // not something that already used up all the RPM.
@@ -878,8 +873,8 @@ struct GearDisplayConfig
     // e.g. holding a gear on purpose, or the cue's own target having drifted
     // somewhere that leaves too little margin. Checked directly against
     // maxRpm, never against the shift target or the learned timing, so
-    // neither can tune it away. Takes priority over both
-    // the blue cue and the red warning.
+    // neither can tune it away. Takes priority over
+    // the blue cue.
     float trueLimiterWarnFraction = 0.995f;
     float trueLimiterR = 0.6f, trueLimiterG = 0.0f, trueLimiterB = 0.8f; // purple
 
@@ -969,9 +964,9 @@ struct GearDisplayConfig
     float speedR = 1.0f, speedG = 1.0f, speedB = 1.0f; // white
     float dividerR = 0.4f, dividerG = 0.4f, dividerB = 0.4f; // unused now boxes are separate; kept for INI compatibility
 
-    // Speed panel's BACKGROUND (not the number, same convention as the gear
-    // panel's shift/rev-limiter flash) flashes this colour while ABS or TC
-    // is actually intervening -- detected as the SDK's filtered (post-
+    // Speed panel's BACKGROUND used to flash this colour while ABS or TC
+    // intervenes; now only the ABS/TC box shows it. The threshold below decides
+    // when -- detected as the SDK's filtered (post-
     // electronics) brake/throttle sitting meaningfully below the raw input,
     // since there's no direct "ABS/TC active" telemetry field. The three
     // colour values are not used any more; the threshold is.
@@ -1019,7 +1014,7 @@ struct GearDisplayConfig
 struct PitLimiterConfig
 {
     // The old separate PIT box beside the dashboard (fill colour,
-    // limit/delta readout) is off by default: the limiter now shows as "PIT"
+    // limit/delta readout) is off by default: the limiter now shows as "PIT LIMITER ON"
     // in the ABS/TC box (GearDisplay.cpp), which this flag does not affect.
     bool enabled = false;
     // Only drawn while the limiter is actually engaged -- an indicator that's
@@ -1284,8 +1279,8 @@ struct LapDeltaConfig
     float validityDebugGapPx = 6.0f;
 };
 
-// Two lap-long strips above the delta bar: previous completed lap on top, the
-// lap in progress below it, each mini-sector coloured by how it compared to
+// One lap-long strip above the delta bar: the lap in progress (a second one
+// for the lap before was taken out), each mini-sector coloured by how it compared to
 // the reference lap. See MiniSector.h for why the binning is by distance.
 struct MiniSectorConfig
 {
@@ -1552,7 +1547,7 @@ struct RelativeTimingConfig
     // Car number ("#19", read from the entry name) between place and name.
     bool showCarNumber = true;
     // Gap box: a small second table of the two places ahead of you and the
-    // one behind, with the same columns as the standings. Its own position
+    // two behind, with the same columns as the standings. Its own position
     // and size; -1 = auto, just under the standings (resolved on first draw).
     bool showGapBox = true;
     float gapPosXFraction = -1.0f;
@@ -1652,7 +1647,7 @@ struct FuelTyrePanelConfig
 struct LayoutConfig
 {
     // A car seen for the first time starts with every box on (cover boxes
-    // too) at its smallest size, side by side; false = it copies the layout
+    // too), side by side at the largest size at which all fit; false = it copies the layout
     // on screen. INI [Layout] NewCarTiled.
     bool newCarTiled = true;
 
@@ -1856,8 +1851,8 @@ struct FfbGraphConfig
 };
 extern FfbGraphConfig g_ffbGraphConfig;
 
-// Overhead track map. The outline comes from this plugin's own recordings or
-// TinyPedal's saved maps (see TrackMap.h), so the settings here are about how
+// Overhead track map. The outline comes from the track's own AIW file, else
+// from this plugin's recordings or TinyPedal's saved maps (see TrackMap.h), so the settings here are about how
 // it is PRESENTED -- where it sits, how big, and which way round.
 struct TrackMapConfig
 {
@@ -1903,7 +1898,7 @@ struct TrackMapConfig
     // stretch still ahead shows the last lap, fainter. Changed from the
     // options list or with the wheel function "Track map colour".
     int   deltaColourMode = 0;   // 0 off, 1 PB, 2 SB, 3 session fastest
-    int   deltaPrevButton = 0;   // review F299: unbound by default, like every other public button
+    int   deltaPrevButton = 0;   // review F299: unbound by default, like every other button
     int   deltaNextButton = 0;
     int   deltaSectorCount = 80;
     static constexpr int kMinDeltaSectors = 10;
@@ -2111,7 +2106,7 @@ extern LastLapConfig g_lastLapConfig;
 // Button log -- see ButtonLog.h. INI [ButtonLog].
 struct ButtonLogConfig
 {
-    bool enabled = false;          // public: off until switched on
+    bool enabled = false;          // off until switched on
     int maxLines = 3;               // lines shown at most (1-10)
     float visibleSeconds = 3.0f;    // each line stays this long after its last press, then fades
     bool ignoreShifts = true;       // leave out buttons bound to shift up / down

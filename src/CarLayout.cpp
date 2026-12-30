@@ -524,7 +524,7 @@ namespace
     }
 
     // When the player profile can't be trusted: the car model rF2's web
-    // interface reported (VehicleKey, the key PB/brake points/fuel use), if
+    // interface reported (VehicleKey, the key PB/fuel use), if
     // it belongs to this car's class; else "class:<class>" (2026-11-24).
     std::string FallbackKey(const std::string& cls)
     {
@@ -871,7 +871,7 @@ void CarLayout::Poll()
                known ? "" : " (new)");
     if (known && g_job.stale) Log::Write("CarLayout: that layout was saved by an older build; kept");
     // Say so on screen, with a reminder that what is set up now sticks to
-    // this car (review F303, ported from main). _TRUNCATE: a long mod folder
+    // this car (review F303). _TRUNCATE: a long mod folder
     // name overflowed sprintf_s, which kills the game (review F171).
     const char* carName = CarName(key);
     // Short: a longer message is drawn smaller.

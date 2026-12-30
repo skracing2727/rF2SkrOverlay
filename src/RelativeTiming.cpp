@@ -810,7 +810,7 @@ void RelativeTimingStore::OnScoring(const ScoringInfoV01& info)
         }
         {
             // Car number: rF2 has no field for it, but entry names carry it
-            // as "#19" (e.g. "Baggies CZ eMotorsport 2012 #19").
+            // as "#19" (e.g. "Some Team 2012 #19").
             row.carNumber[0] = 0;
             const char* vn = v->mVehicleName;
             for (int k = 0; k < 63 && vn[k]; ++k)
@@ -2629,9 +2629,8 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             }
             else
             {
-                // No telemetry for this car. With AllVehicleTelemetry off
-                // that is every car but your own, which is the honest thing
-                // to show rather than repeating your own compound.
+                // No telemetry for this car: a dash is the honest thing to
+                // show rather than repeating your own compound.
                 renderer.AddText(x, y, "-", textHeightPx,
                                  rowR, rowG, rowB, 0.5f, Renderer::HAlign::Left);
             }

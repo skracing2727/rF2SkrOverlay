@@ -248,9 +248,8 @@ namespace
     // render-thread CPU time also goes into a ring with its QPC timestamp.
     // Writer: the render thread only. A reader takes [lastRead, writeCount)
     // and drops anything the writer may have lapped (writeCount re-checked
-    // after copying). Made for rF2SkrTelemetry, whose current source measures
-    // the frames itself and no longer opens this (looked up 2026-12-30). Raise
-    // the version if the layout changes: an older reader may still be about.
+    // after copying). Raise the version if the layout changes: an older
+    // reader may still be about.
 #pragma pack(push, 8)
     struct SkrFrameEntry
     {

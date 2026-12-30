@@ -259,7 +259,7 @@ namespace
     // leftSide: the box's left edge is at edgeX (else its right edge).
     // label(i, name, value, r, g, b) fills item i's name (128) and value (64,
     // may be empty) and its colour.
-    // Public build: wheel buttons ship unbound (every wheel numbers them
+    // Wheel buttons ship unbound (every wheel numbers them
     // differently), so the lists and the knob box say where to set them.
     const char* const kNoWheelHint = "Bind keys in the INI [Shortcuts] -- rotary encoders on your rig work best";
     bool AnyWheelButtonBound(const ShortcutConfig& w)
@@ -552,7 +552,7 @@ namespace
     const float kListGroupCol[6][3] = {
         { 0.35f, 0.6f, 1.0f }, { 0.7f, 0.45f, 1.0f }, { 1.0f, 0.75f, 0.2f },
         { 1.0f, 0.5f, 0.2f }, { 0.25f, 0.8f, 0.75f }, { 0.65f, 0.65f, 0.7f } };
-    // What a list row IS, independent of how each tree numbers its entries
+    // What a list row IS, independent of how the entries are numbered
     // (picks the icon and the Layout box name).
     enum ListKind { LkRadar, LkSideBar, LkGear, LkShift, LkLockup, LkDrs, LkBrakeCue, LkPedal,
                     LkDelta, LkBestDelta, LkStrip, LkTiming, LkGapBox, LkCarNum, LkPitLaps, LkResetTower,
@@ -910,7 +910,7 @@ namespace
     int KeyFor(int which, bool up)
     {
         // A non-zero INI key wins; else rF2's own keyboard binding; else the
-        // built-in default (main tree only -- public defaults are 0).
+        // built-in default (0 here: none).
         if (which >= 0 && which < kKeyCount && kIniKeyBit[which] >= 0)
         {
             const ShortcutConfig& c0 = g_shortcutConfig;
@@ -3250,7 +3250,7 @@ void Shortcuts::Draw(Renderer& renderer, int screenWidth, int screenHeight, HWND
             addSettingRow(17, fontLine);
             sprintf_s(fontLine, "Text weight: %s  (click to change)", Renderer::kWeightNames[g_textFontConfig.weight]);
             addSettingRow(18, fontLine);
-            // id 40: 19..29 are taken by the extra on/off rows in this tree.
+            // id 40: 19..29 are taken by the extra on/off rows.
             sprintf_s(fontLine, "  [%c] Box rate + cost labels (Hz, ms per frame)", g_dllCostConfig.showBoxStats ? 'x' : ' ');
             addSettingRow(40, fontLine);
         }

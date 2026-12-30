@@ -78,7 +78,7 @@ public:
         // OVER SPEED warning matters. Saved per track in PitLaneLimits.
         double pitLaneLimitKmh = 0.0;
         // The RPM you want to shift AT, as a fraction of maxRpm -- set by you
-        // (the "Shift point" knob setting, 1% a click), saved per car entry.
+        // (the "Shift point" knob setting, 1% a click), saved per car (class__car).
         // The blue cue fires EARLIER than this, by the reaction lead plus the
         // learned per-gear correction below, so that your actual shift lands
         // on it. 0 = never set for this car (or not loaded yet);
@@ -161,7 +161,7 @@ private:
     // of touching the keys itself.
     char m_rawVehKey[64] = {};
     char m_rawTrackName[64] = {};
-    char m_rawEntryName[64] = {};   // the car entry: shift targets are per entry
+    char m_rawEntryName[64] = {};   // the car entry name
     bool m_haveRawNames = false;
     std::atomic<bool> m_keysInvalidated{ false };
     bool m_lastSpeedLimiterOn = false;

@@ -12,8 +12,7 @@
 // the racing loop, 1 = the pit lane). Both sit inside .mas archives under
 // Installed\Locations. A MAS 2.90 archive's file table is XOR-scrambled and
 // its files usually zlib-compressed; the table decode is a port of
-// MAS2Reader.cs (github.com/nlhans/MAS2Extract; mas2_extract.py in
-// hudmod\tools does the same), and the inflate is our own (RFC 1950/1951).
+// MAS2Reader.cs (github.com/nlhans/MAS2Extract), and the inflate is our own (RFC 1950/1951).
 //
 // Slow (reads the archive headers of every installed track the first time,
 // 0.3-0.5 s): call Load from a worker thread only (TrackMap's map job does).

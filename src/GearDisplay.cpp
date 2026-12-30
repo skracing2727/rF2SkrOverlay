@@ -218,7 +218,7 @@ namespace
         Log::Write("GearDisplay: saved pit limit %.1f km/h to %s", kmh, path);
     }
 
-    // Shift targets, one file per car ENTRY (ShiftTargets\<entry>.txt):
+    // Shift targets, one file per car (ShiftTargets\<class>__<car>.txt):
     // line 1 the target fraction of max RPM, then one line per gear (from
     // 1st) with that gear's learned cue correction. A car with no file yet
     // starts from the old per-CLASS learned shift point (ShiftPoints\

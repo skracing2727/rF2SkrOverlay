@@ -10,7 +10,7 @@ class Renderer;
 // so far against the target's share for the distance covered (green = under,
 // red = over). Under it a 7-row table: what is left to drive, how long the
 // fuel lasts, what is needed, stops, fuel per stop. A simple start/now table
-// can be shown instead (BoxMode=0).
+// can be shown instead (FuelBoxMode=0).
 //
 // In: FuelStore::Read() and the [FuelSave] settings. File: the learned
 // fuel-use curve, FuelStats\<car>__<track>_profile.txt, 51 lines.

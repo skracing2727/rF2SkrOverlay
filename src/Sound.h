@@ -1,6 +1,6 @@
 #pragma once
 
-// The short synthesized cues (brake point, DRS, the slow-car warning) are
+// The short synthesized cues (brake point, DRS) are
 // played from one dedicated thread rather than from the code that decides to
 // beep.
 //

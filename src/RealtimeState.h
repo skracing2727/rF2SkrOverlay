@@ -37,8 +37,8 @@ extern std::atomic<int> g_autoShift;
 
 // The player's CAR identity, captured from the scoring thread and readable
 // from the telemetry-driven widgets too. Every learned-data store keys its
-// save file on it (PB/lap delta, brake points, fuel stats and fuel/tyre save
-// profiles, pit limit, shift targets, speed reference).
+// save file on it (PB/lap delta, fuel stats and fuel/tyre save
+// profiles, pit limit, shift targets).
 //
 // History: stores first keyed on mVehicleName (the per-ENTRY name, which
 // mods set per number or driver), then on mVehicleClass -- which shared one

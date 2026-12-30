@@ -548,8 +548,8 @@ public:
         // Both only wake the Persist thread; no disk access on this thread.
         //
         // The player crossing the line: their completed-lap count going up
-        // while driving. Learned driving data (a new best lap, braking
-        // points, fuel rate...) is saved then, a lap at a time, rather than
+        // while driving. Learned driving data (a new best lap, fuel
+        // rate...) is saved then, a lap at a time, rather than
         // only once out of the car.
         long playerLaps = -1;
         if (view.mVehicle)

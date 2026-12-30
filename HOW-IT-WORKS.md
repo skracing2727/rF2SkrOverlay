@@ -53,7 +53,7 @@ ForceFeedback   ~400 per second
 | Scoring callback | the game, about 5/s | positions, laps, standings, map, warnings |
 | Telemetry callback | the game, about 100/s for your car [M 2026-12-29, log] | pedals, gear, fuel, tyres |
 | Force callback | the game, 400/s | force feedback samples |
-| Save thread | `Persist.cpp` | the only one that writes files |
+| Save thread | `Persist.cpp` | writes the files. Exceptions: a car change writes the layouts file on its own short job; at the start the game's thread makes or extends the INI and starts the log; at the end `FlushAllNow` saves itself if this thread is gone |
 | Input | `Shortcuts.cpp` | keyboard, wheel buttons, key presses to rF2, 100/s |
 | Stats poller | `PerfStats.cpp` | GPU load and power, memory, replay file |
 | Sound | `Sound.cpp` | the beeps |
@@ -68,7 +68,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 
 1. Bind to the swap chain; make a new render target view; save the game's state.
 2. `Renderer::BeginFrame`, `Shortcuts::Poll` (applies button presses), `CarLayout::Poll`, layout mode's own start.
-3. The driving boxes, only in the car or with the shortcut list open.
+3. With the HUD switched off it stops here. Else the driving boxes, only in the car or with the shortcut list open.
 4. Boxes shown everywhere: performance line, benchmark, clock, cost.
 5. Layout mode: keep boxes on the screen, handles, dragging.
 6. Top layer: shortcut list, settings window.
@@ -83,7 +83,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 | `Plugin.cpp` | game callbacks, who "your car" is, when to save |
 | `Hook.*` | finds and patches `Present` and `ResizeBuffers` |
 | `Overlay.*` | the frame, the radar, performance line, clock |
-| `Renderer.*` | shapes and text; font atlas; one shared vertex buffer |
+| `Renderer.*` | shapes and text; font atlas; one vertex buffer for shapes, one for text |
 | `RenderThrottle.h` | lets a box keep its finished shapes for some frames |
 | `Fonts.rc`, `FontResources.h`, `fonts\` | DejaVu Sans Mono inside the DLL, for PCs without Consolas (Linux) |
 
@@ -145,6 +145,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 | `EcoThread.h`, `Sound.*` | low-power threads, sounds |
 | `PerfStats`, `FrameRate`, `FrameLatency`, `InputLagEstimate`, `GpuEngineUsage`, `AmdGpuPower`, `Profiler`, `Benchmark` | measuring the PC and the HUD itself |
 | `UpdateCheck.*` | is there a newer release? |
+| `Version.h` | the version number, written by `tools\genversion.py` at each build |
 
 ---
 
@@ -159,9 +160,9 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 - `/EHa` is needed: without it locks stay held after a caught fault. A PDB is written next to the DLL; keep it if you want to read a crash of that build later, the next build overwrites it.
 - rF2 locks the DLL while it runs: close the game before copying a new one.
 
-**Test.** There are no automatic tests for the HUD. What exists:
+**Test.** There are no automatic tests for the HUD:
 
-- Driving, and reading the log. Several modules write a line exactly so that a mistake can be seen there.
+- Driving, and reading the log (what to do: CONTRIBUTING.md). Several modules write a line exactly so that a mistake can be seen there.
 
 ---
 
@@ -175,7 +176,7 @@ The hook is installed at the first `StartSession`, not at plugin start: a tester
 The first version read the shared memory plugin: copied struct layouts and a 100 KB copy each frame. The callbacks give the same data without that risk. [O]
 
 ### 4.3 Draw little, and rarely
-All boxes add triangles to one shared list, so the whole HUD is a few draw calls. `RenderThrottle` lets a box keep its finished triangles and only rebuild them 5 to 25 times a second. Only what follows fast motion is rebuilt every frame: radar, side bars, pedal trace, beep readout. The throttles start at different moments so they do not all rebuild on one frame. [C]
+All boxes add triangles to shared lists (one for shapes, one for text), so the whole HUD is a few draw calls. `RenderThrottle` lets a box keep its finished triangles and only rebuild them now and then, mostly 5 to 25 times a second (force feedback graph 60, cover boxes 1). Not throttled: what follows fast motion (radar, side bars, pedal trace, G-force, beep readout) and small things such as the LAST LAP sign and the button presses. The throttles start at different moments so they do not all rebuild on one frame. [C]
 Cost of the whole HUD: 1.4 to 1.8 ms a frame at first, 2.38 → 0.12 ms on 2026-11-19 when the map line stayed on the GPU, now median 0.13 ms, 99 % under 0.20 ms [M 2026-12-29, 244 spans of 10 s in the log, 3840x2160 at 140 FPS].
 
 ### 4.4 Never write to disk while driving
@@ -188,7 +189,8 @@ Fuel per lap = median of the last 10 good laps, pace = median of the last 5. An 
 - Fuel is only in telemetry, lap validity only in scoring, and both see the line at different moments. Each side posts an item with the time of the crossing; they are joined when less than 2 s apart. [C]
 - Laps outside 0.7 to 1.4 times the median are refused, but three refusals that agree replace the history: a history learned behind a safety car would otherwise refuse every normal lap. [C]
 - Fuel per lap is saved divided by the session's fuel multiplier. Without that one 6x race spoils the file. [C]
-- Laps left in a timed race: the leader's first crossing after 0:00, then your next one, each at the fastest *recent* lap, so the count errs one lap high. A leader of another class is scaled by pace. [C]
+- Laps left in a timed race: the leader's first crossing after 0:00, then your next one, each at the fastest *recent* lap, so the count errs one lap high. In a lap race the laps of a leader of another class are scaled by pace. [C]
+- Which field to use in a box (`FuelStore.h`): `raceLapsRemainingEstimate` = laps you still drive to the flag; `racePlanLaps` = laps to plan fuel for (one more in a timed race); `lapsLeft` = only the lap limit minus your laps, not right for a lapped car.
 - The fuel target ends at the race end plus one lap (decision of 2026-12-12). It is worked out again each lap; the "Stint target" row keeps the value from the start of the stint. [C]
 - Fuel is not burnt evenly round the lap, so the bar compares with a learned curve of 50 pieces, not with a straight line. [C]
 
@@ -217,7 +219,7 @@ rF2 does not tell plugins when they work. TC = raw throttle above filtered throt
 Two forecasts: rF2's own (local web interface) and Open-Meteo at the track's coordinates. With real weather on, rF2 still returns an unused preset, so its forecast is hidden when it is more than 6 °C off the real air temperature. Only coordinates are sent out. [C] The wet-tyre call is at 20 % average wetness of the racing line: a decision of the author, not a measurement.
 
 ### 4.14 Input (`Shortcuts.cpp`)
-The wheel is read with DirectInput (winmm only sees 32 buttons), 100 times a second on an own thread. rF2's levels (TC, ABS, roll bars, field of view) cannot be read or set by a plugin, so the HUD presses the *keyboard* key that rF2 has bound to it: 60 ms down, 50 ms between. rF2 holds one binding per control; if it is on the wheel, the HUD cannot press it. The "+3" shown counts presses, it is not the car's value. [C]
+The wheel is read with DirectInput (winmm only sees 32 buttons), 100 times a second on an own thread. rF2's levels (TC, ABS, roll bars, field of view) cannot be read or set by a plugin, so the HUD presses the *keyboard* key that rF2 has bound to it: 60 ms down, 50 ms between. rF2 holds one binding per control; if it is on the wheel, the HUD cannot press it. The "+3" shown counts presses, it is not the car's value. Two menus: by default two rotaries choose a setting, two buttons change it and a centre rotary walks the on/off list, button numbers from the INI (0 = none). With `MozaKsWheel=1` the button numbers of that wheel are used and each of five controls keeps one function of its own, picked in one list with the left stick. [C]
 
 ### 4.15 Layouts
 One section per car in `rF2SkrOverlayPublic_Layouts.ini`. **An update never resets or moves a saved layout** (decision of 2026-12-22). A box that is new in an update is named in a message, and is moved only if it is still at its built-in place and lies on another box. A car never seen before gets all boxes, tiled. [C]
@@ -274,7 +276,7 @@ Checked: *user* = the author confirmed it after driving; *log* = seen in the log
 | Yellow flash at each upshift | the throttle cut of a gear change looks like TC | TC ignored 0.35 s after a shift | user | GearDisplay |
 | Map crept from the screen's edge | the box is square until the map loads, was pushed inside and that place saved | shown place kept apart from the saved place | simulated 12-28 | TrackMap |
 | Two cars of a class shared a layout | key was the class | key is the car's folder | user | CarLayout |
-| Knobs pressed old keys | INI keys beat rF2's bindings | an INI key only wins if changed from the built-in one | test on the real file | Shortcuts |
+| Knobs pressed old keys | INI keys beat rF2's bindings | no key built in; rF2's own binding is used unless the INI has a key | test on the real file | Shortcuts |
 | Rotary clicks missed | input thread in Windows efficiency mode | that thread and the sound thread stay out of it | by elimination | Shortcuts |
 
 More, per version: `CHANGELOG.md`.
@@ -336,7 +338,7 @@ More, per version: `CHANGELOG.md`.
 | File | Content |
 |---|---|
 | `rF2SkrOverlayPublic.ini` | settings, one section per box. Missing keys are added at start, existing lines are never touched |
-| `rF2SkrOverlayPublic_Layouts.ini` | `[car:<vehicle folder>]`, lines `<Section>.<Key>=<value>` of the main INI, and `LayoutBuild=` |
+| `rF2SkrOverlayPublic_Layouts.ini` | `[car:<vehicle folder>]` (or `[class:<class>]` when the folder is not known), lines `<Section>.<Key>=<value>` of the main INI, and `LayoutBuild=`; `[_ModelClass]` = which class a folder belongs to; `[_BoxesBeforeNewCar]` = the layout before a new car was tiled |
 | `BestLaps\<car>__<track>.csv` | line 1 lap time in s, then `distance,time`. The word `cleared` = deleted by the user: must stay |
 | `FuelStats\<car>__<track>.txt` | litres per lap at 1x, pace in s, the word `norm` (without it the litres are ignored) |
 | `FuelStats\..._profile.txt`, `..._tyreprofile.txt` | 51 points of the fuel and tyre use round the lap |
@@ -344,7 +346,7 @@ More, per version: `CHANGELOG.md`.
 | `PitLimits\`, `PitLaneLimits\` | one line, km/h |
 | `rF2SkrOverlayPublic_TrackMaps\<track>.svg` | recorded maps in TinyPedal's format, points are (x, -z) |
 
-File names are made safe by `StoreFile::SafeName`, which adds a number so two names never share a file. Files are written as `.tmp` and then renamed.
+File names are made safe by `StoreFile::SafeName`; it adds a number to names with letters outside plain ASCII, so two of those never share a file ("A B" and "A_B" still would). Learned files are written as `.tmp` and then renamed. The two INI files are changed in place with Windows' own INI functions.
 
 ### rFactor 2's files that are read
 
@@ -358,7 +360,7 @@ File names are made safe by `StoreFile::SafeName`, which adds a number so two na
 
 `.mas` archives (type `GMOTOR_MAS_2.90`): 16 bytes type, two seeds at 16 and 20, table size at 120, table at 124, scrambled; 256 bytes per file, name at +16, unpacked size at +252, packed size at +260 (past the entry: that is right); then zlib data. The reader in `TrackAiw.cpp` is a port of [nlhans/MAS2Extract](https://github.com/nlhans/MAS2Extract). Packed official content cannot be read.
 
-Penalties (class 2 events in the live replay file): type 5 given (byte 0: 0x40 = drive-through, low 6 bits = seconds, then 2 bytes, then the reason), type 6 by an admin, type 7 served.
+Penalties (class 2 events in the live replay file; only there when rF2 has "Record Replays" on and "Record To Memory" off): type 5 given (byte 0: 0x40 = drive-through, low 6 bits = seconds, then 2 bytes, then the reason), type 6 by an admin, type 7 served.
 
 ### rFactor 2 plugin facts that cost time
 
@@ -418,7 +420,8 @@ Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" 
 | `Persist.cpp` | if a save pass throws, the wait for it still ends as "saved" | sure |
 | `Hook.cpp` and others | after `Shutdown` and `Startup` in the same process the HUD does not come back; not known whether rF2 does that | sure |
 | `Plugin.cpp` Shutdown | some threads that overrun their wait are left running without keeping the DLL loaded: a crash at exit is possible | sure, never seen |
-| `Plugin.cpp` | the plugin's name still says "replay screen" | sure |
+| `LapDelta.cpp` | a car that goes faster than 360 km/h never gets a reference lap (the trace check allows 100 m/s) | sure |
+| `Config.cpp` | the INI written at the first start still explains and lists things that are gone (`Leaderboard`, `ReplayHeader`, `FocusDelta`, a second mini-sector strip, FuelTyre as a master switch) | sure |
 
 ### Limits
 
@@ -432,10 +435,10 @@ Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" 
 
 ### Must not be changed, and why
 
-- The order of calls in `Plugin.cpp`: `LapDelta` before those that read its best lap, `PedalTrace` and `BrakeCue` before `GearDisplay`, the "lap driven by you" flag re-armed after all learners.
+- The order of calls in `Plugin.cpp`: `LapDelta` before those that read its best lap, `PedalTrace` before `GearDisplay`, the "lap driven by you" flag re-armed after all learners.
 - The test at the top of `TelemetryTick` that lets only your own car through: below it everything learns. Other cars' data there spoils saved files without any sign.
 - `FlushAllNow` before the `Clear()` calls in `EndSession`: clearing wipes the names the files are saved under.
-- `Persist::Start` last in Startup, `Persist::Stop` last in Shutdown.
+- `Persist::Start` after every store's `Init` in Startup, `Persist::Stop` last in Shutdown.
 - `x = ReadFloat("Section", "Key", x)`: the same variable on both sides. Its address is how the settings window finds it.
 - Section, key and control names: they are in users' files.
 - No file writes on the game's or the render thread. No `sprintf_s` whose text might not fit.
@@ -443,6 +446,17 @@ Nothing in this list was changed on 2026-12-30; the job was to document. "Sure" 
 - Shared memory layouts, without changing the reader and the version.
 
 ---
+
+### Where to look first
+
+| Complaint | Look at |
+|---|---|
+| no or wrong lap delta | log line "LapDelta: lap N complete ... countLapFlag=..." (recorded or not counted), then `LapDeltaStore::OnScoring` |
+| wrong fuel | log lines "FuelStore: ...", the file in `FuelStats\`, then `FuelStore::OnScoring` |
+| a box moved or is missing | log lines "CarLayout: ...", the car's section in the layouts file |
+| wheel button does nothing | `Shortcuts.cpp` `KeyFor`: is the control bound to a keyboard key in rF2? |
+| no HUD at all | log: was the hook installed, did three faults switch it off? |
+| stutter | "DLL cost" in the HUD and the spike lines in the log |
 
 ## 9. Tested and not tested
 

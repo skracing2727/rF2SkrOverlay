@@ -1,12 +1,13 @@
 // THE DISK RULE.
 //
-// The plugin writes to disk at exactly two moments, and always from the one
-// thread in this file -- never from the render, telemetry or scoring threads,
+// While you play, the plugin writes to disk at exactly two moments, from the
+// thread in this file (a car change out of the car also writes the layouts file
+// on CarLayout's own worker; the INI is completed once at the start) -- never from the render, telemetry or scoring threads,
 // where a file write (open, write, close, sometimes tens of ms behind antivirus
 // or a busy drive) shows up as a frame-time spike or a stalled game callback:
 //
 // 1. The player crosses the line: only learned driving data that changed (best
-//    lap, braking points, fuel rate, fuel/tyre profiles, learned pit limit and
+//    lap, fuel rate, fuel/tyre profiles, learned pit limit and
 //    shift points, recorded track maps), plus the log, so a crash does not
 //    lose the whole stint's log (review F174). RequestLearned().
 // 2. Out of the car (not in realtime): all of the above, plus queued INI

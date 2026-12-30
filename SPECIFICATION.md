@@ -14,7 +14,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | A4 | Save only what is useful in the next session | 11-23 | `PitStint` keeps nothing | built |
 | A5 | Every new box: drawn through `RenderThrottle`, heavy sums not per frame, own threads in efficiency mode, a limit on vertices | 11-24 | `RenderThrottle.h`, `EcoThread.h` | rule |
 | A6 | When the HUD is hidden everything is inactive: no sounds, no keys, no learning; only its on/off key works | 12-03, 12-13 | `Shortcuts`, `Plugin` | built |
-| A7 | Out of the car only the performance line, clock, benchmark and messages show (was: "HUD always on" option, removed 12-03) | 09-12, 12-03 | `Overlay` | built |
+| A7 | Out of the car only the performance line, clock, benchmark, DLL cost and messages show (was: "HUD always on" option, removed 12-03) | 09-12, 12-03 | `Overlay` | built |
 | A8 | Look first at how CrewChief and TinyPedal do something; their code may be used with credit | 11-24 | README | rule |
 | A9 | Test one change at a time | 09-02 | - | rule |
 
@@ -22,7 +22,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 
 | # | Requirement | Date | Where | State |
 |---|---|---|---|---|
-| B1 | Every box can be dragged and resized in the game, with the corner squares only | 09-03, 11-22 | `Layout` | built |
+| B1 | Every box can be dragged and resized in the game, with the corner squares only (the pedal trace also has side handles for its width) | 09-03, 11-22 | `Layout` | built |
 | B2 | A layout per car, by car model, not by class | 11-24, 12-14 | `CarLayout` | built |
 | B3 | **An update never resets or moves a saved layout** (was: tiled again after each build, 12-20) | 12-22 | `CarLayout` | built |
 | B4 | A car never seen before: all boxes on, tiled | 12-03, 12-20 | `Layout`, `CarLayout` | built |
@@ -41,10 +41,10 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | # | Requirement | Date | Where | State |
 |---|---|---|---|---|
 | C1 | Two rotaries choose and change settings; a Moza KS option gives five controls | 11-12, 12-13 | `Shortcuts` | built |
-| C3 | Clockwise goes down the list | 11-25 | `Shortcuts` | built |
-| C4 | Two buttons held together press Escape | 12-12 | `Shortcuts` | built, not driven |
-| C5 | Knobs use the keys bound in rF2 | 12-01 | `Shortcuts::KeyFor` | built |
-| C6 | A box shows which wheel buttons were pressed and what they are bound to, in its own movable box | 12-19, 12-21 | `ButtonLog` | built |
+| C2 | Clockwise goes down the list | 11-25 | `Shortcuts` | built |
+| C3 | Two buttons held together press Escape | 12-12 | `Shortcuts` | built, not driven |
+| C4 | Knobs use the keys bound in rF2 | 12-01 | `Shortcuts::KeyFor` | built |
+| C5 | A box shows which wheel buttons were pressed and what they are bound to, in its own movable box | 12-19, 12-21 | `ButtonLog` | built |
 
 ## D. Speed box, pedals, braking
 
@@ -56,8 +56,8 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | D4 | No pit entry warning, no beep there; "PIT LIMITER ON" and OVER SPEED remain | 11-23, 11-25 | `GearDisplay` | built |
 | D5 | ABS detection can be switched off; in the pedal trace per car | 12-14, 12-15 | `GearDisplay`, `PedalTrace` | built |
 | D6 | Braking-point beep, off by default, fixed lead of 0.3 s, only for stops that lose 50 km/h or more | 09-03, 10-29 | `BrakeCue` | built |
-| D9 | Brake bias as 55F/45R with one decimal; a change shown for 10 s | 11-29, 12-15 | `FuelTyrePanel` | built |
-| D10 | Lap delta bar: two colours, colour says whether it grows or shrinks | 09-05 | `LapDelta` | built |
+| D7 | Brake bias as 55F/45R with one decimal; a change shown for 10 s | 11-29, 12-15 | `FuelTyrePanel` | built |
+| D8 | Lap delta bar: two colours, colour says whether it grows or shrinks | 09-05 | `LapDelta` | built |
 
 ## E. Standings, radar, map
 
@@ -73,8 +73,8 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | E8 | Radar: 10 m ahead, 25 m behind, 20 m sideways; red at 4/5/10 m | 08-31 to 11-27 | `Overlay`, `Config` | built |
 | E9 | Cars on the radar have their real size | 12-04 | `CarModel` | partly: packed official cars use a table |
 | E10 | Map from the track's own file, middle of the road, not from recordings, not the AI line | 12-03 | `TrackAiw`, `TrackMap` | built; recording only where there is no file |
-| E11 | Map colours: red, green, purple only, no shades | 11-18 | `TrackMap` | built |
-| E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built |
+| E11 | Map colours: red, green, purple only, no shades (the part of the lap still ahead is fainter) | 11-18 | `TrackMap` | built |
+| E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built; the numbers are off by default |
 | E13 | Stopped cars ahead: under 40 km/h, cars within 150 m are one warning, steady, no beep | 11-23, 11-25 | `TrackAlerts` | built |
 | E14 | LAST LAP notice without a sound; not in a timed race before time is up | 12-03, 12-10 | `LastLap` | built, not driven |
 | E15 | Last flying lap countdown in the last 5 minutes of qualifying | 12-13 | `LastFlyer` | built, not driven |
@@ -91,13 +91,13 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | F6 | Wear spread as box plots in a box of its own | 12-03 | `WearSpread` | built, one bug (HOW-IT-WORKS 8) |
 | F7 | Wet tyres called at 20 % wetness | 11-18 | `Conditions` | built |
 | F8 | Forecast hidden while dry | 12-01 | `Conditions` | built |
-| F9 | Words: "remain", not "left"; "Fuel to add" | 11-30, 12-19 | several | built |
+| F9 | Words: "remain", not "left"; "Fuel to add" | 11-30, 12-19 | several | partly: the fuel save box still says "Race left" |
 
 ## G. Measuring
 
 | # | Requirement | Date | Where | State |
 |---|---|---|---|---|
-| G1 | Performance line: only FPS, frame, CPU and GPU time by default; fixed size; one decimal | 09-23 | `Overlay` | built |
+| G1 | Performance line: only FPS, frame, CPU and GPU time by default; fixed size; one decimal | 09-23 | `Overlay` | partly: the built-in defaults also show the replay line and hide CPU and GPU time |
 | G2 | CPU figure is time in ms, not percent | 09-22 | `PerfStats` | built |
 | G3 | Benchmark box over the lap | 11-24, 11-25 | `Benchmark` | built |
 
