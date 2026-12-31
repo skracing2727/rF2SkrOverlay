@@ -121,7 +121,7 @@ namespace
         std::vector<float> prev[kRefCount];  // last completed lap
         // The player's own time into the lap at each boundary (lap in
         // progress / last lap), and the session's fastest time through each
-        // mini-sector by anyone in the class -- for purple.
+        // mini-sector by anyone in the class -- for purple (kRefFastest).
         std::vector<float> curT, prevT;
         std::vector<float> best;
     };
@@ -1936,11 +1936,13 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                     strength = cfg.deltaAheadStrength;
                 }
                 float r = cfg.trackR, g = cfg.trackG, bl = cfg.trackB;
-                // Purple: the session's fastest time through this mini-sector
-                // by anyone in the class, matched or beaten (a small margin,
-                // since a lap that set it reads back the same time). It wins
-                // over the gain/loss colour, at full strength.
-                const bool purple = !isnan(sectorTime) && b < s_laps.best.size() && !isnan(s_laps.best[b])
+                // Purple, only against the session's fastest: the best time
+                // through this mini-sector by anyone in the class, matched or
+                // beaten (a small margin, since a lap that set it reads back
+                // the same time). Against the PB or SB it would be a second
+                // comparison on top: alone on track nearly every stretch
+                // matches the session's best, which hid the red and green.
+                const bool purple = m == kRefFastest && !isnan(sectorTime) && b < s_laps.best.size() && !isnan(s_laps.best[b])
                     && sectorTime <= s_laps.best[b] + 0.002f;
                 if (purple)
                 {

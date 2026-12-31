@@ -1887,7 +1887,7 @@ struct TrackMapConfig
     // lap by anyone in your class (3); 0 = plain. The lap is cut into
     // deltaSectorCount equal mini-sectors (a slider in the options list),
     // each coloured by the time gained (green) or lost (red) over it
-    // -- or purple when it matches or beats the
+    // against that lap. Mode 3 only: purple when it matches or beats the
     // session's fastest time through that mini-sector by anyone in your
     // class (from every valid lap). The lap being driven colours as you go; the
     // stretch still ahead shows the last lap, fainter. Changed from the

@@ -76,7 +76,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | E8 | Radar: 10 m ahead, 25 m behind, 20 m sideways; red at 4/5/10 m | 08-31 to 11-27 | `Overlay`, `Config` | built |
 | E9 | Cars on the radar have their real size | 12-04 | `CarModel` | partly: packed official cars use a table |
 | E10 | Map from the track's own file, middle of the road, not from recordings, not the AI line | 12-03 | `TrackAiw`, `TrackMap` | built; recording only where there is no file |
-| E11 | Map colours: red, green, purple only, no shades (the part of the lap still ahead is fainter) | 11-18 | `TrackMap` | built |
+| E11 | Map colours: red and green against the chosen lap, purple only against the session's fastest; no shades (the part of the lap still ahead is fainter) | 11-18 | `TrackMap` | built |
 | E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built; the numbers are off by default |
 | E13 | Stopped cars ahead: under 40 km/h, cars within 150 m are one warning, steady, no beep | 11-23, 11-25 | `TrackAlerts` | built |
 | E14 | LAST LAP notice without a sound; not in a timed race before time is up | 12-03, 12-10 | `LastLap` | built, not driven |
