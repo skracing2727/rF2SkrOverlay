@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 26.12.19.3 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 27.01.01.1 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 </header>
 
 <nav>
@@ -184,16 +184,13 @@ be deleted too.</p>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd></td><td>Turns the whole overlay off and on. While it is off, it ignores every other hotkey, wheel button and knob (so it sends no keys to rFactor 2) and only listens for this key. The game's data is ignored as well, so it costs next to nothing. When you switch it on again, the stint, fuel and tyre figures start again from that moment; your session best and saved data are kept.</td></tr>
 </table>
 <div class="note"><strong>Mouse cursor:</strong> clicking rows in the shortcut list and dragging panels in layout mode both
-need the mouse cursor on screen. rFactor 2 hides it while you drive, and the plugin can't show it itself: that is
-rFactor 2's own <em>Toggle Cursor</em> control. It starts unbound, so first assign it a key or button in rFactor 2's
-settings, then press it to show or hide the cursor. The layout-mode banner shows which key it is on, or "not
-bound".</div>
-<p>Every panel also has its own hotkey slot in the <code>[Shortcuts]</code> section of the INI (a letter, a digit or
+need the mouse cursor on screen. rFactor 2 hides it while you drive and shows it with its own <em>Toggle Cursor</em> control. Give that control a keyboard key in rFactor 2's settings. When you switch layout mode on with its hotkey, the overlay then presses that key for you; for the shortcut list, press it yourself. The layout-mode banner shows which key it is on, or "not bound": also when the control is only on a wheel button, or your player profile is not called <em>player</em>.</div>
+<p>Most panels also have their own hotkey slot in the <code>[Shortcuts]</code> section of the INI (a letter, a digit or
 <code>F1</code>&ndash;<code>F12</code>, used with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>, or written <code>Ctrl+X</code> for <kbd>Ctrl</kbd> alone; <code>Unassigned</code> or
 empty = no key). The keys only work while rFactor 2 is the window in front. The INI that is created on first run already fills in these keys; the shortcut list shows each
 row's key next to it. The main keys can be changed the same way: <code>List</code> (1), <code>LayoutMode</code> (2),
 <code>MasterToggle</code> (H), <code>ResetSessionBest</code> (5) and
-<code>ResetPersonalBest</code> (6). <code>ListScale</code> sets the shortcut list's size.</p>
+<code>ResetPersonalBest</code> (6). <code>ListScale</code> sets the shortcut list's size. <code>ListTextSize</code> 0, 1 or 2 is the same as S, M or L. The panels' keys are called <code>Radar</code>, <code>SideBar</code>, <code>PedalTrace</code>, <code>Perf</code>, <code>Gear</code>, <code>LapDelta</code>, <code>BestDelta</code>, <code>MiniSector</code>, <code>RelativeTiming</code>, <code>BrakeCue</code>, <code>Drs</code>, <code>Clock</code>, <code>FuelPanel</code>, <code>TyresPanel</code>, <code>BrakeBiasPanel</code>, <code>TyreLockup</code> and <code>ShiftStats</code>; the keys starting with <code>Show</code> hold whether a panel is on.</p>
 <table>
   <tr><th style="width:34%">Ctrl+Shift+</th><th>What it does</th></tr>
   <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar / Side proximity bars</td></tr>
@@ -221,12 +218,12 @@ rows of the list only (G-force circle, tyre wear spread, session multipliers, fu
 <ul>
   <li><em>Ctrl+Shift+1 for shortcuts, Ctrl+Shift+2 to edit layout</em> when you start driving (for
     <code>StartupHintSeconds</code>, default 6).</li>
-  <li><em>Radar shown</em> / <em>Radar hidden</em> (and so on) when you switch a panel with its hotkey or the list;
-    <em>Overlay on</em> / <em>off</em>.</li>
-  <li><em>Layout mode ON -- enable the mouse cursor to drag (Toggle Cursor: &lt;key&gt;)</em> and <em>Layout mode off</em>.</li>
+  <li><em>Radar shown</em> / <em>Radar hidden</em> (and so on) when you switch a panel with its hotkey; <em>Overlay ON</em> / <em>Overlay OFF</em>.</li>
+  <li><em>Layout mode off</em> when you leave layout mode; switching it on shows the banner instead.</li>
+  <li><em>Moza KS controls on -- only for the Moza KS wheel</em> / <em>Moza KS controls off</em> when you switch that row.</li>
   <li><em>Session best cleared</em>, <em>Personal best DELETED</em>, <em>Timing tower reset</em>,
     <em>Track map colour: &lt;mode&gt;</em>.</li>
-  <li><em>Car detected</em>, <em>Car changed</em> or <em>New car detected</em> when you get into a car (see
+  <li><em>&lt;car&gt;: saved HUD layout loaded</em>, <em>HUD layout loaded. New boxes: ...</em> or <em>New car: &lt;car&gt; -- ...</em> when you get into a car (see
     <a href="#settings">Layouts per car</a>).</li>
   <li>Fuel and tyre warnings (<em>FUEL MARGINAL</em>, <em>FUEL SHORT</em>, <em>TYRE WEAR LOW</em>, <em>TYRE WEAR
     CRITICAL</em>, see <a href="#fueltyre">Fuel, tyres and brake bias</a>).</li>
@@ -241,17 +238,17 @@ dragging.</em>; out of the car, <em>Not in the car -- these are remembered posit
 while driving.</em> and <em>Get in the car and press &lt;key&gt; (rF2 Controls: "Toggle Cursor") to free the
 mouse.</em> The banner itself can be dragged out of the way. A grid is drawn behind the panels
 (<code>[Layout] GridEnabled</code>), with the screen centre lines brightest, and a panel being resized shows its size
-as a number such as <em>1.25x</em>. Panel sizes go from 0.5x to 2.5x. The <a href="#pedals">pedal trace</a> also has a handle in the middle of each side: left and right change only its width, top and bottom only its height. A small red <strong>x</strong> just above
-each box's top edge, left of its top-right corner square, closes the box (switches it off; switch it back on in the
+as a number such as <em>1.25x</em>. Panel sizes go from 0.5x to 2.5x. The <a href="#pedals">pedal trace</a> also has a handle in the middle of each side: left and right change only its width, top and bottom only its height. On every box with its own on/off row, a small red <strong>x</strong> just above the top edge, left of its top-right corner square, closes the box (switches it off; switch it back on in the
 shortcut list or the on/off list). The box you are dragging or resizing gets a dark backing, so you can see it
-clearly over the game picture. Each box takes up its biggest possible size (most rows, longest text) when you place it, so it never grows later and runs into its neighbours. The shaded part always fills that whole size, also while driving.</p>
-<p>Boxes cannot leave the screen. While you drag one, its edge sticks to the screen edge when it gets close, and a box cannot be made bigger than fits. A box that was saved partly off the screen moves back in by itself.</p>
-<p>While you drag or resize a box, only that box shows its contents. All the others become plain shapes, and the borders, names and handles are hidden, so you can see the whole layout. Messages and menus, which only come up now and then, are fainter shapes. Everything comes back when you let go.</p>
+clearly over the game picture. Each box takes up its biggest possible size (most rows, longest text) when you place it, so it never grows later and runs into its neighbours. The shaded part fills that whole size while driving too, except in the standings, where it is as tall as the cars listed.</p>
+<p>Boxes cannot leave the screen. While you drag one, its edge sticks to the screen edge when it gets close, and a box cannot be made bigger than fits. A box that was saved partly off the screen moves back in by itself. Where boxes overlap, you grab the smallest one. The session delta bar and the speed strip always stay in the middle of the screen: you can only move them up and down.</p>
+<p>While you drag or resize a box, only that box shows its contents. All the others become plain shapes, and the borders, names and handles are hidden, so you can see the whole layout. Messages and menus, which only come up now and then, are fainter shapes. Everything comes back when you let go. The position of the box you drag shows under it (<em>x 0.5000 y 0.6200</em>), the same numbers as in the INI.</p>
+<p>The outline is light blue on a box being drawn now, grey on one with nothing to show at the moment, and yellow on the box whose settings window is open.</p>
 <p>Layout mode switches itself off when you leave the car, so its outlines and red crosses never stay over the rFactor 2 menus. You can still switch it on in the menu with Ctrl+Shift+2.</p>
 <h4 id="boxsettings">Settings window</h4>
 <p>In layout mode, <strong>click a box</strong> without dragging it, and a window opens beside it with the settings of that box. Every change shows at once, without a restart, and is kept. Click another box to switch to that one. On a small box a click on a corner square works too, as long as you do not drag.</p>
-<p><em>Main settings</em> has what is used most: what the box shows, its text size and its size. <em>All settings</em> has everything, with the colours too. Small boxes show all of it at once. Scroll with the mouse wheel or the bar on the right, drag the title to move the window, and close it with the red cross. <em>Reset</em> appears beside anything that is not at its default. The line at the bottom gives the name of the setting under the mouse in the INI file, with its default. Under <em>All settings</em> every box has its background colour and opacity.</p>
-<p>A few settings belong to several boxes, such as those shared by fuel, tyres and brake bias; they are under a yellow heading. The sounds change after a restart, and a few map settings the next time a track loads: the bottom line says so. Click the <em>Layout banner</em> for the grid, the plate behind text and the update rate. The font, keys and wheel buttons are not in this window: see the shortcut list and the INI file.</p>
+<p><em>Main settings</em> has what is used most: what the box shows, its text size and its size. <em>All settings</em> has everything, with the colours too. Small boxes show all of it at once. Scroll with the mouse wheel or the bar on the right, drag the title to move the window, and close it with the red cross. <em>Reset</em> appears beside anything that is not at its default. The line at the bottom gives the name of the setting under the mouse in the INI file, with its default. Under <em>All settings</em> the HUD boxes have their background colour and opacity; messages, the knob box, quick chat, the wheel menus and the shortcut list have a fixed background.</p>
+<p>A few settings belong to several boxes, such as those shared by fuel, tyres and brake bias; they are under a yellow heading. The sounds change after a restart, and a few map settings the next time a track loads: the bottom line says so. Click the <em>Layout banner</em> for the grid, the plate behind text and the update rate. The font, the hotkeys and most wheel buttons are not in this window (only those for quick chat and the track map colour are): see the shortcut list and the INI file.</p>
 <figure>
   <svg viewBox="0 0 640 300" role="img" direction="ltr" aria-label="Click a box: its settings open beside it.">
     <rect x="24" y="82" width="204" height="116" fill="#14171c" stroke="#ffd92e" stroke-width="2"/>
@@ -292,7 +289,7 @@ row's hotkey and is empty when it has none.</p>
 <table>
   <tr><th style="width:34%">Part of the list</th><th>Rows</th></tr>
   <tr><td>Title line</td><td><em>Overlay shortcuts</em>, with the S / M / L text-size boxes.</td></tr>
-  <tr><td>Top lines</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>; <em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>; then the actions with their keys: <em>This list</em>, <em>Layout mode -- drag / resize panels</em>, <em>Overlay on/off (everything)</em>, <em>Reset session best</em>, <em>Delete personal best (press twice)</em>; and the slider <em>Relative timing: cars shown (6)</em> (3 to 12).</td></tr>
+  <tr><td>Top lines</td><td><em>Click a row below to toggle it (mouse cursor must be visible)</em>; <em>Enable mouse cursor: Toggle Cursor (&lt;key&gt;)</em>; then the actions with their keys: <em>This list</em>, <em>Layout mode -- drag / resize panels</em>, <em>Overlay on/off (everything)</em>, <em>Reset session best</em>, <em>Delete personal best (press twice)</em> (these only show their keys; clicking them does nothing); and the slider <em>Relative timing: cars shown (6)</em> (3 to 12).</td></tr>
   <tr><td>DRIVING</td><td><em>Radar</em>, <em>Side proximity bars</em>, <em>Gear + speed</em>, <em>Shift stats</em>, <em>Tyre lockup box</em>, <em>DRS sign + beep</em>, <em>Brake cue + beep</em>, <em>Pedal trace</em>, <em>ABS in pedal trace (this car)</em>, <em>Button log (wheel presses)</em>.</td></tr>
   <tr><td>TIMING</td><td><em>Delta bar (session)</em>, <em>Delta bar (best)</em>, <em>Delta-speed strip</em>, <em>Relative timing</em>, <em>Gap box (2 ahead, 2 behind)</em>, <em>Car numbers (standings)</em>, <em>Class column (mixed class)</em>, <em>Other classes in off-white</em>, <em>Laps since pit (standings)</em>, <em>&gt;&gt; Reset timing tower (gaps return after one lap)</em>.</td></tr>
   <tr><td>FUEL, TYRES &amp; BRAKES</td><td><em>Fuel box</em>, <em>Fuel use delta bar (fuel save)</em>, <em>Tyres box</em>, <em>Tyre wear target</em>, <em>Tyre temps (corner)</em>, <em>Brake bias box</em>, <em>Brake temps (front / rear)</em> with its three column rows <em>Brake temps: now</em>, <em>Brake temps: last lap min</em>, <em>Brake temps: last lap max</em>; then <em>Session multipliers (fuel / tyres)</em> and <em>Tyre wear spread (per lap)</em>.</td></tr>
@@ -302,13 +299,13 @@ row's hotkey and is empty when it has none.</p>
   <tr><td>Moza KS</td><td><em>[ ] Moza KS wheel controls (for that wheel only)</em>: off by default, see <a href="#mozaks">Moza KS wheel</a>. While it is on, the two help lines below it describe the KS controls instead.</td></tr>
   <tr><td>Rotary help</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, then the wheel buttons you have bound (or the "Bind keys in the INI" reminder).</td></tr>
   <tr><td>Options</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em> (or <em>(click, or wheel btn 5/6)</em> when <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> are set); the slider <em>Track map mini-sectors (80 per lap)</em>; for the current circuit <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> and <em>&gt;&gt; Re-record this track map</em> (which reads <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> once clicked); the slider <em>Brake beep: only stops losing 50+ km/h</em> (or <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>Bottom</td><td>The version (<em>ver. 26.12.19.3</em>), the author and thanks lines.</td></tr>
+  <tr><td>Bottom</td><td>The version (<em>ver. 27.01.01.1</em>), the author and thanks lines.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> clears the standings' gaps and history (for example after they were thrown off
 by a restart); the gaps come back after one lap. In the on/off rotary list this entry shows <em>press to reset</em>
 instead of on or off. <strong>Car numbers (standings)</strong> adds each car's race number (<em>#7</em>) after its
 position; <strong>Laps since pit (standings)</strong> adds a column with the laps since each car's last stop
-(<em>L12</em>; <em>L?</em> until a car has pitted since the game started; greyed while it is in the pits).</p>
+(<em>L12</em>; <em>L?</em> when it is not known; greyed while it is in the pits).</p>
 <p>While the list is open and you hover a row, a small map of the screen in the list's corner shows where that
 panel sits, or says <em>last position (hidden)</em> or <em>not on screen</em>. If the list is taller than the
 screen, drag the scroll bar at its side.</p>
@@ -318,24 +315,24 @@ screen, drag the scroll bar at its side.</p>
     <rect x="20" y="10" width="360" height="230" rx="4" fill="#1e2126" stroke="#5a606a"/>
     <text x="32" y="30" fill="#ffffff" font-size="13" font-weight="600" font-family="Segoe UI, sans-serif">Overlay shortcuts</text>
     <rect x="300" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="308" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">S</text>
-    <rect x="320" y="18" width="16" height="16" rx="2" fill="#e8642a"/><text x="328" y="30" fill="#111" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">M</text>
+    <rect x="320" y="18" width="16" height="16" rx="2" fill="#5999ff"/><text x="328" y="30" fill="#111" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">M</text>
     <rect x="340" y="18" width="16" height="16" rx="2" fill="#2a2d33" stroke="#5a606a"/><text x="348" y="30" fill="#cfd2d6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">L</text>
-    <text x="32" y="56" fill="#ff7373" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">DRIVING</text>
-    <rect x="24" y="62" width="3" height="54" fill="#ff7373"/>
-    <text x="36" y="76" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Radar</text><text x="368" y="76" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F1</text>
-    <text x="36" y="93" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Side proximity bars</text><text x="368" y="93" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+S</text>
-    <text x="36" y="110" fill="#8d9097" font-size="11" font-family="Segoe UI, sans-serif">Brake cue + beep   (hidden)</text><text x="368" y="110" fill="#ff7373" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F11</text>
-    <text x="32" y="136" fill="#73b8ff" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">TIMING</text>
-    <rect x="24" y="142" width="3" height="38" fill="#73b8ff"/>
-    <text x="36" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="368" y="156" fill="#73b8ff" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
-    <text x="36" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
+    <text x="32" y="56" fill="#5999ff" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">DRIVING</text>
+    <rect x="24" y="62" width="3" height="54" fill="#5999ff"/>
+    <text x="136" y="76" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Radar</text><text x="36" y="76" fill="#5999ff" font-size="11" font-family="Segoe UI, sans-serif">Ctrl+Shift+F1</text>
+    <text x="136" y="93" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Side proximity bars</text><text x="36" y="93" fill="#5999ff" font-size="11" font-family="Segoe UI, sans-serif">Ctrl+Shift+S</text>
+    <text x="136" y="110" fill="#8d9097" font-size="11" font-family="Segoe UI, sans-serif">Brake cue + beep   (hidden)</text><text x="36" y="110" fill="#5999ff" font-size="11" font-family="Segoe UI, sans-serif">Ctrl+Shift+F11</text>
+    <text x="32" y="136" fill="#b373ff" font-size="11" font-weight="600" font-family="Segoe UI, sans-serif">TIMING</text>
+    <rect x="24" y="142" width="3" height="38" fill="#b373ff"/>
+    <text x="136" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="36" y="156" fill="#b373ff" font-size="11" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
+    <text x="136" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 26.12.19.3</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 27.01.01.1</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">hover: where it sits</text>
   </svg>
-  <figcaption>The shortcut list: coloured groups, each row's key on the right, "(hidden)" for a panel that is off, and a small screen map of the hovered row's panel.</figcaption>
+  <figcaption>The shortcut list: coloured groups, each row's key on the left, "(hidden)" for a panel that is off, and a small screen map of the hovered row's panel.</figcaption>
 </figure>
 
 <h3 id="rotaries">Rotary menus (keyboard or wheel)</h3>
@@ -369,10 +366,9 @@ screen, drag the scroll bar at its side.</p>
     <rect x="140" y="178" width="360" height="36" rx="4" fill="#1e2126" stroke="#5a606a"/><text x="320.0" y="200.0" fill="#cfd2d6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Knob box:  L = left setting value   |   R = right setting value</text>
     <path d="M110 164 L200 178 M530 164 L440 178" stroke="#9aa0a6" stroke-dasharray="3 3"/>
   </svg>
-  <figcaption>The three menus. Turn (or press up/down) to move the highlight; the setting buttons change the highlighted value, the toggle button (or Enter) switches the highlighted on/off item.</figcaption>
+  <figcaption>The three menus. Turn (or press the keys) to move the highlight; the setting buttons change the highlighted value, the toggle button (or Enter) switches the highlighted on/off item.</figcaption>
 </figure>
-<p>Three small menus let you change things while driving without the mouse. Each has an "up" and a "down" key, and
-you can also put them on rotary encoders or buttons on your wheel.</p>
+<p>Three small menus let you change things while driving without the mouse. Each has two keys, and you can also put them on rotary encoders or buttons on your wheel.</p>
 <table>
   <tr><th style="width:34%">Keys</th><th>Menu</th></tr>
   <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td><strong>On/off list</strong>: walks the same panels and options as the
@@ -401,20 +397,19 @@ pit box time, fuel box figure, tyre box figure, last lap notice),
 <span style="color:#73b8ff">driving position</span> (field of view, seat fore/aft, seat height) and
 <span style="color:#ffe659">headlights</span>. A setting whose panel is switched off is greyed out with
 "(panel off)" and the knob steps over it. Each setting has a small icon beside it. Brake bias shows the car's real front share from telemetry; the others
-that press rF2 keys count the steps sent. The on/off list starts with an <strong>ESC</strong> entry (<em>&lt;&lt; ESC  (close chat / back to garage)</em>): switching it presses Esc in rFactor 2, to close the chat box (which otherwise takes the keys as typed text) or go back to the garage. "Up" (or turning
-counter-clockwise) moves the highlight up; turning clockwise moves it down. The same goes for the left and right setting lists.</p>
+that press rF2 keys count the steps sent. The on/off list starts with an <strong>ESC</strong> entry (<em>&lt;&lt; ESC  (close chat / back to garage)</em>): switching it presses Esc in rFactor 2, to close the chat box (which otherwise takes the keys as typed text) or go back to the garage. Turning counter-clockwise (the <em>Prev</em> buttons) moves the highlight up, clockwise (<em>Next</em>) down, in all three lists. On the keyboard it is the other way round: <kbd>Home</kbd>, <kbd>Insert</kbd> and <kbd>Page Up</kbd> move it down, <kbd>End</kbd>, <kbd>Delete</kbd> and <kbd>Page Down</kbd> up. In the on/off list an item reads <em>ON</em> in green or <em>OFF</em> in red. If that list is not on screen, the first press of the on/off button only brings it up.</p>
 <p>What each setting shows and how one click changes it:</p>
 <table>
   <tr><th style="width:30%">Setting</th><th>Value shown and step</th></tr>
   <tr><td>ABS, Front anti-roll bar, Rear anti-roll bar, Traction control, TC power cut, TC slip, Engine mixture</td><td>Presses rFactor 2's own up/down key once per click. Shows the steps sent this session, e.g. <em>+2 steps</em>. <em>no key set</em> or <em>wheel only: add key in rF2</em> means it has no keyboard key to press (see <a href="#knobkeys">Settings that press rFactor 2 keys</a>). The count goes back to 0 each time you get in the car from the garage.</td></tr>
   <tr><td>Brake bias</td><td>Presses the bias keys; shows the car's real front share, e.g. <em>56.4% front</em> (<em>in the car only</em> when there is no data).</td></tr>
-  <tr><td>Shift point</td><td>1% of max RPM per click, e.g. <em>96% of max RPM</em>, saved for the car.</td></tr>
+  <tr><td>Shift point</td><td>1% of max RPM per click, e.g. <em>96% of max RPM</em>, from 70% to 100%, saved for the car.</td></tr>
   <tr><td>Fuel stint length</td><td>1 minute per click, 0 to 240; <em>off</em> at 0, <em>auto</em> one click below that.</td></tr>
   <tr><td>Fuel box</td><td><em>Simple</em> or <em>Advanced</em>; any click switches.</td></tr>
   <tr><td>Required stops</td><td>0 to 9 (<em>none</em> at 0).</td></tr>
   <tr><td>Tyre max wear</td><td>1% per click, 5% to 100%.</td></tr>
   <tr><td>Tyre target time</td><td>5 minutes per click, 0 to 600; <em>off</em> at 0 (hides the tyre-wear target box).</td></tr>
-  <tr><td>Pit lane limit</td><td>1 km/h (or mph) per click; <em>60 km/h (this track)</em>, <em>off (track file 60 km/h)</em>, <em>off (learned ~59 km/h)</em> or <em>off</em>. From off, only a click up turns it on.</td></tr>
+  <tr><td>Pit lane limit</td><td>1 km/h (or mph) per click; <em>60 km/h (this track)</em>, <em>off (track file 60 km/h)</em>, <em>off (learned ~59 km/h)</em> or <em>off</em>. From off, only a click up turns it on; with no limit known it starts at 60 km/h (40 mph). The highest is 250.</td></tr>
   <tr><td>Track map colour</td><td>Cycles <em>off</em>, <em>vs my personal best</em>, <em>vs my session best</em>, <em>vs session fastest (anyone)</em>.</td></tr>
   <tr><td>Radar range</td><td>Cycles 10, 15, 20 and 25 m (<em>25 m ahead/behind</em>); sets both the range ahead and behind. The side range is not changed.</td></tr>
   <tr><td>Pedal trace time</td><td>How many seconds the pedal trace shows, 1 s per click, 3 to 20 (<em>10 s shown</em>).</td></tr>
@@ -426,7 +421,7 @@ counter-clockwise) moves the highlight up; turning clockwise moves it down. The 
   <tr><td>Field of view, Seat fore/aft, Seat height</td><td>Presses rFactor 2's keys, shown as steps like the chassis settings.</td></tr>
   <tr><td>Headlights</td><td>One press of the headlight key per turn, whichever way you turn (a turn ends when the knob rests for half a second). Shows <em>on</em>, <em>off</em>, <em>turn to switch</em>, <em>no key set</em> or <em>wheel only: add key in rF2</em>.</td></tr>
 </table>
-<p><strong>When the knob box is shown</strong> (the strip with <em>L</em> and <em>R</em> at the bottom): if you have set knob wheel buttons (any Left, Right or Centre knob Prev/Next button in <code>[Shortcuts]</code> above 0), it stays on screen while you drive, so you always see what both knobs are set to. Without them it appears for 5 seconds after you use a knob key (<code>[Shortcuts] KnobNeighbourSeconds</code>; 10.5 seconds after using the on/off list) and then hides. It is always shown in layout mode. <code>[Shortcuts] ShowKnobBox=0</code> hides it completely.</p>
+<p><strong>When the knob box is shown</strong> (the strip with <em>L</em> and <em>R</em> at the bottom): if you have set knob wheel buttons (any Left, Right or Centre knob Prev/Next button in <code>[Shortcuts]</code> above 0), it stays on screen while you drive, so you always see what both knobs are set to. Without them it appears for 5 seconds after you use a knob key (10.5 seconds after the on/off list) and then hides. <code>[Shortcuts] KnobNeighbourSeconds</code> (5) sets how long the list of settings stays up. It is always shown in layout mode. <code>[Shortcuts] ShowKnobBox=0</code> hides it and the rotary lists; each click then shows a short message instead, such as <em>L Brake bias: 56.4% front</em>, and the on/off button works without a list on screen.</p>
 <p>Key presses are only sent while you are in the car and rFactor 2 is the window in front, so nothing is typed
 into other programs.</p>
 <p><strong>Wheel buttons are not set up for you</strong>, because every wheel numbers its buttons differently. To use
@@ -461,7 +456,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
 <p>The <strong>Fuel box</strong> setting switches the fuel box between <strong>Simple</strong> and
 <strong>Advanced</strong> (see <a href="#stint">Stint targets</a>).</p>
 <p><strong>Escape from the wheel:</strong> hold two wheel buttons together for half a second and the overlay presses Esc in rFactor 2, also in the garage and in a replay. Set the two button numbers in <code>[Shortcuts] EscapeButton1</code> and <code>EscapeButton2</code> (0 = off, the default); <code>EscapeHoldMs</code> is how long to hold (500). rFactor 2 still sees both buttons, so pick two that do nothing there. If one of them is also an overlay button, it does its overlay job when you let go of it on its own.</p>
-<p><strong>Quick chat from the wheel:</strong> put two buttons (for example a small stick pushed up and down) in <code>[Shortcuts] ChatUpButton</code> and <code>ChatDownButton</code>, and a third in <code>ChatSendButton</code> (all 0 = off by default). Up or down opens a list of the quick-chat messages you have set in rFactor 2 and moves through it; the third button sends the highlighted one and closes the list. After 4 s without a press it closes without sending. The message needs a keyboard key in rFactor 2's controls (<em>Quick Chat #1</em> and so on), because the overlay presses that key. <em>Quick chat: no messages found</em> means none is set up.</p>
+<p><strong>Quick chat from the wheel:</strong> put two buttons (for example a small stick pushed up and down) in <code>[Shortcuts] ChatUpButton</code> and <code>ChatDownButton</code>, and a third in <code>ChatSendButton</code> (all 0 = off by default). Up or down opens a list of the quick-chat messages you have set in rFactor 2 and moves through it; the third button sends the highlighted one and closes the list. After 4 s without a press it closes without sending. It works only in the car, and a green <em>Sent</em> shows when the message has gone out. The message needs a keyboard key in rFactor 2's controls (<em>Quick Chat #1</em> and so on), because the overlay presses that key. <em>Quick chat: no messages found</em> means none is set up.</p>
 <h3 id="mozaks">Moza KS wheel: five controls</h3>
 <p><strong>Only for the Moza KS wheel.</strong> Other wheels number their buttons differently, so leave this off with any other wheel. It is off by default. Switch it on in the shortcut list (<em>[ ] Moza KS wheel controls (for that wheel only)</em>) or with <code>[Shortcuts] MozaKsWheel=1</code>. Each of the two button pairs and the three rotaries then has a function of its own and changes it directly. The overlay uses the button numbers the KS has as standard; if you have changed them in Moza Pit House, it will not work properly. Your own button numbers in the INI are kept and come back when you switch it off.</p>
 <figure>
@@ -519,7 +514,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
   <tr><td>Left stick press</td><td>1</td><td>Sets the function, switches the box, or sends the message</td></tr>
   <tr><td>Button</td><td>23</td><td>Switches the highlighted box while the list of boxes is open</td></tr>
 </table>
-<p><strong>To choose a function:</strong> flick the left stick right until the control you want is lit yellow, go up or down to the function, and press the stick. If another control already had that function, the two swap. Press again on the function it already has to close the list; it also closes after 10 s without use. The functions are the same as in the rotary menus above, and they are saved. The first line, <em>None</em>, gives the control no function: it then does nothing in the overlay. Any number of controls can be set to <em>None</em>.</p>
+<p><strong>To choose a function:</strong> flick the left stick right until the control you want is lit yellow, go up or down to the function, and press the stick. If another control already had that function, the two swap. Press again on the function it already has to close the list; it also closes after 10 s without use. The functions are the same as in the rotary menus above, and they are saved. The first line, <em>None</em>, gives the control no function: it then does nothing in the overlay. Any number of controls can be set to <em>None</em>. If the panel of a control's function is switched off, the knob box shows <em>panel off</em> and the control does nothing. Hold the stick up or down to keep scrolling. In the INI, write the function's name as the list shows it, e.g. <code>KsLeftRotaryFunction=Brake bias</code>.</p>
 <p><strong>Keyboard:</strong> while this is on, <kbd>Insert</kbd>/<kbd>Delete</kbd> act as the left rotary, <kbd>Home</kbd>/<kbd>End</kbd> as the centre rotary and <kbd>PgUp</kbd>/<kbd>PgDn</kbd> as the right rotary. The track map colour buttons (<code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code>) are not read; give <em>Track map colour</em> to one of the five controls instead.</p>
 <h3 id="knobkeys">Settings that press rFactor 2 keys</h3>
 <figure>
@@ -559,16 +554,13 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
 <h2 id="radar">Radar and side bars</h2>
 <div class="feature">
   <div>
-    <p>A top-down radar around your car. Each car is drawn at its own real length and width, measured from its 3D model in your game files. That works for most mod cars; the models of the official cars cannot be read, so those get the usual size of their class: GT3, GT4, GTE, TCR, prototypes, single-seaters, NASCAR, IndyCar, trucks and more. A car close enough to matter turns
-    red.</p>
+    <p>A top-down radar around your car. Each car is drawn at its own real length and width, measured from its 3D model in your game files. That works for most mod cars; the models of the official cars cannot be read, so those get the usual size of their class: GT3, GT4, GTE, TCR, prototypes, single-seaters, NASCAR, IndyCar, trucks and more. Your car is green, the others are yellow, and a car close enough to matter turns red. With no car in range the radar is not drawn.</p>
     <p><strong>Side proximity bars</strong> run down the left and right edges of the screen while a car is
-    alongside you, for your peripheral vision. They are triggered by exactly the same rule that turns a radar blip
-    red. How close the car is shows in the bar's strength. Its shape leans towards the end of your car the other
+    alongside you, for your peripheral vision. They use the same zone that turns a radar blip red, with a few extra rules (below), so a red blip does not always light a bar. How close the car is shows in the bar's strength. Its shape leans towards the end of your car the other
     car is at. Two cars alongside on one side read stronger than one.</p>
     <p>Positions come from each car's live telemetry. Every car is drawn at the same moment, smoothly between its
     last two updates, so cars glide rather than jump.</p>
-    <p>Positions come from every car's live telemetry, about 50 times a second, so the blips have no lag behind the
-    real cars. A car without telemetry for half a second falls back to the slower timing feed.</p>
+    <p>Positions come from every car's live telemetry, about 50 times a second, so the blips are only a few hundredths of a second behind the real cars (up to 0.3 s when a car's data comes slowly). A car without telemetry for half a second falls back to the slower timing feed.</p>
     <p><strong>The road:</strong> the road around you is drawn faintly under the cars, with its real edges (the
     track limits) as thin lines, and the pit lane too. It comes from the track's own AI file, the same one the
     <a href="#map">track map</a> is built from, so it needs the track map switched on. It slides in from beyond the
@@ -579,8 +571,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
     (<code>RangeForwardMeters</code>, <code>RangeRearMeters</code>, <code>RangeSideMeters</code>; the
     <strong>Radar range</strong> knob setting sets ahead and behind together). Cars fade in as they come into range.
     A car turns red when it is within 4 m ahead, 5 m behind and 10 m to the side of you
-    (<code>DangerAheadMeters</code>, <code>DangerBehindMeters</code>, <code>DangerLateralMeters</code>). Cars in the
-    pit lane are drawn faint and never turn red; cars in the garage are not drawn. <code>UseCarModel=0</code> goes back to class sizes for every car, and <code>CarOutline=1</code> (off by default) draws the cars as their shape seen from above instead of rounded boxes. With
+    (<code>DangerAheadMeters</code>, <code>DangerBehindMeters</code>, <code>DangerLateralMeters</code>). A moving car that is oncoming or crossing does not turn red. A car in the pit lane is drawn faint and does not turn red if its speed differs from yours by about 29 km/h or more; cars in the garage are not drawn, and nothing turns red while you stand in your garage or pit box. <code>UseCarModel=0</code> goes back to class sizes for every car, and <code>CarOutline=1</code> (off by default) draws the cars as their shape seen from above instead of rounded boxes. With
     <code>UseRealCarSize=0</code> as well as <code>UseCarModel=0</code> every car is drawn as the same box (<code>CarHalfWidthMeters</code>,
     <code>CarHalfLengthMeters</code>). <code>DangerFlashEnabled=1</code> (off by default) adds a faint yellow pulse
     over the whole radar while any car is in the red zone.</p>
@@ -590,14 +581,11 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <code>SideBarMaxClosingSpeedMps</code>) does not start a bar: it is flashing past, not alongside. Nor does a car
       directly behind, oncoming or crossing, and there are no bars in the pit lane.</li>
       <li>A bar is strongest at the screen edge and fades towards the middle of the screen.</li>
-      <li>The bar is <span class="swatch" style="background:#ff0000"></span>red, one flat colour: closeness shows in
-      its strength, never its colour. It is at full strength (60% at the edge, <code>SideBarAlphaNear</code>) when the
+      <li>The bar is <span class="swatch" style="background:#ff0000"></span>red; how close the car is shows in its strength. It is at full strength (60% at the edge, <code>SideBarAlphaNear</code>) when the
       car is 3 m or less to your side (<code>SideBarNearMeters</code>), and fades to 18% (<code>SideBarAlphaFar</code>)
       at the edge of the red zone, where it first appears.</li>
-      <li>As a car leaves the zone, its bar turns green while it fades out
-      (<code>SideBarFadeToGreenEnabled</code>).</li>
-      <li>When a car is very close sideways (3 m by default, <code>SideBarTooCloseMeters</code>), its part of the bar
-      blinks, 4 times a second by default (<code>SideBarTooCloseFlashHz</code>).</li>
+      <li>When the car is ahead of or behind you, the far end of the bar shades to green; the end where the car is stays red (<code>SideBarFadeToGreenEnabled</code>).</li>
+      <li>When a car is very close sideways (3 m by default, <code>SideBarTooCloseMeters</code>), its bar blinks between red and yellow, 4 times a second by default (<code>SideBarTooCloseFlashHz</code>).</li>
       <li>In layout mode a small <em>Side bars</em> panel appears in a free spot, with four sliders: <em>Bar width</em>, <em>Bar
       opacity</em>, <em>Too-close range</em> (0 to 5 m) and <em>Blink rate</em> (1 to 10 Hz).</li>
     </ul>
@@ -651,8 +639,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       (on by default; <code>FirstGearWarnEnabled=0</code> turns it off).</li>
     </ul>
     <p>Speed is in km/h; <code>[GearDisplay] SpeedUnitsKmh=0</code> switches it (and the pit limits) to mph. Like the
-    pedal trace, the whole dashboard fades out after 2 s standing still with your feet off the pedals
-    (<code>IdleFadeSeconds</code>) and comes back as soon as you move or press a pedal.</p>
+    pedal trace, the whole dashboard fades out over 2 s when you stand still with your feet off the pedals (<code>IdleFadeSeconds</code>), and back in when you move or press a pedal. The shift cue stays off while the pit limiter is on and does not start during wheelspin. Nothing is learned from rFactor 2's automatic upshifts, from the AI driving, or in the pits.</p>
     <h3>Speed box</h3>
     <p>Tints <span class="swatch" style="background:#ffb300"></span>amber while a wheel locks under braking and
     <span class="swatch" style="background:#26c6da"></span>cyan while a wheel spins under power. Locking is
@@ -667,20 +654,19 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         twice as fast. Gear and speed stay on screen as normal. The limit is the one you set for the track (the
         <strong>Pit lane limit</strong> knob setting, see <a href="#warnings">Warnings above the dashboard</a>);
         without one, the limit in the track's own file; without that, it is learned the first time you drive with the limiter on, saved per car and track, and the box
-        stays amber until then. A learned limit is only where your limiter holds the car, so set the real one if the
-        car's limiter allows more than the pit lane does. <strong>OVER SPEED</strong> also shows with the limiter
+        stays amber until then. A learned limit is only where your limiter holds the car, so set the real one if the car's limiter allows more than the pit lane does. To learn it, hold full throttle on the limiter at a steady speed for about a second; it is kept when you switch the limiter off. The limit from the track's own file is only known while the <a href="#map">track map</a> is switched on. <strong>OVER SPEED</strong> also shows with the limiter
         off once you are in the pit lane itself (not on the entry road).</li>
       <li><strong>ABS</strong> flashes amber and <strong>TC</strong> flashes cyan while the car's ABS or traction
       control is acting. These are the same colours as the brake and throttle in the pedal trace. ABS is detected
-      from the brake pressure at each wheel. When both act at once it reads <strong>ABS TC</strong>. Each can be
-      switched off in the shortcut list (<em>ABS indicator (gear box)</em>, <em>TC indicator (gear box)</em>), and the
+      from the brake pressure at each wheel. When both act at once it reads <strong>ABS TC</strong> and alternates between the two colours. TC does not light for about a third of a second after a gear change, because the game cuts the throttle itself then. Each can be
+      switched off in the shortcut list (<em>ABS indicator (gear box)</em>, <em>TC indicator (gear box)</em>; <code>ShowAbs</code>, <code>ShowTc</code>), and the
       whole box with <code>AbsTcBoxEnabled=0</code>.</li>
       <li>rFactor 2 does not report when a car's own ABS works, so the overlay guesses it from the brake pressure at each wheel. If ABS lights up when it is not working, switch off <em>Abs detection</em> in the box's settings window (<code>[GearDisplay] AbsDetection=0</code>); then only the ABS driving aid lights it.</li>
     </ul>
     <p><strong>Shift stats</strong>, a separate small panel, shows how you actually shift, as a share of max RPM:
     <em>Target 96% | Avg 95.2% | 1% 93.8% | G3 95.5% | React 180ms | 170ms</em>: your shift point, your average shift,
     your earliest shifts (the lowest 1%), the average for the gear you are in, and your reaction time to the cue
-    (average, then the last one). Before your first full-throttle upshift it reads <em>Shift Avg -- | 1% --</em>. It
+    (average, then the last one). The box appears after your first full-throttle upshift (before that only in layout mode, as <em>Shift Avg -- | 1% --</em>). A gear with no shifts yet reads <em>G3 --</em>, and <em>React</em> appears after your first measured reaction. It
     keeps its width as you shift, so it does not jump about at every gear change.</p>
     <p><strong>Optional PIT box</strong> (<code>[PitLimiter] Enabled=1</code>, off by default): an extra box to the
     right of the speed box while the limiter is on, reading <strong>PIT</strong>, the limit (<em>Limit 60</em>) and your
@@ -726,7 +712,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
     <p>A 2&times;2 box next to the speed readout, one square per wheel in the car's real layout. Each square lights
     up while that wheel locks under braking: the more it locks, the brighter it gets. Each square also shows, as a
     percentage, the most that wheel has locked during the current stop; the numbers start again from 0 each time you
-    press the brake. A square fades out over 5 s after the lock ends (<code>TyreLockupFadeSeconds</code>). It moves
+    press the brake. A square lights up once its wheel locks by more than 20% (<code>LockSlipThreshold</code>); colour and number stay until you next press the brake. It moves
     and resizes on its own in layout mode.</p>
   </div>
   <figure>
@@ -761,8 +747,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         rather than on the racing surface. Without it, at least one is on the track.</li>
       <li>The distance counts down as you close in. The line stays steady (it does not flash).</li>
       <li>Only the nearest incident within 1000 m ahead is shown. A car must stay slow for a second before it counts, so
-        one that only runs wide is not reported. Cars in the pit lane, cars that have taken the flag, the first
-        10 s after the green flag and full-course yellows are left out.</li>
+        one that only runs wide is not reported. Cars in the pit lane, cars that have taken the flag, disqualified cars, the first 30 s of a session, the first 10 s after the green flag and full-course yellows are left out.</li>
     </ul>
     <h3>Yellow flags</h3>
     <p><strong>YELLOW S2</strong> names each sector with a local yellow flag. This needs the server to run local
@@ -797,11 +782,11 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
     <figure>
       <svg viewBox="0 0 400 176" role="img" aria-label="Track alert lines and colours">
         <rect width="400" height="176" fill="#3b4048"/>
-        <rect x="14" y="12" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
-        <text x="94" y="27" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">STOPPED CAR 180 m</text>
+        <rect x="14" y="12" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffd91a"/>
+        <text x="94" y="27" fill="#ffd91a" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">STOPPED 180 m</text>
         <text x="186" y="27" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">slow or stopped car ahead</text>
-        <rect x="14" y="39" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffe659"/>
-        <text x="94" y="54" fill="#ffe659" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2</text>
+        <rect x="14" y="39" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffd91a"/>
+        <text x="94" y="54" fill="#ffd91a" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">YELLOW S2</text>
         <text x="186" y="54" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">local yellow in that sector</text>
         <rect x="14" y="66" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffbf26"/>
         <text x="94" y="81" fill="#ffbf26" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">FCY SC OUT</text>
@@ -812,13 +797,13 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         <rect x="14" y="120" width="160" height="22" rx="3" fill="#1e2126" stroke="#e53935"/>
         <text x="94" y="135" fill="#e53935" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PENALTY</text>
         <text x="186" y="135" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">kind + reason 8 s, then a P tag</text>
-        <rect x="14" y="147" width="160" height="22" rx="3" fill="#1e2126" stroke="#cfd2d6"/>
-        <text x="94" y="162" fill="#cfd2d6" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
+        <rect x="14" y="147" width="160" height="22" rx="3" fill="#1e2126" stroke="#ffd91a"/>
+        <text x="94" y="162" fill="#ffd91a" font-size="11" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">PIT LIMIT 60 km/h</text>
         <text x="186" y="162" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">pit requested, limiter off</text>
       </svg>
       <figcaption>The alert lines above the dashboard and what each colour means.</figcaption>
     </figure>
-    <p>Distances, ranges and the colour are in the <code>[TrackAlerts]</code> section of the INI.</p>
+    <p>Distances, ranges and the colour are in the <code>[TrackAlerts]</code> section of the INI. <code>Enabled=0</code> there turns off every line here, the pit limit reminder and the penalty tag included.</p>
   </div>
   <figure>
     <svg viewBox="0 0 400 230" role="img" aria-label="Warnings above the dashboard diagram">
@@ -863,7 +848,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <span class="swatch" style="background:#ff40a6"></span><strong>pink</strong> where ABS works and the throttle
       line <span class="swatch" style="background:#b373ff"></span><strong>violet</strong> where TC cuts, so you see at a
       glance where they act (<code>ShowAbsTcColour</code>, <code>ShowAbsTcLine</code> for the faint line,
-      <code>AbsTcMinGap</code> = how big a cut counts, default 3%). rFactor 2 does not say when ABS is working: the overlay works it out from the wheels' brake pressure, so a car without ABS can show it by mistake. Switch it off for such a car with <em>ABS in pedal trace (this car)</em>, the row below <em>Pedal trace</em> in the shortcut list. It is on by default and remembered per car.</li>
+      <code>AbsTcMinGap</code> = how big a cut counts, default 3%). rFactor 2 does not say when ABS is working: the overlay works it out from the wheels' brake pressure, so a car without ABS can show it by mistake. Switch it off for such a car with <em>ABS in pedal trace (this car)</em>, the row below <em>Pedal trace</em> in the shortcut list. It is on by default and remembered per car. There are no ABS or TC marks below about 5 km/h, and the game's own throttle cut at a gear change can show as TC.</li>
       <li>Two thin strips along the top mark where a wheel locked
       (<span class="swatch" style="background:#ff40a6"></span>pink, the ABS colour) or spun
       (<span class="swatch" style="background:#b373ff"></span>violet, the TC colour); the stronger the slip, the taller
@@ -871,10 +856,8 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <li>Left of the graph, your pedals right now as a percentage: throttle at the top, brake at the bottom. They move to the right of it if the box is against the left edge of the screen. <code>ValueTextSize</code> sets their height (30; 0 hides them).</li>
       <li>The area under each pedal line is shaded in its colour, fading towards the bottom. <code>FillAlpha</code> sets how strong (0.5; 0 = off). <code>IdleFade=0</code> keeps the box on screen when you are standing still.</li>
     </ul>
-    <p>The trace covers the last 10 seconds by default, newest on the right (real seconds since the version after 26.12.19.3; before, 10 showed about 14); set 3 to 20 s with the
-    <strong>Pedal trace time</strong> knob setting or <code>[PedalTrace] WindowSeconds</code>. The whole panel fades out after 2 s standing
-    still with your feet off the pedals (<code>[PedalTrace] IdleFadeSeconds</code>) and comes back when you move or
-    press a pedal; it never fades in layout mode. How much slip counts is set by <code>SlipDeadzone</code> /
+    <p>The trace covers the last 10 seconds by default, newest on the right (real seconds since version 27.01.01.1; before, 10 showed about 14); set 3 to 20 s with the
+    <strong>Pedal trace time</strong> knob setting or <code>[PedalTrace] WindowSeconds</code>. The whole panel fades out over 2 s when you stand still with your feet off the pedals (<code>[PedalTrace] IdleFadeSeconds</code>), and back in when you move or press a pedal; it never fades in layout mode. How much slip counts is set by <code>SlipDeadzone</code> /
     <code>SlipFullScale</code> (locking) and <code>SpinDeadzone</code> / <code>SpinFullScale</code> (wheelspin).</p>
     <p>The lines are smoothed a little: <code>LineSmoothing</code> goes from 0 (off) to 8 (very smooth), default 2. <code>LineThickness</code> sets their width (1 to 20, default 4). Both sizes are in pixels on a 1440-line screen and scale with yours. In <a href="#controls">layout mode</a> the width and height can be set separately with the handles in the middle of the sides (<code>WidthFraction</code>, <code>HeightFraction</code>).</p>
   </div>
@@ -935,9 +918,10 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       (<code>FreezeAfterLineSeconds</code>).</li>
       <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>5</kbd> clears the session best; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>6</kbd>
       twice deletes the saved personal best for this car and track.</li>
+      <li>A lap only counts if you drove all of it yourself, from line to line, without the pits. A lap rFactor 2 gives no time (often a cut) can become the session best, but not your saved best. In a race the first session best comes at the end of lap 2.</li>
+      <li>The PB number can go anywhere, but its size follows the session bar.</li>
     </ul>
-    <p>The <strong>speed strip</strong> above it shows two strips, each one whole lap from left to right: your last
-    completed lap on top and the lap you are on below, filling in as you drive. Each small slice of track is
+    <p>The <strong>speed strip</strong> above it is one whole lap from left to right: the lap you are on, filling in as you drive. It moves and resizes with the delta bar. Each small slice of track is
     <span class="swatch" style="background:#43a047"></span>green if you carried more speed through it than the
     reference lap, and <span class="swatch" style="background:#e53935"></span>red if less. The delta bar tells you
     <em>how much</em> time you have gained; the strip tells you <em>where</em>.</p>
@@ -947,34 +931,29 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       best). Until there is one it reads <em>no session best set yet</em>.</li>
       <li>The lap is cut into 200 equal slices (<code>SegmentCount</code>). Each slice is plain green or plain red,
       however big the difference; a new slice fades in as you drive through it.</li>
-      <li>A thin line under each strip shows what your pedals did there: green where you were on the throttle, red
-      where you were braking, nothing while coasting (<code>AccelLineEnabled</code>). A pedal counts once it is past 10%
+      <li>A thin line under the strip shows what your pedals did there: cyan where you were on the throttle, amber where you were braking, nothing while coasting (<code>AccelLineEnabled</code>). A pedal counts once it is past 10%
       (<code>AccelLineThrottleThreshold</code>, <code>AccelLineBrakeThreshold</code>).</li>
     </ul>
     <p>A small <strong>DRS sign</strong> appears when DRS becomes legal and while it is open. It is its own panel:
     it sits just under the delta bar until you move it, shows even with the delta bar off, and its size is set by
     <code>[LapDelta] DrsScale</code> alone. It reads <strong>OPEN DRS</strong>, flashing (0.4 s, <code>[LapDelta] DrsIndicatorFlashPeriodSeconds</code>), while DRS is allowed
-    but not yet open, and a steady <strong>DRS ENGAGED</strong> while it is open; <em>DRS sign + beep</em> in the shortcut list switches the sign and
-    the beep together.</p>
+    but not yet open, and a steady <strong>DRS ENGAGED</strong> while it is open; <em>DRS sign + beep</em> in the shortcut list switches the sign and the beep together. <code>[LapDelta] DrsIndicatorEnabled=0</code> hides the sign but keeps the beep.</p>
   </div>
   <figure>
     <svg viewBox="0 0 400 170" role="img" aria-label="Delta bar diagram">
       <rect width="400" height="170" fill="#3b4048"/>
       <g>
-        <rect x="30" y="18" width="340" height="12" fill="#1c1d20"/>
-        <rect x="30" y="18" width="60" height="12" fill="#43a047"/><rect x="90" y="18" width="40" height="12" fill="#e53935"/>
-        <rect x="130" y="18" width="90" height="12" fill="#43a047" opacity="0.6"/><rect x="220" y="18" width="70" height="12" fill="#e53935" opacity="0.7"/>
-        <rect x="290" y="18" width="80" height="12" fill="#43a047"/>
-        <rect x="30" y="34" width="200" height="12" fill="#1c1d20"/>
-        <rect x="30" y="34" width="70" height="12" fill="#43a047"/><rect x="100" y="34" width="60" height="12" fill="#43a047" opacity="0.5"/>
-        <rect x="160" y="34" width="70" height="12" fill="#e53935"/>
-        <rect x="230" y="34" width="140" height="12" fill="#1c1d20" opacity="0.4"/>
+        <rect x="30" y="36" width="340" height="16" fill="#1c1d20"/>
+        <rect x="30" y="36" width="60" height="16" fill="#43a047"/><rect x="90" y="36" width="40" height="16" fill="#e53935"/>
+        <rect x="130" y="36" width="70" height="16" fill="#43a047"/><rect x="200" y="36" width="30" height="16" fill="#e53935"/>
+        
+        <rect x="30" y="52" width="90" height="4" fill="#26d9f2"/><rect x="120" y="52" width="30" height="4" fill="#ffb300"/><rect x="160" y="52" width="70" height="4" fill="#26d9f2"/>
       </g>
       <rect x="30" y="62" width="340" height="40" rx="6" fill="#1c1d20"/>
-      <rect x="200" y="70" width="95" height="24" fill="#43a047"/>
+      <rect x="137" y="70" width="63" height="24" fill="#43a047"/>
       <line x1="200" y1="62" x2="200" y2="102" stroke="#e6e6e6" stroke-width="2"/>
       <text x="200" y="128" fill="#e6e6e6" font-size="22" font-weight="700" text-anchor="middle" font-family="Segoe UI, sans-serif">-0.34</text>
-      <text x="30" y="155" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">speed strips (last lap, this lap) above the delta bar</text>
+      <text x="30" y="155" fill="#cfd2d6" font-size="12" font-family="Segoe UI, sans-serif">speed strip (this lap, with the pedal line) above the delta bar</text>
     </svg>
     <figcaption>0.34 s up on the reference, losing a little in the slice shown red on this lap.</figcaption>
   </figure>
@@ -1006,7 +985,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
         <text x="12" y="88" fill="#9aa0a6" font-size="11">Too late</text>
         <text x="185" y="88" fill="#e8eaed" font-size="12" font-family="Consolas, monospace" xml:space="preserve">0:59 remain <tspan fill="#ff594d">| No time for a flying lap (0:29 short)</tspan></text>
     </svg>
-    <p>The plugin measures your time from the garage to the line on your out laps, practice included, and keeps the ten fastest per car and track. The fastest one counts, unless it is far off your lap times of today (rain), and 5 seconds are taken off as a margin while you are in the pits. The time is the one to leave your garage by: the drive down the pit lane is already in it. A <em>~</em> means it is an estimate from your lap time, because there is no such out lap yet. A queue at the pit exit is not counted. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
+    <p>The plugin measures your time from the garage to the line on your out laps, practice included, and keeps the ten fastest per car and track. The fastest one counts, unless it is far off your lap times of today (rain), and 5 seconds are taken off as a margin while you are in the pits. The time is the one to leave your garage by: the drive down the pit lane is already in it. A <em>~</em> means it is an estimate from your lap time, because there is no such out lap yet. A queue at the pit exit is not counted. On a flying lap it reads <em>One more flying lap: 1:10 to spare</em>, or in red <em>No time for another flying lap (0:20 short)</em>. On long tracks it appears earlier. <code>[RelativeTiming] ShowLastFlyingLap=0</code> switches it off.</p>
     <p><code>[RelativeTiming] OwnClassOnly=1</code> lists only your own class, with class positions and the class leader at the top (off by default; with a single class nothing changes). <code>TimeDecimals</code> shows lap times and gaps with 1, 2 or 3 decimals (default 1).</p>
     <table>
       <tr><th>Column</th><th>Meaning</th></tr>
@@ -1016,12 +995,12 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <tr><td>Since the start</td><td>Races only: places gained or lost since the start (against the grid), a <span style="color:#3fd14a">green</span> up-triangle with the number of places gained, a <span style="color:#ff4040">red</span> down-triangle with the places lost, a grey <em>-</em> for none (<code>ShowGridGain</code>).</td></tr>
       <tr><td>+/-</td><td>Places gained (<span style="color:#3fd14a">green</span>) or lost (<span style="color:#ff4040">red</span>) on the last lap.</td></tr>
       <tr><td>Name</td><td>Shortened to 14 letters. Your own row reads <em>Name (you)</em>, in its own colour with a faint bar behind it. Cars you have lapped are shown in blue; cars a lap or more ahead of you in red. With <code>RaceTrackOrder=0</code>, a car shown a second time in its place on track has its lap difference after its name, e.g. <em>M. Rossi +1L</em>.</td></tr>
-      <tr><td>Gap</td><td>Seconds to that car, coloured by whether the gap is closing or opening; blank on your own row and <em>PIT</em> for a car in the pits. Cars on a different lap are converted to seconds using your typical recent lap time.</td></tr>
+      <tr><td>Gap</td><td>Seconds to that car; blank on your own row and <em>PIT</em> for a car in the pits. The colour compares the last sector you both drove: <span style="color:#3fd14a">green</span> you were faster, <span style="color:#ff4040">red</span> they were, <span style="color:#bf59ff">purple</span> their sector was the best of the session, white nothing to compare yet. A car on a different lap shows its gap on track. Only the leader's extra row on top, the gap box and <code>RaceTrackOrder=0</code> count whole laps, each as your typical recent lap time.</td></tr>
       <tr><td>Laps</td><td>For a car on a different lap: how many laps ahead (<em>+1</em>) or behind (<em>-1</em>) you it is.</td></tr>
       <tr><td>Last lap / best lap</td><td>In races each car's last lap; in practice and qualifying its best lap of the session, compared with your best. Red if their lap beat yours, green if yours was faster, <span style="color:#bf59ff">purple</span> if it is the fastest lap of the session.</td></tr>
-      <tr><td>Tyre</td><td>Each car's compounds as four small circles laid out like the car (front pair on top, rear pair below), in F1 colours: S red, M yellow, H white, I green, W blue; another compound in grey. A car with different front and rear tyres shows two colours. <em>-</em> means unknown. <code>ShowTyreIcon=0</code> shows the letter instead (<em>S/M</em> for a split set); <code>[RelativeTiming] ShowTyre=0</code> hides the column. It makes rFactor 2 send the plugin every car's data, which costs a little more CPU.</td></tr>
+      <tr><td>Tyre</td><td>Each car's compounds as four small circles laid out like the car (front pair on top, rear pair below), in F1 colours: S red, M yellow, H white, I green, W blue; another compound in grey. A car with different front and rear tyres shows two colours. <em>-</em> means unknown. <code>ShowTyreIcon=0</code> shows the letter instead (<em>S/M</em> for a split set); Supersoft and softer count as S. The column is off by default: <code>[RelativeTiming] ShowTyre=1</code> shows it. Like the radar and the damage column, it needs every car's data from rFactor 2.</td></tr>
       <tr><td>Damage</td><td>A small picture of the car from above, front at the top, in 8 spots: grey for none, <span style="color:#b89600">yellow</span> for some and <span style="color:#ff4040">red</span> for heavy body damage. Faded when the car sends no data (<code>ShowDamage</code>).</td></tr>
-      <tr><td>Laps since pit</td><td>Only with <em>Laps since pit (standings)</em> switched on: <em>L12</em>, <em>L?</em> until the car pits, greyed while it is in the pits.</td></tr>
+      <tr><td>Laps since pit</td><td>Only with <em>Laps since pit (standings)</em> switched on: <em>L12</em> = laps since its last stop, or since the start if it has not stopped. <em>L?</em> = not known: you joined after its first lap, or the HUD was off for a while. A drive-through does not count as a stop. Greyed while it is in the pits.</td></tr>
       <tr><td>Pit box</td><td>The number of pit stops the car has made, in a small box (<code>ShowPitStops</code>). rFactor 2 misses some stops of other cars online, so the overlay counts them too: standing still for 1 s in the pit lane is a stop, a drive-through is not. While the car is in the pits the box turns <span style="color:#ff4040">red</span> with a running timer; after it rejoins, that stop's time stays in red until it completes the lap. The time is the pit lane time (entry to exit) or the standing time (stationary): <code>PitTimeMode</code> 0 or 1, also the <strong>Pit box time</strong> knob setting.</td></tr>
       <tr><td>Penalties</td><td>A red box with the next penalty the car has to serve: <em>DT</em> (drive-through) or <em>SG 10</em> (stop/go, 10 s), <em>DT+1</em> when another is waiting. Just the number of penalties while the kind is not known (see <a href="#warnings">penalty details</a>); nothing when it has none (<code>ShowPenalties</code>, <code>ShowPenaltyKind</code>).</td></tr>
     </table>
@@ -1038,14 +1017,13 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
     (<code>VisibleCars</code>).</p>
     <p><strong>Gap box:</strong> a second, smaller table with just the two cars ahead of you in the race order,
     you, and the two behind, picked from your own class (retired cars left out). With several classes the position is the place in class. In practice and qualifying the gap
-    column shows each car's best-lap difference to yours; in a race it shows the race interval. Session-fastest laps
+    column shows each car's best-lap difference to yours; in a race it shows the race interval. Outside races it stays empty until you and that car both have a best lap. Session-fastest laps
     show in purple. It starts just under the
     standings, moves and resizes on its own in layout mode, and has its own row in the shortcut list.</p>
     <p><strong>Riding along:</strong> when a team-mate is driving your shared car, rFactor 2 marks no car as yours.
-    The HUD then uses the car you last drove (saved as <code>[Session] LastVehicle</code>), so the standings, gear,
-    speed and fuel follow your car rather than a random one.</p>
-    <p>The footer shows the session's fastest lap and who set it, in purple, followed by your own best lap this session (PB). At the chequered flag the table
-    freezes as it stood, because the game's own gap figures stop making sense once the leader has finished.</p>
+    The HUD then follows the car you drove earlier, so the standings, gear, speed and fuel are those of your car rather than a random one. It works once you have driven the car yourself at this track since the game started.</p>
+    <p>The footer shows the session's fastest lap and who set it, in purple, followed by your own best lap this session (PB). The table freezes when you take the flag yourself (or retire), not when the leader does.</p>
+    <p>Retired and disqualified cars are not listed, nor are cars parked in their garage (except with <code>RaceTrackOrder=0</code>).</p>
   </div>
   <figure>
     <svg viewBox="0 0 400 290" role="img" aria-label="Relative timing diagram">
@@ -1159,7 +1137,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <em>FR 35%</em>, red below 20%. If the fuel will not last to the finish (so you will stop and can change tyres),
       it becomes <strong>Tyre @ Stint End</strong> and looks at the end of this stint instead.</li>
       <li>When that gets worse, a message shows for 3 s: <em>TYRE WEAR LOW -- FR ~35% at race end</em> or
-      <em>TYRE WEAR CRITICAL -- ...</em>.</li>
+      <em>TYRE WEAR CRITICAL -- ...</em>. LOW is under 40% expected at the end, CRITICAL under 20%; it ends in <em>at stint end</em> when the fuel will not reach the flag.</li>
     </ul>
     <h3>Brake bias</h3>
     <p>The current brake bias, front and rear, as in the garage: <code>BB 55.0F/45.0R</code>, always with one decimal. Under it, for 10 seconds after each change, <strong>Moved fwd</strong> or <strong>Moved back</strong>, so you can see a click registered; otherwise the total change since you left the garage, e.g. <code>1.0% fwd</code>. Green when the bias has moved forward, red when it has moved back.</p>
@@ -1209,8 +1187,7 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
 <div class="feature">
   <div>
     <p>How evenly each of your tyres wears, lap after lap (<em>Tyre wear spread (per lap)</em> in the shortcut list,
-    FUEL, TYRES &amp; BRAKES group). Every counted lap this session goes in: in and out laps and laps with a pit visit
-    are left out. Until the first counted lap the box reads <em>Tyre wear spread: after a counted lap</em>.</p>
+    FUEL, TYRES &amp; BRAKES group). Every counted lap this session goes in: in and out laps, laps with a pit visit, a race's first lap and laps the AI or a team-mate drove part of are left out. The box appears after the first counted lap; before that it only shows in layout mode, as <em>Tyre wear spread: after a counted lap</em>.</p>
     <p>The title reads <em>WEAR PER LAP  (8 laps, %)</em>. Under it, a box plot for each tyre (FL, FR, RL, RR, laid
     out like the car), all four on one scale, so a box further right really is more wear:</p>
     <ul>
@@ -1263,11 +1240,11 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       </g>
       <circle cx="104" cy="54" r="3.5" fill="#e53935"/><circle cx="300" cy="54" r="3.5" fill="#e53935"/>
       <circle cx="90" cy="94" r="3.5" fill="#e53935"/><circle cx="262" cy="94" r="3.5" fill="#e53935"/>
-      <circle cx="132" cy="54" r="2.5" fill="#cfd2d6"/>
+      <circle cx="132" cy="54" r="2.5" fill="#99ccff"/>
       <circle cx="202" cy="180" r="9" fill="#000"/><circle cx="202" cy="180" r="7.5" fill="#33d94d"/>
       <text x="202" y="160" fill="#33d94d" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif">now</text>
     </svg>
-    <figcaption>Box plots of each tyre's wear per lap (red dot = last lap, small grey dot = an outlier), then the worst tyre with this lap's wear so far: green, on pace.</figcaption>
+    <figcaption>Box plots of each tyre's wear per lap (red dot = last lap, small blue dot = an outlier), then the worst tyre with this lap's wear so far: green, on pace.</figcaption>
   </figure>
 </div>
 
@@ -1324,9 +1301,7 @@ switched off with their rows in the shortcut list.</p>
 <h3>Fuel box (simple or advanced)</h3>
 <p>The fuel box has two modes, switched with the <strong>Fuel box</strong> knob setting or
 <code>[FuelSave] FuelBoxMode</code>.</p>
-<p><strong>Simple</strong> has no bar and needs no stint target. A small table shows the <strong>Fuel</strong> in
-the tank and how long it <strong>Lasts</strong>, on two rows: <strong>At stint start</strong> and
-<strong>Now</strong>. In races the Now figures are <span class="swatch" style="background:#e53935"></span>red if
+<p><strong>Simple</strong> has no bar and needs no stint target. A small table has two rows, <strong>Fuel</strong> (in the tank) and <strong>Lasts</strong> (how long it lasts), and two columns, <strong>At stint start</strong> and <strong>Now</strong>. In races the Now figures are <span class="swatch" style="background:#e53935"></span>red if
 the fuel runs out before the finish, <span class="swatch" style="background:#ffbf26"></span>amber if less than one
 lap is spare, and <span class="swatch" style="background:#3ccf4e"></span>green otherwise. One lap here is your best
 clean lap times 1.2, and a timed race includes the lap you start after the clock reaches 0:00. Outside races the
@@ -1335,33 +1310,31 @@ figures are white.</p>
   <svg viewBox="0 0 400 110" role="img" aria-label="Simple fuel box diagram">
     <rect width="400" height="110" fill="#3b4048"/>
     <rect x="20" y="10" width="360" height="90" rx="4" fill="#1e2126" stroke="#3a3f47"/>
-    <text x="150" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Fuel</text>
-    <text x="250" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Lasts</text>
-    <text x="35" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">At stint start</text>
-    <text x="150" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">62.0 L</text>
-    <text x="250" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">55:10 (24.1 laps)</text>
-    <text x="35" y="88" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">Now</text>
-    <text x="150" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">31.4 L</text>
-    <text x="250" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">27:55 (12.2 laps)</text>
+    <text x="110" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">At stint start</text>
+    <text x="245" y="34" fill="#9aa0a6" font-size="13" font-family="Segoe UI, sans-serif">Now</text>
+    <text x="35" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">Fuel</text>
+    <text x="110" y="62" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">62.0 L</text>
+    <text x="245" y="62" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">31.4 L</text>
+    <text x="35" y="88" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">Lasts</text>
+    <text x="110" y="88" fill="#cfd2d6" font-size="13" font-family="Segoe UI, sans-serif">55:10 (24.1 laps)</text>
+    <text x="245" y="88" fill="#3ccf4e" font-size="13" font-family="Segoe UI, sans-serif">27:55 (12.2 laps)</text>
   </svg>
   <figcaption>Simple mode: green, the fuel reaches the finish with more than a lap spare.</figcaption>
 </figure>
-<p><strong>Advanced</strong> is the fuel-saving bar below with its table.</p>
+<p><strong>Advanced</strong> is the fuel-saving bar below with its table. In the shortcut list this box is <em>Fuel use delta bar (fuel save)</em>, not <em>Fuel box</em>.</p>
 <h3>Fuel-saving bar (advanced)</h3>
 <p>Set the stint length you need the tank to last, and the bar tells you live through every lap whether you are
 using more or less fuel than that allows. The target litres per lap is worked out from the fuel in the tank, the
 stint time left and your clean-lap pace: as soon as you leave the pit lane, and again at the start of each lap.</p>
 <ul>
-  <li>The bar fills <span class="swatch" style="background:#3ccf4e"></span>green while you are under the target for
-    the distance covered so far, and <span class="swatch" style="background:#e53935"></span>red while you are over it.</li>
+  <li>The bar fills from left to right with the fuel used this lap: a full bar is the lap's target, and the white mark is where it should be by now. It is <span class="swatch" style="background:#ffbf26"></span>amber on target, <span class="swatch" style="background:#3ccf4e"></span>green under it and <span class="swatch" style="background:#e53935"></span>red over it.</li>
   <li>On the bar itself, on the left: <strong>FUEL +0.12 L</strong>, how far over (plus) or under (minus) the target
     you are for the distance driven so far this lap (<em>(learn)</em> is added while the plugin is still learning
     where on the lap this car uses its fuel). On the right: the target litres per lap and last lap's difference to it,
     e.g. <em>2.71/lap, last -0.04</em>. Without a target the bar says why instead: <em>FUEL: target after first
-    lap</em>, <em>FUEL: target set after pit exit</em> (while in the pits) or <em>FUEL: stint time up</em> (half a lap or
-    less of the stint left).</li>
+    lap</em>, <em>FUEL: target set after pit exit</em> (while in the pits) or <em>FUEL: stint time up</em> (half a lap or less of the stint left; near the end of a race <em>FUEL: race end</em>).</li>
   <li>The table under it shows, top to bottom: <strong>Stint remain</strong> (time and laps still to drive in the
-    stint), <strong>Fuel lasts</strong> (how long the fuel in the tank lasts at last lap's use, green if that covers
+    stint), <strong>Fuel lasts</strong> (how long the fuel in the tank, less <code>ReserveLitres</code>, lasts at last lap's use, green if that covers
     the stint remaining, red if not), <strong>Fuel to target</strong> (the litres needed to reach the end of the stint at
     last lap's use plus <code>ReserveLitres</code>, and how much you have spare or are short, e.g. <em>34.1 L, 1.4
     spare</em>: green if the tank covers it, red if not; while these two rows go by your last lap they read
@@ -1375,14 +1348,11 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     the car is as light as it can be. If the race rules require more stops than the fuel does, set
     <code>[FuelSave] RequiredStops</code> (or the <strong>Required stops</strong> knob setting); stops already made
     count against it, and the row shows "(required)". Required stops with enough fuel already on board show
-    "0 L, just stop". With no stop needed it reads <em>none, 4.2 L spare</em>; otherwise <em>18.5 L each</em>. If
-    the tank size is unknown, the row becomes <strong>Fuel to add</strong> and shows the whole amount still to
-    add, <em>add 40.0 L in all</em>. Outside races these rows read <em>-- (race only)</em>. In a timed
+    "0 L, just stop". It reads <em>18.5 L each</em>. When no stop is needed, outside races, or when the tank size is unknown, the row is called <strong>Fuel to add</strong>: <em>none, 4.2 L spare</em>, <em>-- (race only)</em> or <em>add 40.0 L in all</em>. It is green when the fuel on board reaches the flag, red when not. In a timed
     race it counts one lap more than the time left. The table stays up in the pit lane.
     A stint starts again when fuel goes in, or when you go back to the garage.</li>
   <li>Off until you set a stint length: <code>[FuelSave] StintMinutes=50</code> (for example), or with the knob setting. The stint length, and the tyre-wear target and time below, are remembered per car. <code>ReserveLitres</code>
-    is how much should be left at the end (default 0.5), and <code>BarWindowLitres</code> how big a difference fills
-    half the bar (default 0.10).</li>
+    is how much should be left at the end (default 0.5), and <code>BarWindowLitres</code> (default 0.10) sets the colour: fully green or red at half this difference.</li>
   <li><em>auto</em> (one click below <em>off</em>, or <code>StintMinutes=-1</code>): the stint is as long as the fuel in the tank at its start lasts, at your usual fuel use and pace. It is worked out once per stint, so saving fuel still shows. It reads <em>auto, learning</em> until your fuel use and lap time are known.</li>
 </ul>
 <figure style="max-width:480px">
@@ -1390,8 +1360,8 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     <rect width="400" height="184" fill="#3b4048"/>
     <rect x="20" y="10" width="360" height="164" rx="4" fill="#1e2126" stroke="#3a3f47"/>
     <rect x="40" y="18" width="320" height="22" rx="3" fill="#2a2d33"/>
-    <rect x="200" y="18" width="70" height="22" fill="#3ccf4e" opacity="0.8"/>
-    <line x1="200" y1="14" x2="200" y2="44" stroke="#fff"/>
+    <rect x="40" y="18" width="140" height="22" rx="3" fill="#3ccf4e" opacity="0.8"/>
+    <line x1="192" y1="18" x2="192" y2="40" stroke="#fff" stroke-width="2.5"/>
     <text x="46" y="33" fill="#ffffff" font-size="10" font-family="Segoe UI, sans-serif">FUEL -0.08 L</text>
     <text x="354" y="33" fill="#ffffff" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">2.71/lap, last -0.04</text>
     <text x="40" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint remain</text>
@@ -1407,9 +1377,9 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     <text x="40" y="145" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel start / now</text>
     <text x="360" y="145" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">62.0 L / 35.5 L</text>
     <text x="40" y="162" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint target</text>
-    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00 (22.0 laps), 2.71 L/lap</text>
+    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00, 2.71 L/lap</text>
   </svg>
-  <figcaption>Advanced mode: the bar grows green from the centre line while you are under the stint's fuel target, red while over, with the per-lap target on its right; the table explains why. Fuel per stop is red because the fuel on board does not reach the flag.</figcaption>
+  <figcaption>Advanced mode: the bar fills with the fuel used this lap and is green here because it is behind the white mark, so under target; the target per lap is on its right; the table explains why. Fuel per stop is red because the fuel on board does not reach the flag.</figcaption>
 </figure>
 <h3>Tyre-wear target</h3>
 <p>Set how worn a set of tyres may get, and how long it must last. One small box per tyre shows last lap's wear
@@ -1422,8 +1392,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
 <p>What the box shows (<em>Tyre wear target</em> in the shortcut list; <strong>Tyre max wear</strong> and
 <strong>Tyre target time</strong> on the knob):</p>
 <ul>
-  <li>The header, e.g. <em>Target 70% wear  |  34:10 / 100:00</em>: the most wear allowed, then how long
-    the current set has been on against how long it must last.</li>
+  <li>The header, e.g. <em>Target 70% wear  |  34:10 / 100:00</em>: the most wear allowed, then how long the set has been driven on track (time in the pits does not count; the oldest tyre's time if only some were changed) against how long it must last.</li>
   <li>Each tyre has its own box with the same lines, top to bottom: the tyre name and its life remaining in %
     (<em>FL  Remain 87%</em>), how many more laps it lasts at its average before it reaches the maximum wear
     (<em>Remain 12 laps</em>, <em>Remain 99+ laps</em> when wear is very low), and that as time at your clean-lap pace
@@ -1431,12 +1400,11 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
   <li>Under those: <strong>Last lap</strong> (last lap's wear, e.g. <em>0.42%</em>, green when under what that
     lap needed, red when over), <strong>Max/lap</strong> (the wear per lap the tyre can still afford to last the time)
     and <strong>Average</strong> (the average wear per lap on this set, green or red against what is needed now).
-    <strong>Over target</strong>, in red, means the tyre is already past the maximum wear. <em>--</em> means not known
+    <strong>Over target</strong>, in place of Max/lap, means the tyre is already past the maximum wear; its box turns red. <em>--</em> means not known
     yet.</li>
-  <li>The box colour goes from green to red during the lap as that tyre uses less or more of the lap's
-    allowance than planned.</li>
+  <li>The box is amber when the tyre is on plan, green when it uses less and red when it uses more (full colour at 25% off). It is grey while no target is known, also when half a lap or less of the target time is left.</li>
   <li>One shaded panel sits behind the whole box, header included, sized for the longest text, so nothing spills outside it.</li>
-  <li>Only clean laps count. Changing only the fronts keeps the rears' history. The set clock keeps running while
+  <li>Only clean laps count for the average; <em>Last lap</em> also shows in and out laps. Changing only the fronts keeps the rears' history. The set clock keeps running while
     the box is hidden.</li>
 </ul>
 <figure style="max-width:480px">
@@ -1458,14 +1426,14 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
     <text x="279" y="102" fill="#ff594d" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 2.10%</text>
     <text x="279" y="118" fill="#ff594d" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.98%</text>
     <text x="279" y="134" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.71%</text>
-    <rect x="46" y="146" width="150" height="106" rx="8" fill="#26292e"/>
+    <rect x="46" y="146" width="150" height="106" rx="8" fill="#1f5a2a"/>
     <text x="121" y="164" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">RL  Remain 80%</text>
     <text x="121" y="180" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 29 laps</text>
     <text x="121" y="196" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 43m</text>
     <text x="121" y="212" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 1.10%</text>
     <text x="121" y="228" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.12%</text>
     <text x="121" y="244" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.80%</text>
-    <rect x="204" y="146" width="150" height="106" rx="8" fill="#26292e"/>
+    <rect x="204" y="146" width="150" height="106" rx="8" fill="#1f5a2a"/>
     <text x="279" y="164" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">RR  Remain 81%</text>
     <text x="279" y="180" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 31 laps</text>
     <text x="279" y="196" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 46m</text>
@@ -1473,7 +1441,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
     <text x="279" y="228" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.08%</text>
     <text x="279" y="244" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.82%</text>
   </svg>
-  <figcaption>Tyre-wear target: the front right is using more than it can afford (red), the front left less (green).</figcaption>
+  <figcaption>Tyre-wear target: the front right is using more than it can afford (red), the other three less (green).</figcaption>
 </figure>
 
 <!-- ============================================================ -->
@@ -1483,13 +1451,11 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
     <p>After each corner, three bars per tyre show the peak surface temperature across the tread (outside, middle,
     inside), laid out like the car seen from above. All four tyres share one scale, so they compare directly. The
     hottest zone on any tyre is full height.</p>
-    <p>Colour shows the temperature itself: <span class="swatch" style="background:#3f8cff"></span>cold,
-    <span class="swatch" style="background:#43a047"></span>in the window and
-    <span class="swatch" style="background:#e53935"></span>hot. The tyres that carried the load in that corner are
+    <p>Colour shows the temperature itself: <span class="swatch" style="background:#3f8cff"></span>cold (below 70&deg;C), <span class="swatch" style="background:#43a047"></span>in the window and <span class="swatch" style="background:#e53935"></span>hot (above 100&deg;C). The tyres that carried the load in that corner are
     drawn brighter. It is meant for judging camber: inside a little hotter than outside is the usual target.</p>
     <p>Beside each tyre, on its outer side, a small grey number gives that tyre's mean peak temperature (the average of its three bars), e.g. <em>94C</em>, so you can read the actual value without opening the rF2 pit menu. Turn it off with <code>[TyreTemps] ShowMeans=0</code>.</p>
-    <p>The number under each tyre is its carcass temperature, the heat deeper in the tyre (<code>ShowCarcass=0</code> hides it). <code>LiveValues=1</code> shows the temperatures right now instead of those of the last corner. <code>ShowMeans=2</code> shows the hottest and coolest zone beside each tyre instead of the mean.</p>
-    <p>The title names the corner and which way it went, e.g. <em>Corner 12: right turn</em>; before the first
+    <p>The number under each tyre is its carcass temperature, the heat deeper in the tyre (<code>ShowCarcass=0</code> hides it). <code>LiveValues=1</code> shows the temperatures right now instead of those of the last corner; the title then reads <em>Tyre temps - now</em>. <code>ShowMeans=2</code> shows the hottest and coolest zone beside each tyre instead of the mean.</p>
+    <p>The title counts the corners you have driven this session and says which way the last one went, e.g. <em>Corner 12: right turn</em> (not the track's corner number); before the first
     corner it reads <em>Tyre temps - no corner yet</em>. The row in the shortcut list is <em>Tyre temps
     (corner)</em>.</p>
   </div>
@@ -1505,6 +1471,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
         <rect x="235" y="148" width="14" height="24" fill="#3f8cff" opacity="0.5"/><rect x="253" y="146" width="14" height="26" fill="#43a047" opacity="0.5"/><rect x="271" y="150" width="14" height="22" fill="#3f8cff" opacity="0.5"/>
       </g>
       <g fill="#9aa0a6" font-size="10" text-anchor="middle" font-family="Segoe UI, sans-serif"><text x="140" y="112">88C</text><text x="260" y="112">79C</text><text x="140" y="184">85C</text><text x="260" y="184">76C</text></g>
+      <g fill="#bdbdbd" font-size="10" font-family="Segoe UI, sans-serif"><text x="111" y="90" text-anchor="end">94</text><text x="289" y="90">81</text><text x="111" y="160" text-anchor="end">90</text><text x="289" y="160">78</text></g>
     </svg>
     <figcaption>A right-hand corner: the left tyres carried the load and are drawn bright.</figcaption>
   </figure>
@@ -1518,7 +1485,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
     <strong>max</strong> of the last full lap. The min tells you whether a brake cools too far on the straights,
     the max whether it overheats in the big stops.</p>
     <p>The box has <em>LEFT</em> and <em>RIGHT</em> over the two wheel groups, the column names <em>now</em>,
-    <em>min</em> and <em>max</em> under them, and <em>Front</em> and <em>Rear</em> at the start of each row.</p>
+    <em>min</em> and <em>max</em> under them, and <em>Front</em> and <em>Rear</em> at the start of each row. A small <em>C</em> or <em>F</em> at the left is the unit.</p>
     <p>Pick the columns in the list, under the box's own row <em>Brake temps (front / rear)</em>: <em>Brake temps:
     now</em>, <em>Brake temps: last lap min</em> and <em>Brake temps: last lap max</em> (INI: <code>[BrakeTemps]
     ShowNow</code>, <code>ShowMin</code>, <code>ShowMax</code>, all on by default).
@@ -1528,7 +1495,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
     <span class="swatch" style="background:#4ccf5a"></span>good,
     <span class="swatch" style="background:#ff9a1a"></span>warm and
     <span class="swatch" style="background:#ff3333"></span>hot, blending between them. rFactor 2 does not tell
-    plugins a car's ideal brake temperature, so the overlay picks a range from the car's name: Porsche Cup and
+    plugins a car's ideal brake temperature, so the overlay picks a range from the car's name or class: Porsche Cup and
     GT4 200&ndash;650&deg;C, Radical and LMP3 200&ndash;650, GT3 200&ndash;700, GTE 250&ndash;700, Nissan GTX
     250&ndash;750, GP3/F3 and other junior single-seaters 250&ndash;750, touring cars and historic cars 150&ndash;600,
     carbon brakes 300&ndash;900 (Super Formula, IndyCar) and 350&ndash;1000 (LMP1, Formula E, F1). The first figure is
@@ -1549,6 +1516,7 @@ also tinted live through the lap. The clock starts again whenever fresh tyres go
       <text x="290" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">min</text>
       <text x="190" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
       <text x="330" y="60" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">max</text>
+      <text x="45" y="60" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">C</text>
       <text x="45" y="88" fill="#e0e0e0" font-size="14" font-family="Segoe UI, sans-serif">Front</text>
       <text x="110" y="88" fill="#4ccf5a" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">520</text>
       <text x="150" y="88" fill="#5a9cff" font-size="15" text-anchor="middle" font-family="Segoe UI, sans-serif">310</text>
@@ -1599,18 +1567,20 @@ briefly so you can read it), the highest so far this lap, and last lap's highest
 was at 100% (clipping). If the clipping figure is high, turn the car's FFB strength down.</p>
 <p>It reads <em>FFB  85%   lap max 100%</em> on the first line and <em>Last lap max 100%  clip 2.3%</em> on the
 second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before your first full lap).</p>
+<p>Between the two lines is a bar of the force right now, with a white mark at this lap's highest: green below 90%, amber from 90% and red when clipping, which means 99.5% of full force or more (<code>[FfbGraph] ClipLevel</code>, for both FFB boxes).</p>
 <p>The box moves and resizes in layout mode. Turn it off with the <em>FFB strength</em> row in the shortcut list.</p>
 <figure style="max-width:480px">
   <svg viewBox="0 0 400 110" role="img" aria-label="FFB strength box">
     <rect width="400" height="110" fill="#3b4048"/>
-    <rect x="103" y="16" width="194" height="56" rx="8" fill="#1e2126"/>
-    <text x="200" y="38" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FFB  85%   lap max 100%</text>
-    <text x="200" y="58" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap max 100%  clip 2.3%</text>
+    <rect x="103" y="12" width="194" height="66" rx="8" fill="#1e2126"/>
+    <rect x="115" y="42" width="170" height="8" fill="#2a2d33"/><rect x="115" y="42" width="145" height="8" fill="#43a047"/><rect x="282" y="40" width="3" height="12" fill="#fff"/>
+    <text x="200" y="32" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FFB  85%   lap max 100%</text>
+    <text x="200" y="68" fill="#f2f2f2" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap max 100%  clip 2.3%</text>
     <text x="200" y="94" fill="#9aa0a6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">2.3% of last lap at full force</text>
   </svg>
   <figcaption>FFB strength: last lap clipped 2.3% of the time.</figcaption>
 </figure>
-<p><strong>Upright version, with the spread of forces:</strong> switch on <em>FFB strength: vertical, with spread</em>, the row below <em>FFB strength</em> in the shortcut list, or set <code>[FfbLevel] Vertical=1</code>. It is off by default. On the left is the force right now as an upright bar, with a white mark at the highest so far this lap. Next to it, on the same 0-100% scale, is how the force was spread over this lap: one bar for every 5% step, longer the more of the lap you spent at that force. The bars build up while you drive. When the lap is complete, it stays on as a white line, so you can compare the new lap with it. Green is below 90%, amber 90-95% and red 95-100%. The spread only counts while the car is moving, and it starts again with each session.</p>
+<p><strong>Upright version, with the spread of forces:</strong> switch on <em>FFB strength: vertical, with spread</em>, the row below <em>FFB strength</em> in the shortcut list, or set <code>[FfbLevel] Vertical=1</code>. It is off by default. On the left is the force right now as an upright bar, with a white mark at the highest so far this lap. Next to it, on the same 0-100% scale, is how the force was spread over this lap: one bar for every 5% step, longer the more of the lap you spent at that force. The bars build up while you drive. When the lap is complete, it stays on as a white line, so you can compare the new lap with it. In the spread, green is below 90%, amber 90-95% and red 95-100%. The live bar is amber from 90% and red only when the force is clipping. The spread only counts while the car is moving, and it starts again with each session.</p>
 <figure style="max-width:480px">
   <svg viewBox="0 0 400 270" role="img" aria-label="FFB strength, upright version">
     <rect width="400" height="270" fill="#3b4048"/>
@@ -1666,7 +1636,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
     160 and 200 Hz). Each point is the combined energy of everything in its band, so the high bands, which cover more
     frequencies, sit a little higher than the low ones. <code>[FfbGraph] BandsPerDecade=10</code> gives finer
     1/3-octave bands; <code>0</code> draws one point per 1 Hz instead. The live line covers about the last second
-    of driving and updates up to 60 times a second; <code>Realtime=0</code> averages it over
+    of driving and updates 30 times a second; <code>Realtime=0</code> averages it over
     <code>WindowSeconds</code> instead.</p>
     <ul>
       <li><strong>1&ndash;5 Hz:</strong> the steering weight building and easing through corners (the steady
@@ -1676,7 +1646,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
     </ul>
     <p>The vertical axis is a log scale in % of full force, so small details are still visible next to the big
     steering forces.</p>
-    <p><strong>Clipping %</strong> (top right) is how much of the last 10 s the force spent at 100%. While it is
+    <p><strong>Clipping %</strong> (top right) is how much of the last 10 s (<code>WindowSeconds</code>) the force spent at 100%, grey at 0 and red above it. While it is
     clipping, changes in force are cut off, so you feel nothing until it drops back below 100%. Short clips on
     kerbs are harmless. Steady clipping through fast corners means the car's FFB setting is too high for that
     car.</p>
@@ -1685,7 +1655,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
     corner load itself; red in the middle means kerbs or bumps.</p>
     <p>A <strong>dotted line</strong> under the live one is the average spectrum of your last full lap (until you
     have one, of the lap so far), so you can see what is normal for this car and track
-    (<code>ShowLapAverage</code>). If the game's FFB signal runs slower than 400 Hz, the part of the graph above half
+    (<code>ShowLapAverage</code>). Driving below about 54 km/h and laps shorter than 20 s are left out of it. If the game's FFB signal runs slower than 400 Hz, the part of the graph above half
     its rate is greyed out and marked, e.g. <em>not in signal above 180 Hz</em>. With no force coming from the game it says <em>no FFB signal</em>.</p>
     <p>The title shows the signal's own rate (normally 400 Hz), e.g. <em>FFB spectrum  (live 1 s)  dotted: last
     lap  signal 400 Hz</em>; <em>(average)</em> instead of <em>(live 1 s)</em> with <code>Realtime=0</code>. This graph reads what the game sends; your wheel
@@ -1695,31 +1665,29 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
     <svg viewBox="0 0 400 220" role="img" aria-label="FFB spectrum diagram">
       <rect width="400" height="220" fill="#3b4048"/>
       <rect x="10" y="10" width="380" height="200" rx="8" fill="#212224"/>
-      <text x="22" y="30" fill="#bdbdbd" font-size="11" font-family="Segoe UI, sans-serif">FFB spectrum  (live, signal 400 Hz)</text>
-      <text x="378" y="30" fill="#ff5a4a" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">Clipping 0.8%</text>
-      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097">
-        <line x1="44" y1="58" x2="378" y2="58" stroke="#4d4d4d"/><text x="40" y="61" text-anchor="end">100%</text>
-        <line x1="44" y1="108" x2="378" y2="108" stroke="#4d4d4d"/><text x="40" y="111" text-anchor="end">10%</text>
-        <line x1="44" y1="158" x2="378" y2="158" stroke="#4d4d4d"/><text x="40" y="161" text-anchor="end">1%</text>
-        <line x1="44" y1="178" x2="378" y2="178" stroke="#737373"/>
-      </g>
-      <g stroke="#111" stroke-width="2">
-        <line x1="44" y1="42" x2="44" y2="178"/><line x1="77.4" y1="42" x2="77.4" y2="178"/><line x1="110.8" y1="42" x2="110.8" y2="178"/>
-        <line x1="144.2" y1="42" x2="144.2" y2="178"/><line x1="177.6" y1="42" x2="177.6" y2="178"/><line x1="211" y1="42" x2="211" y2="178"/>
-        <line x1="244.4" y1="42" x2="244.4" y2="178"/><line x1="277.8" y1="42" x2="277.8" y2="178"/><line x1="311.2" y1="42" x2="311.2" y2="178"/>
-        <line x1="344.6" y1="42" x2="344.6" y2="178"/><line x1="378" y1="42" x2="378" y2="178"/>
-      </g>
-      <g font-family="Segoe UI, sans-serif" font-size="9" fill="#8d9097" text-anchor="middle">
-        <text x="44" y="194">0Hz</text><text x="77.4" y="194">5</text><text x="110.8" y="194">10</text><text x="144.2" y="194">15</text>
-        <text x="177.6" y="194">25</text><text x="211" y="194">30</text><text x="244.4" y="194">40</text><text x="277.8" y="194">50</text>
-        <text x="311.2" y="194">60</text><text x="344.6" y="194">80</text><text x="378" y="194">100Hz</text>
-      </g>
-      <polyline fill="none" stroke="#ff2a1f" stroke-width="2.5" opacity="0.7"
-        points="47,50 54,56 61,64 67,70 74,74 81,80 87,86 94,90 101,92 107,95 114,97 121,96 127,99 134,103 141,108 147,110 154,113 161,115 167,119 174,123 181,128 187,131 194,133 201,136 207,138 214,140 221,141 227,143 234,145 241,147 247,148 254,150 261,151 267,153 274,154 281,155 287,157 294,158 301,159 307,160 314,161 321,162 327,163 334,165 341,166 347,166 354,167 361,168 367,169 374,170"/>
-      <polyline fill="none" stroke="#f26b26" stroke-width="3"
-        points="47,62 54,70 61,78 67,84 74,90 81,96 87,101 94,104 101,108 107,111 114,114 121,113 127,117 134,121 141,125 147,127 154,130 161,133 167,136 174,139 181,142 187,144 194,146 201,148 207,150 214,152 221,153 227,155 234,156 241,158 247,159 254,160 261,161 267,163 274,164 281,165 287,166 294,167 301,168 307,169 314,170 321,170 327,171 334,172 341,173 347,173 354,174 361,174 367,175 374,175"/>
+      <text x="18" y="30" fill="#bdbdbd" font-size="10" text-anchor="start" font-family="Segoe UI, sans-serif">FFB spectrum  (live 1 s)  dotted: last lap  signal 400 Hz</text><text x="382" y="30" fill="#ff5a4a" font-size="10" text-anchor="end" font-family="Segoe UI, sans-serif">Clipping 0.8% (10 s)</text>
+      <line x1="44" y1="58" x2="378" y2="58" stroke="#4d4d4d"/><text x="40" y="61" fill="#8d9097" font-size="9" text-anchor="end" font-family="Segoe UI, sans-serif">100%</text>
+      <line x1="44" y1="108" x2="378" y2="108" stroke="#4d4d4d"/><text x="40" y="111" fill="#8d9097" font-size="9" text-anchor="end" font-family="Segoe UI, sans-serif">10%</text>
+      <line x1="44" y1="158" x2="378" y2="158" stroke="#4d4d4d"/><text x="40" y="161" fill="#8d9097" font-size="9" text-anchor="end" font-family="Segoe UI, sans-serif">1%</text>
+      <line x1="44" y1="178" x2="378" y2="178" stroke="#737373"/>
+      <line x1="145.5" y1="42" x2="145.5" y2="178" stroke="#111" stroke-width="1.5"/><text x="145.5" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">5</text>
+      <line x1="189.2" y1="42" x2="189.2" y2="178" stroke="#111" stroke-width="1.5"/><text x="189.2" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">10</text>
+      <line x1="214.7" y1="42" x2="214.7" y2="178" stroke="#111" stroke-width="1.5"/><text x="214.7" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">15</text>
+      <line x1="246.9" y1="42" x2="246.9" y2="178" stroke="#111" stroke-width="1.5"/><text x="246.9" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">25</text>
+      <line x1="258.4" y1="42" x2="258.4" y2="178" stroke="#111" stroke-width="1.5"/>
+      <line x1="276.5" y1="42" x2="276.5" y2="178" stroke="#111" stroke-width="1.5"/><text x="276.5" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">40</text>
+      <line x1="290.6" y1="42" x2="290.6" y2="178" stroke="#111" stroke-width="1.5"/>
+      <line x1="302.1" y1="42" x2="302.1" y2="178" stroke="#111" stroke-width="1.5"/><text x="302.1" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">60</text>
+      <line x1="320.2" y1="42" x2="320.2" y2="178" stroke="#111" stroke-width="1.5"/>
+      <line x1="334.3" y1="42" x2="334.3" y2="178" stroke="#111" stroke-width="1.5"/><text x="334.3" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">100</text>
+      <line x1="359.9" y1="42" x2="359.9" y2="178" stroke="#111" stroke-width="1.5"/>
+      <line x1="378.0" y1="42" x2="378.0" y2="178" stroke="#111" stroke-width="1.5"/><text x="378.0" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">200</text>
+      <text x="44" y="194" fill="#8d9097" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">1 Hz</text>
+      <polyline fill="none" stroke="#ff2a1f" stroke-width="2.5" opacity="0.7" points="44,59 74,65 102,71 131,78 160,84 189,90 219,96 247,102 277,109 305,115 334,121 364,127 378,130"/>
+      <polyline fill="none" stroke="#ffc9a3" stroke-width="2" stroke-dasharray="2 4" points="44,84 74,91 102,98 131,105 160,111 189,118 219,125 247,132 277,139 305,145 334,152 364,159 378,162"/>
+      <polyline fill="none" stroke="#f26b26" stroke-width="3" points="44,75 74,83 102,90 131,97 160,104 189,109 219,114 247,123 277,133 305,140 334,147 364,155 378,158"/>
     </svg>
-    <figcaption>Orange: live spectrum. Red: the moment it last clipped, fading out.</figcaption>
+    <figcaption>Orange: live spectrum. Red: the moment it last clipped, fading out. Dotted: the average of your last lap.</figcaption>
   </figure>
 </div>
 
@@ -1736,7 +1704,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
       <span class="swatch" style="background:#26d9f2"></span><strong>cyan</strong> while accelerating (the pedal
       trace's colours) and white near neither.</li>
       <li>Each ring is labelled with its g value (<em>1g</em>, <em>2g</em>, and the outer edge if <code>MaxG</code> is not a whole number) just above the right-hand cross-hair, so you can read the scale at a glance (<code>ShowRingLabels</code>, on by default).</li>
-      <li>Behind it, a soft amber trail shows where it has been over the last 5 seconds, fading out
+      <li>Behind it, a soft amber trail shows where it has been over about the last 5 to 6 seconds, fading out
       (<code>ShowTrail</code>, <code>TrailSeconds</code>, 0.5 to 10). Where the car spends most time, the trail builds
       up brighter.</li>
       <li>Underneath, <em>CORNER 2.1 g</em> and <em>BRAKE 1.8 g</em> (amber) are the peak sideways and braking forces.
@@ -1784,8 +1752,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
     take the chequered flag (<code>KeepSmall=0</code> drops the small one). There is no sound.</p>
     <p>It follows the race leader, since everyone finishes when the leader does: your last lap is the one you start
     once the leader is on the final lap of a lap race. In a timed race the lap the leader is on when the clock runs out
-    is the last one: if you have done as many laps as the leader by then, the notice comes up at once. If you are lapped or in
-    a slower class it comes up when the leader has finished, or will clearly finish before you next cross the line.</p>
+    is the last one: if you have done as many laps as the leader by then, the notice comes up at once. If you are lapped or in a slower class it comes up when the leader has finished, or will clearly finish before you next cross the line. If you still reach the line before the leader finishes, you have one more lap, and the notice goes away until then. In a race with only a lap limit, a much slower car may not get it.</p>
     <p>Switch it with the <strong>Last lap notice</strong> knob setting or <code>[LastLap] Enabled</code>. It can be
     moved and resized in layout mode (<code>CenterXFraction</code>, <code>CenterYFraction</code>, <code>Scale</code>).</p>
   </div>
@@ -1812,7 +1779,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
   <div>
     <p>A list of the wheel buttons you just pressed, newest at the top, so a traction control or brake bias button
     hit by accident in a tight corner does not go unnoticed. Each line names the button and what rFactor 2 has on it,
-    read from your own controls (<code>UserData\player\Controller.JSON</code>): <em>B48&nbsp;&nbsp;Traction Control Up</em>.
+    read from your own controls (<code>UserData\player\Controller.JSON</code>): <em>B48&nbsp;&nbsp;Traction Control Up</em> (all of them, separated by /, if it has more than one).
     A button with nothing on it shows in amber as <em>B17 pressed - not bound</em>. B is the button number Windows gives
     it, the same number the wheel's own software shows.</p>
     <p>Pressing the same button again while its line is still showing counts it on that line (<em>x3</em>, in amber
@@ -1849,7 +1816,7 @@ second (the clip figure only shows from 0.05%; <em>Last lap max --</em> before y
 <ul>
   <li><span class="swatch" style="background:#59e666"></span><strong>SLICKS</strong>: the racing line is dry enough.</li>
   <li><span class="swatch" style="background:#ffbf26"></span><strong>SLICKS - near crossover</strong>, or
-    <strong>wets soon</strong> if it is getting wetter: within 5% wetness of the point where wets become faster (<code>[Conditions] NearMargin</code>), or the
+    <strong>wets soon</strong> if it is getting wetter or the rain is getting heavier: within 5% wetness of the point where wets become faster (<code>[Conditions] NearMargin</code>), or the
     wettest part of the line is already past it.</li>
   <li><span class="swatch" style="background:#4d99ff"></span><strong>WETS</strong>: the racing line is wet enough
     for wets.</li>
@@ -1865,33 +1832,28 @@ easing, and how much the track temperature has changed in the last 10 minutes).<
   <li><strong>REAL forecast</strong>: the real-world hourly forecast (rain chance, rain amount and temperature) for
     the real circuit, from the free <a href="https://open-meteo.com/">Open-Meteo</a> service. To see the same data
     the HUD reads (Spa shown; swap in your circuit's coordinates):
-    <a href="https://api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;hourly=precipitation_probability,precipitation,temperature_2m&amp;forecast_hours=12&amp;timezone=GMT&amp;timeformat=unixtime">api.open-meteo.com/v1/forecast?latitude=50.633&amp;longitude=5.567&amp;…</a>.
-    This is the only part of the plugin that uses the internet,
-    and all it sends is the circuit's map coordinates. Well-known circuits are built in. For any other track, add
-    <code>CoordsLat_&lt;track name&gt;=</code> and <code>CoordsLon_&lt;track name&gt;=</code> under
-    <code>[Conditions]</code>. It is <strong>off by default</strong>: switch it on with the <strong>Real weather forecast</strong> row in the shortcut list or <code>[Conditions] RealWeather=1</code>.</li>
+    <a href="https://api.open-meteo.com/v1/forecast?latitude=50.4372&amp;longitude=5.9714&amp;hourly=precipitation_probability,precipitation,temperature_2m&amp;forecast_hours=13&amp;timezone=GMT&amp;timeformat=unixtime">api.open-meteo.com/v1/forecast?latitude=50.4372&amp;longitude=5.9714&amp;…</a>.
+    Apart from the <a href="#settings">update check</a>, this is the only part of the plugin that uses the internet, and all it sends is the circuit's map coordinates. Well-known circuits are built in. For any other track, add
+    <code>CoordsLat_&lt;track name&gt;=</code> and <code>CoordsLon_&lt;track name&gt;=</code> under <code>[Conditions]</code>, with every character that is not a letter or number written as <code>_</code>, e.g. <code>CoordsLat_My_Track=51.5</code>. It is <strong>off by default</strong>: switch it on with the <strong>Real weather forecast</strong> row in the shortcut list or <code>[Conditions] RealWeather=1</code>.</li>
 </ul>
 <p>How the lines read:</p>
 <ul>
-  <li><em>Wet 12%  range 5-20%  drying</em>: the racing line's average wetness, the range from its driest to its wettest part, and the
-    trend (<em>wetter</em>, <em>drying</em> or <em>steady</em>).</li>
-  <li><em>Rain 30%  heavier</em>: how hard it is raining, and the trend (<em>heavier</em>, <em>easing</em> or
-    <em>steady</em>).</li>
+  <li><em>Wet 12%  range 5-20%  drying</em>: the racing line's average wetness, the range from its driest to its wettest part, and the trend against a minute ago (<em>wetter</em>, <em>drying</em> or <em>steady</em>).</li>
+  <li><em>Rain 30%  heavier</em>: how hard it is raining, and the trend (<em>heavier</em>, <em>easing</em> or <em>steady</em>). The line turns light blue while it rains.</li>
   <li><em>Track 28C (+1.2/10m)  Air 20C</em>: track temperature with its change over the last 10 minutes, and air
     temperature.</li>
-  <li><strong>Wetness gauge</strong> (above the Wet line): a bar from dry to soaked. The amber band and tick mark the
+  <li><strong>Wetness gauge</strong> (above the Wet line): a bar labelled <em>dry</em>, <em>wets</em> and <em>soaked</em>; the blue part is where wets are faster. The amber band and tick mark the
     point where wets become faster (<code>WetsAtWetness</code>), the light band spans the driest to wettest part of the
     racing line, and the white marker is the average.</li>
   <li><strong>Forecast tiles</strong>: one tile per forecast point (up to five), each with the time (<em>now</em>,
     <em>+25m</em>, <em>+1.5h</em>, or <em>+2h</em> for REAL), a sky icon (sun, cloud, rain drops or storm), the rain
     chance and the temperature. In the REAL forecast the temperature is replaced by the rain amount
     (<em>0.3mm</em>) when rain is expected; REAL has no sky type, so its icon comes from the rain chance and amount.
-    Tiles are grey when dry and turn bluer the wetter it gets.</li>
+    Tiles are grey when dry and turn bluer the wetter it gets. A rain chance of 20% or more is in light blue. After the last forecast point, that point stays as <em>now</em>.</li>
   <li><code>[Conditions] HideDryForecast=1</code> (default): the tiles only appear when some point reaches 20% rain chance; on a dry day their place stays empty. Set 0 to always show them. In layout mode they are always drawn.</li>
 </ul>
-<p>When a forecast cannot be shown, a grey line says why instead of tiles. Game forecast: <em>waiting</em>, <em>game web API not
-reachable</em> (rFactor 2's web interface on port 5397 is off), <em>no forecast from game</em>, <em>session has no
-end time</em>, <em>no points left</em> (the session is past its last forecast point), or <em>not in force (real
+<p>When a forecast cannot be shown, a grey line says why instead of tiles. With <code>HideDryForecast=1</code> you only see that line in layout mode, with the shortcut list open, or when the other forecast shows rain. Game forecast: <em>waiting</em>, <em>game web API not
+reachable</em> (rFactor 2's web interface on port 5397 is off), <em>no forecast from game</em>, <em>session has no end time</em> or <em>not in force (real
 weather?)</em> (the temperatures do not match, for example on a server using real weather). Real forecast:
 <em>waiting</em>, <em>track not in list (see INI)</em>, <em>no internet / service down</em>, <em>forecast not
 understood</em> or <em>forecast out of date</em>.</p>
@@ -1959,7 +1921,8 @@ in the shortcut list turns it off.</p>
     <p>Each car's dot has its own colour, with a short name code under it (codes that would overlap are left out,
     the car further up the order keeps its label). Your own car is a larger dot in its own colour
     (<code>PlayerOwnColor</code>). Cars in the pit lane are dimmed, have no label and sit on the pit lane line; retired cars and cars in the
-    garage are not shown. <code>ShowLabels=0</code> hides the codes.</p>
+    garage are not shown. <code>ShowLabels=0</code> hides the codes. A code is the first three letters of the surname; if two drivers would get the same one, the second gets another.</p>
+    <p>A short orange-red line across the track marks start/finish, and blue lines mark where sectors 2 and 3 begin (<code>ShowSectors=0</code> hides them). If the track's own file gives a lap more than 5% longer or shorter than the game's, it is another version of the track, and a recorded map is used instead.</p>
     <p><strong>Numbers in the dots</strong> (<code>NumbersInDots=1</code>, off by default; also in the map's settings window): each car's race position inside its dot, in a white dot with a black number, and your own car as a black dot with a white number. Handy to see at a glance who is close when you have gone off. The box itself takes the shape of the track, so there is no empty band above and below a wide circuit.</p>
     <p>Messages inside the box: <em>Recording map</em> / <em>drive one clean lap</em> while the first map of a track is
     being recorded; <em>No map for &lt;track&gt;</em> (or <em>No track map</em>) when there is none and recording is
@@ -1981,6 +1944,7 @@ in the shortcut list turns it off.</p>
     says which reference is in use: <em>vs my PB</em>, <em>vs my SB</em> or <em>vs session fastest</em> (shortened to
     <em>vs PB</em>, <em>vs SB</em>, <em>vs fastest</em> when space is short), with <em>(no lap yet)</em> until there is
     a lap to compare with.</p>
+    <p>The part of the lap you have driven shows this lap's colours; the part still ahead shows last lap's, fainter (<code>DeltaAheadStrength</code>, 0.5).</p>
     <h3>Rotation, mirror and re-record</h3>
     <p>Each circuit's map can be turned to any angle or mirrored, from the shortcut list or the controls next to the map in
     layout mode. The setting is kept for that circuit. A recorded map can also be thrown away and recorded again on the next
@@ -2050,7 +2014,8 @@ loading a car if it starts with no sound device.</div>
 where your braking point was. It is <strong>off by default</strong>: switch on the <strong>Brake cue + beep</strong>
 row in the shortcut list (or set <code>ShowBrakeCue=1</code> in <code>[Shortcuts]</code>).</p>
 <ul>
-  <li>It needs one complete, valid lap first. When you set a faster lap, its braking points replace the old ones.</li>
+  <li>It needs one complete, valid lap first. When you set a faster lap, its braking points replace the old ones. They are not saved: each session starts silent until that first lap.</li>
+  <li>It only beeps after the green flag and while you are driving yourself, not the AI or a team-mate.</li>
   <li>The beep comes 0.3 s before the braking point (<code>[BrakeCue] LeadTimeSeconds</code>), so that with a normal
     reaction your foot reaches the pedal at about the right place.</li>
   <li>Only big stops beep. The <strong>Brake beep</strong> slider in the shortcut list sets how much speed a stop
@@ -2078,7 +2043,7 @@ you find you can brake later, do, and the next best lap moves the beeps with you
 <h2 id="cover">Cover boxes</h2>
 <div class="feature">
   <div>
-    <p>Plain rounded boxes you can place anywhere, to hide part of the car's own dashboard or in-car display that
+    <p>Plain square-cornered boxes you can place anywhere, to hide part of the car's own dashboard or in-car display that
     competes with the overlay. Up to four, each moved and resized (width and height separately, from any corner) in layout mode.</p>
     <p>All the boxes share one shade, from black to white, and one opacity, both set with sliders in the shortcut
     list, right under the <em>Cover boxes</em> row together with the count ("Cover boxes: 2 (click to add one)"; at
@@ -2106,17 +2071,16 @@ cards). This box also stays up out of the car (garage, monitor, and the menus af
 plugin is running. A small clock can be shown as
 well.</p>
 <p>The box is one line of stats separated by bars, at the top centre of the screen by default (<code>AlignTop=1</code>;
-<code>AlignBottomRightCorner=1</code> puts it in the bottom-right corner; <code>AlignRightToPedalTrace=1</code> lines
-its right edge up with the pedal trace's). Dragging it in layout mode switches these off and keeps it where you drop it. It updates twice a second
+<code>AlignBottomRightCorner=1</code> puts it in the bottom-right corner; <code>AlignRightToPedalTrace=1</code> lines its right edge up with the pedal trace's, and only works with the other two at 0). Dragging it in layout mode switches these off and keeps it where you drop it. It updates twice a second
 (<code>[Performance] UpdateHz</code>). Every stat it can show, with its <code>[FrameLatency]</code> key:</p>
 <table>
   <tr><th style="width:34%">Text on screen</th><th>What it is</th></tr>
   <tr><td><em>FPS 142</em> (<code>ShowFps</code>, on)</td><td>Frames per second.</td></tr>
-  <tr><td><em>Frame 7.0 ms</em> (<code>ShowFrameTime</code>, on)</td><td>Time per frame.</td></tr>
+  <tr><td><em>Frame 7.0 ms</em> (<code>ShowFrameTime</code>, on)</td><td>Time per frame. Only shows while <code>ShowFps</code> is on.</td></tr>
   <tr><td><em>Input Lag (est) 21 ms</em> (<code>ShowInputLagEstimate</code>, on in a new INI)</td><td>A rough estimate of the time from your input to the picture (half a physics step, the CPU time, half a frame and the display latency); your wheel's own USB delay is not included. It needs the display latency below, so it only shows in exclusive fullscreen.</td></tr>
   <tr><td><em>Display Latency 12.3 ms</em> (<code>ShowDisplayLatency</code>)</td><td>Time from the game handing over a frame to it being shown, as Windows reports it. Only in exclusive fullscreen; otherwise <em>Display Latency (needs fullscreen)</em>. Above 100 ms it reads <em>&gt;100 ms</em>.</td></tr>
-  <tr><td><em>FPS 120-160 (1%low 110)</em> (<code>ShowFpsRange</code>)</td><td>Lowest and highest FPS, and the 1% low.</td></tr>
-  <tr><td><em>CPU 5.1 ms</em> / <em>GPU 6.2 ms</em> (<code>ShowCpuFrameTime</code>, <code>ShowGpuFrameTime</code>)</td><td>CPU and GPU time per frame. The GPU figure counts only rFactor 2's own work on the graphics card.</td></tr>
+  <tr><td><em>FPS 120-160 (1%low 110)</em> (<code>ShowFpsRange</code>)</td><td>Lowest and highest FPS over the last 5 seconds, and the average of the slowest 1% of frames.</td></tr>
+  <tr><td><em>CPU 5.1 ms</em> / <em>GPU 6.2 ms</em> (<code>ShowCpuFrameTime</code>, <code>ShowGpuFrameTime</code>)</td><td>CPU and GPU time per frame. The CPU figure is the game's drawing thread only, without the wait for a frame limiter. The GPU figure counts only rFactor 2's own work on the graphics card.</td></tr>
   <tr><td><em>HUD RAM 3.2 MB</em> (<code>ShowPluginRam</code>)</td><td>Memory the overlay itself uses.</td></tr>
   <tr><td><em>rF2 RAM 9100 MB</em> (<code>ShowProcessRam</code>)</td><td>Memory rFactor 2 uses.</td></tr>
   <tr><td><em>RAM ...</em> / <em>VRAM ...</em> (<code>ShowPcRam</code>, <code>ShowVram</code>)</td><td>See below.</td></tr>
@@ -2141,7 +2105,7 @@ its right edge up with the pedal trace's). Dragging it in layout mode switches t
 <p>The RAM stat (<code>ShowPcRam</code>) reads <em>RAM 18.2 used, rF2 9.1, 13.8 free GB</em>: the whole PC's memory
 in use, the part rFactor 2 uses, and what is free. The VRAM stat (<code>ShowVram</code>) reads <em>VRAM 9.8 used,
 rF2 8.1, 6.2 free GB</em>: the graphics card's memory in use by everything (the same figure RTSS and Afterburner
-show), the part rFactor 2 uses, and what is free on the card.</p>
+show), the part rFactor 2 uses, and what is free on the card. If Windows gives no figure for the whole card it reads <em>VRAM rF2 8.1, 6.2 free GB</em>.</p>
 <p><strong>Replay recording</strong> (<code>ShowReplay=1</code>, off by default) adds how rFactor 2 is recording
 the replay: <em>Replay off</em>, <em>Replay RAM</em>, or <em>Replay disk 1.24 GB</em> with the size of the recording
 so far, followed by the replay fidelity setting, e.g. <strong>High fidelity</strong> (Low, Medium, High or Max). The size turns amber from 1.5 GB and red from 1.9 GB: a recording
@@ -2149,16 +2113,15 @@ that reached 2 GB was seen to stop and never be saved. A replay kept in RAM cann
 of rF2 RAM. The plugin reads these from rFactor 2's own replay settings (Record Replays, Record To Memory and Replay
 Base Fidelity, in your player profile): change them in the game, not here. Below 1 GB the size is in MB, and
 before the recording file appears it reads <em>Replay disk, High fidelity</em>.</p>
-<p>The <strong>clock</strong> (<em>Clock</em> in the shortcut list) shows your PC's time of day, near the top right
-by default; <code>[Clock] ShowSeconds=1</code> adds seconds.</p>
+<p>The <strong>clock</strong> (<em>Clock</em> in the shortcut list) shows your PC's time of day while you are in the car. Its built-in place is the bottom left corner; <code>[Clock] ShowSeconds=1</code> adds seconds.</p>
 <p><strong>DLL cost (by module)</strong>, off by default, shows how much time the plugin itself takes each frame,
 split by panel, as one bar divided by module, biggest on the left, each part labelled with its name and share (only parts of 8% or more get a label, <code>[DllCost] LabelMinShare</code>).
 The header reads <em>DLL 0.412 ms/frame (render, 99.9% 1.20)   0.85% of a core   10 s</em>: the average time per frame
 on the game's render thread, the slowest 0.1% of frames, and all the plugin's CPU use as a share of one core, over
 the last 10 seconds (<em>DLL cost: measuring...</em> at first). Switch it on in the shortcut list if you want to see what the HUD costs, or
-to find out which panel to turn off on a slow PC. It moves and resizes in layout mode.</p>
+to find out which panel to turn off on a slow PC. It moves and resizes in layout mode. This box and the Benchmark also stay up out of the car.</p>
 <h3>Benchmark box</h3>
-<p>Off by default; turn it on in the shortcut list (Screen group), or <code>[Benchmark] Enabled=1</code>. The top graph shows FPS through the lap from the start/finish line, with time along the bottom and lap distance along the top: <span style="color:#ddd">white</span> is the rate frames actually reach the screen, blue is the CPU frame time and red the GPU frame time, both shown as FPS. A table in the graph's bottom-left corner gives each one's lap average and its 1% and 0.1% lows (the FPS your slowest 1% and 0.1% of frames fall to). Every frame of the current lap is a dot (they reset at the line); the outlined line is the average of all your finished laps this session at each point of the lap (updated at the line), so you can see whether this lap is above or below your usual frame rate there. The scale starts at 0 but squeezes the empty part below the slowest frames into a thin strip, marked with a break. The bottom graph is a frame-time histogram for the current lap, reset at the line, with earlier laps faint behind it: 0.01&nbsp;ms steps (shown as finely as the screen allows), height = how many of the lap's frames are there (no scale; it is the shape that counts), zoomed to where nearly all the frames are (20&nbsp;ms at most), with dotted lines at 60, 90, 120, 140, 144, 160 and 240&nbsp;FPS. This lap's frames are dots; the outlined line is the average distribution of your finished laps. Bands mark where the slowest 1% and 0.1% of the lap's frames lie, with dashed lines at each cut, matching the table's lows. Bins start at 0.1&nbsp;ms and get finer as the lap fills up. Click the histogram to switch it to FPS (0.1&nbsp;FPS steps) and back. Each frame shows there as a dot that fades within a second; the empty part below the fastest frames is squeezed the same way. A tall, narrow peak means smooth.</p>
+<p>Off by default; turn it on in the shortcut list (Screen group), or <code>[Benchmark] Enabled=1</code>. The top graph shows FPS through the lap from the start/finish line, with time along the bottom and lap distance along the top: <span style="color:#ddd">white</span> is the rate frames actually reach the screen, blue is the CPU frame time and red the GPU frame time, both shown as FPS. A table in the graph's bottom-left corner gives each one's lap average and its 1% and 0.1% lows (the FPS your slowest 1% and 0.1% of frames fall to). The lows read <em>--</em> until the lap has 1000 frames, and <em>&lt;20</em> below 20 FPS. The average lines and the distances appear after your first finished lap. Every frame of the current lap is a dot (they reset at the line); the outlined line is the average of all your finished laps this session at each point of the lap (updated at the line), so you can see whether this lap is above or below your usual frame rate there. The scale starts at 0 but squeezes the empty part below the slowest frames into a thin strip, marked with a break. The bottom graph is a frame-time histogram for the current lap, reset at the line: 0.01&nbsp;ms steps (shown as finely as the screen allows), height = how many of the lap's frames are there (no scale; it is the shape that counts), zoomed to where nearly all the frames are (20&nbsp;ms at most), with dotted lines at 60, 90, 120, 140, 144, 160 and 240&nbsp;FPS. This lap is drawn as dots, one for each step that has frames in it; the outlined line is the average distribution of your finished laps. Bands mark where the slowest 1% and 0.1% of the lap's frames lie, with dashed lines at each cut, matching the table's lows. Bins start at 0.1&nbsp;ms and get finer as the lap fills up. Click the histogram to switch it to FPS (0.1&nbsp;FPS steps) and back. The dots build up over the lap, and the bigger one is the newest frame; the empty part below the fastest frames is squeezed the same way. A tall, narrow peak means smooth.</p>
 <figure style="max-width:480px">
   <svg viewBox="0 0 400 260" role="img" aria-label="Benchmark box diagram">
     <rect width="400" height="260" fill="#3b4048"/>
@@ -2293,8 +2256,7 @@ to find out which panel to turn off on a slow PC. It moves and resizes in layout
 <!-- ============================================================ -->
 <h2 id="settings">Settings and files</h2>
 <p>Everything the shortcut list and layout mode change is saved automatically, once you are out of the car
-(back in the garage or at the monitor). What the plugin learns while you drive (best lap, braking points, fuel and
-tyre use, pit limit, shift points, track maps) is saved as you cross the line. Nothing is written to disk at
+(back in the garage or at the monitor). What the plugin learns while you drive (best lap, fuel and tyre use, pit limit, shift points, track maps) is saved as you cross the line. Nothing is written to disk at
 any other moment, so saving never costs you a frame. If the game crashes mid-stint, only that lap's learning and the
 layout or setting changes made since you got in are lost. Everything else (colours,
 thresholds, which stats show, hotkeys) is in <code>Bin64\Plugins\rF2SkrOverlayPublic.ini</code>. Edit it with the game
@@ -2302,7 +2264,7 @@ closed; new values take effect on the next start.</p>
 <p>The file lists every setting. When a new version brings new settings, the next start adds them to the file: at the end of their section, under a short comment, at their default values. Values you have set are never changed, so it is safe to edit the file and update.</p>
 <p>A few keys worth knowing: <code>[FuelSave] FuelBoxMode</code> picks the simple or advanced fuel box (also on the
 <strong>Fuel box</strong> knob setting). <code>[PedalTrace] SpinAxle</code> (0 = all wheels, 1 = rear, 2 = front),
-<code>SpinDeadzone</code> and <code>SpinFullScale</code> tune the wheelspin strip and speed-box tint; the driven axle
+<code>SpinDeadzone</code> and <code>SpinFullScale</code> tune the wheelspin strip (the speed-box tint has its own <code>[GearDisplay] SpinSlipThreshold</code> and <code>LockSlipThreshold</code>); the driven axle
 is normally worked out per car. If a setting cannot be saved, a one-off warning says so.</p>
 <figure>
   <svg viewBox="0 0 640 200" role="img" aria-label="How INI keys are named, and when data is saved">
@@ -2330,40 +2292,40 @@ is normally worked out per car. If a setting cannot be saved, a one-off warning 
   <figcaption>Reading the INI, and the only moments the plugin writes to disk.</figcaption>
 </figure>
 <h3>Tuning keys by panel</h3>
-<p>Every panel's colours, sizes and positions are in its own INI section, named as in the picture above. Boxes without <code>Background...</code> keys have <code>BoxColorR</code>/<code>G</code>/<code>B</code>/<code>A</code> for their background colour and opacity (A = opacity, 0 to 1); the gap box has <code>GapBoxBackgroundColorR/G/B/A</code> under <code>[RelativeTiming]</code> and the PB delta <code>BestBackgroundColorR/G/B/A</code> under <code>[LapDelta]</code>, so each can differ from the standings and the delta bar. Keys that change what a panel does, beyond those already described in its section:</p>
+<p>Every panel's colours, sizes and positions are in its own INI section, named as in the picture above. Boxes without <code>Background...</code> keys have <code>BoxColorR</code>/<code>G</code>/<code>B</code>/<code>A</code> for their background colour and opacity (A = opacity, 0 to 1); the gap box has <code>GapBoxBackgroundColorR/G/B/A</code> under <code>[RelativeTiming]</code> and the PB delta <code>BestBackgroundColorR/G/B/A</code> under <code>[LapDelta]</code>, so each can differ from the standings and the delta bar. Keys that change what a panel does, beyond those already described in its section (a value outside a key's limits is changed to the nearest allowed one):</p>
 <table>
   <tr><th style="width:26%">Section</th><th>Keys</th></tr>
-  <tr><td><code>[Shortcuts]</code></td><td><code>RotaryLeftXFraction</code>/<code>RotaryLeftYFraction</code>, <code>RotaryRightXFraction</code>/<code>RotaryRightYFraction</code> and <code>RotaryListScale</code> place the rotary lists (also dragged in layout mode); <code>KnobBoxCenterXFraction</code>/<code>YFraction</code>/<code>KnobBoxScale</code> the knob box; <code>StartupHintSeconds</code> the start-up hint; <code>EscapeButton1</code>/<code>EscapeButton2</code>/<code>EscapeHoldMs</code> Escape from the wheel; <code>ChatUpButton</code>/<code>ChatDownButton</code>/<code>ChatSendButton</code> quick chat; <code>ResetConfirmSeconds</code> the time to confirm "Delete personal best". Keyboard scan codes for the rF2 controls: <code>AbsUpKey</code>/<code>AbsDownKey</code>, <code>TcUpKey</code>/<code>TcDownKey</code>, <code>TcCutUpKey</code>/<code>TcCutDownKey</code>, <code>TcSlipUpKey</code>/<code>TcSlipDownKey</code>, <code>BiasForwardKey</code>/<code>BiasRearwardKey</code>, <code>FrontArbUpKey</code>/<code>FrontArbDownKey</code>, <code>RearArbUpKey</code>/<code>RearArbDownKey</code>, <code>FovUpKey</code>/<code>FovDownKey</code>, <code>SeatForeKey</code>/<code>SeatAftKey</code>, <code>SeatUpKey</code>/<code>SeatDownKey</code>, <code>HeadlightsKey</code>.</td></tr>
+  <tr><td><code>[Shortcuts]</code></td><td><code>RotaryLeftXFraction</code>/<code>RotaryLeftYFraction</code>, <code>RotaryRightXFraction</code>/<code>RotaryRightYFraction</code> and <code>RotaryListScale</code> place the rotary lists (also dragged in layout mode); <code>KnobBoxCenterXFraction</code>/<code>YFraction</code>/<code>KnobBoxScale</code> the knob box; <code>StartupHintSeconds</code> the start-up hint; <code>EscapeButton1</code>/<code>EscapeButton2</code>/<code>EscapeHoldMs</code> Escape from the wheel; <code>ChatUpButton</code>/<code>ChatDownButton</code>/<code>ChatSendButton</code> quick chat; <code>Enabled=0</code> turns off all hotkeys, the shortcut list, layout mode and the wheel controls, and every panel with a switch there is then always shown; <code>ResetConfirmSeconds</code> the time to confirm "Delete personal best". Keyboard scan codes for the rF2 controls: <code>AbsUpKey</code>/<code>AbsDownKey</code>, <code>TcUpKey</code>/<code>TcDownKey</code>, <code>TcCutUpKey</code>/<code>TcCutDownKey</code>, <code>TcSlipUpKey</code>/<code>TcSlipDownKey</code>, <code>BiasForwardKey</code>/<code>BiasRearwardKey</code>, <code>FrontArbUpKey</code>/<code>FrontArbDownKey</code>, <code>RearArbUpKey</code>/<code>RearArbDownKey</code>, <code>FovUpKey</code>/<code>FovDownKey</code>, <code>SeatForeKey</code>/<code>SeatAftKey</code>, <code>SeatUpKey</code>/<code>SeatDownKey</code>, <code>HeadlightsKey</code>.</td></tr>
   <tr><td><code>[Shortcuts]</code> (Moza KS)</td><td><code>MozaKsWheel</code> the Moza KS controls (0 = off), and the function of each control: <code>KsLeftButtonsFunction</code>, <code>KsRightButtonsFunction</code>, <code>KsLeftRotaryFunction</code>, <code>KsCentreRotaryFunction</code>, <code>KsRightRotaryFunction</code>.</td></tr>
-  <tr><td><code>[TrackAlerts]</code></td><td><code>RangeMeters</code> (how far ahead stopped cars are looked for), <code>StoppedKmh</code>, <code>SlowCornerFraction</code>, <code>GroupMeters</code>, <code>DwellSeconds</code>, <code>ShowSectorYellow</code>, <code>ShowPitLimitReminder</code>, <code>FlashWithinMeters</code> (a stopped car nearer than this flashes, 200), <code>ShowOthersPenalties</code>, <code>OthersPenaltySeconds</code>.</td></tr>
-  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>, <code>NumbersInDots</code>, <code>ShowNorth</code>, <code>ShowSectors</code>, <code>PlayerOwnColor</code>, <code>BackgroundAlpha</code>, <code>DeltaColourMode</code>, <code>DeltaSectorCount</code>, <code>DeltaAheadStrength</code>, <code>RotationDegrees</code>, <code>Mirror</code>, <code>LateralEnabled</code>/<code>LateralFlip</code>, <code>UseTrackAiw</code> (map from the track's AI path), <code>ShowPitLane</code>.</td></tr>
+  <tr><td><code>[TrackAlerts]</code></td><td><code>Enabled</code>, <code>RangeMeters</code> (how far ahead stopped cars are looked for), <code>StoppedKmh</code>, <code>SlowCornerFraction</code>, <code>GroupMeters</code>, <code>DwellSeconds</code>, <code>ShowSectorYellow</code>, <code>ShowPitLimitReminder</code>,  <code>ShowOthersPenalties</code>, <code>OthersPenaltySeconds</code>.</td></tr>
+  <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>, <code>NumbersInDots</code>, <code>ShowNorth</code>, <code>ShowSectors</code>, <code>PlayerOwnColor</code>, <code>BackgroundAlpha</code>, <code>DeltaColourMode</code>, <code>DeltaSectorCount</code>, <code>DeltaAheadStrength</code>, <code>RotationDegrees</code>, <code>Mirror</code>, <code>LateralEnabled</code> (cars side by side where they are side by side on the road; 0 = all on the middle line), <code>LateralFlip</code> (1 swaps the sides if they look mirrored), <code>UseTrackAiw</code> (map from the track's AI path), <code>ShowPitLane</code>.</td></tr>
   <tr><td><code>[FrameLatency]</code></td><td>Which stats the frame-time box shows: <code>ShowFps</code>, <code>ShowFpsRange</code>, <code>ShowFrameTime</code>, <code>ShowCpuFrameTime</code>, <code>ShowGpuFrameTime</code>, <code>ShowDisplayLatency</code>, <code>ShowInputLagEstimate</code>, <code>ShowGpuPower</code>, <code>ShowPluginRam</code>, <code>ShowProcessRam</code>, <code>ShowPcRam</code>, <code>ShowVram</code>, <code>ShowReplay</code>; where it sits: <code>AlignTop</code>, <code>AlignBottomRightCorner</code>.</td></tr>
-  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>, <code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>, <code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code> (when a car turns red and lights a side bar), <code>UseCarModel</code>, <code>CarOutline</code>, <code>UseRealCarSize</code>, <code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>, <code>FootprintBufferMeters</code>, <code>DangerFlashEnabled</code>, <code>SideBarMaxClosingSpeedMps</code>, <code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>, <code>SideBarFadeToGreenEnabled</code>, <code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>, <code>ShowRoad</code>, <code>RoadAlpha</code>, <code>RoadEdgeAlpha</code>.. Fine shading: <code>SideBarTooCloseMetersMax</code>/<code>SideBarTooCloseFlashHzMax</code> (the far end of the too-close flash), <code>DangerFlashPeriodSeconds</code>/<code>DangerFlashMaxAlpha</code> (speed and strength of the danger flash), <code>SideBarOpacityMultiplier</code>, <code>SideBarInnerEdgeAlpha</code>, <code>SideBarVerticalEndFade</code>, <code>SideBarVerticalFadeGamma</code>, <code>SideBarWidthEndTaper</code> (how the side bars fade), <code>CarCornerRadiusMeters</code> (rounding of the drawn cars)</td></tr>
-  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>AbsDetection</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>/<code>TyreLockupFadeSeconds</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (how early the shift cue fires: learned from you, or fixed), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>IdleFadeSeconds</code>, <code>ShowShiftStats</code>, <code>RevLimiterRpmFraction</code> (the shift point before you set one, default 96% of max RPM), <code>AbsTcThreshold</code> (how far below your pedal the car's brake or throttle must be cut before ABS or TC lights, default 5%), <code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code> (how long a lock or spin must last before the speed box tints, and the least time the tint stays), <code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code> (which shift reactions count), <code>SpeedEnabled</code> (0 hides the speed box), <code>ShowPenaltyKind</code> (penalty kind and reason from the replay).</td></tr>
+  <tr><td><code>[Radar]</code></td><td><code>Enabled</code>, <code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>, <code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code> (when a car turns red and lights a side bar), <code>UseCarModel</code>, <code>CarOutline</code>, <code>UseRealCarSize</code>, <code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>, <code>FootprintBufferMeters</code>, <code>DangerFlashEnabled</code>, <code>SideBarMaxClosingSpeedMps</code>, <code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>, <code>SideBarFadeToGreenEnabled</code>, <code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>, <code>ShowRoad</code>, <code>RoadAlpha</code>, <code>RoadEdgeAlpha</code>.. Fine shading: <code>SideBarTooCloseMetersMax</code>/<code>SideBarTooCloseFlashHzMax</code> (the highest values the too-close sliders in layout mode can reach), <code>DangerFlashPeriodSeconds</code>/<code>DangerFlashMaxAlpha</code> (speed and strength of the danger flash), <code>SideBarOpacityMultiplier</code>, <code>SideBarInnerEdgeAlpha</code>, <code>SideBarVerticalEndFade</code>, <code>SideBarVerticalFadeGamma</code>, <code>SideBarWidthEndTaper</code> (how the side bars fade), <code>CarCornerRadiusMeters</code> (rounding of the drawn cars)</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>AbsDetection</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (how early the shift cue fires: learned from you, or fixed), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>IdleFadeSeconds</code>, <code>ShowShiftStats</code>, <code>RevLimiterRpmFraction</code> (the shift point before you set one, default 96% of max RPM), <code>AbsTcThreshold</code> (how far below your pedal the car's brake or throttle must be cut before ABS or TC lights, default 5%), <code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code> (how long a lock or spin must last before the speed box tints, and the least time the tint stays), <code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code> (which shift reactions count), <code>SpeedEnabled</code> (0 hides the speed box), <code>ShowPenaltyKind</code> (penalty kind and reason from the replay).</td></tr>
   <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code> (the optional PIT box), <code>SpeedLimitKmh</code>, <code>OverLimitFarKmh</code>, <code>ShowLimitAndDelta</code>.. <code>OverLimitFlashPeriodSeconds</code>: how fast it flashes when over the limit</td></tr>
-  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>, <code>SpinDeadzone</code>/<code>SpinFullScale</code>, <code>SpinAxle</code>, <code>SlipIntensityMultiplier</code>, <code>IdleFadeSeconds</code>, <code>WindowSeconds</code> (3 to 20), <code>ShowAbsTcColour</code>, <code>ShowAbsTcLine</code>, <code>AbsTcMinGap</code>, <code>LineThickness</code>, <code>LineSmoothing</code>, <code>ResultLineThickness</code>, <code>FillAlpha</code>, <code>IdleFade</code>, <code>ValueTextSize</code>, <code>WidthFraction</code>/<code>HeightFraction</code>, <code>MinSpeedMetersPerSec</code> (no slip marks below this speed, 2 m/s).. <code>PointSpacingPixels</code>: how far apart the points of the lines are (smaller = more detail)</td></tr>
-  <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>, <code>AutoBarWindowEnabled</code>, <code>BarWindowMaxSeconds</code>, <code>FreezeAfterLineSeconds</code>, <code>TrendWindowSeconds</code>, <code>BarColorFadeSeconds</code>, <code>DrsScale</code>; strip: <code>SegmentCount</code>, <code>UseSessionReference</code>, <code>AccelLineEnabled</code>, <code>MatchDeltaBarWidth</code>, <code>ScaleStepKmh</code>/<code>ScaleStepCount</code> (the steps of the colour scale), <code>ShowScaleLabels</code>, <code>NeutralDeadbandKmh</code> (smaller differences stay uncoloured).</td></tr>
+  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>, <code>SpinDeadzone</code>/<code>SpinFullScale</code>, <code>SpinAxle</code>, <code>SlipIntensityMultiplier</code>, <code>IdleFadeSeconds</code>, <code>WindowSeconds</code> (3 to 20), <code>ShowAbsTcColour</code>, <code>ShowAbsTcLine</code>, <code>AbsTcMinGap</code>, <code>LineThickness</code>, <code>LineSmoothing</code>, <code>ResultLineThickness</code>, <code>FillAlpha</code>, <code>IdleFade</code>, <code>ValueTextSize</code>, <code>WidthFraction</code>/<code>HeightFraction</code>, <code>MinSpeedMetersPerSec</code> (no slip marks below this speed, 2 m/s).. <code>PointSpacingPixels</code>: how far apart the lock and spin marks are (smaller = more detail)</td></tr>
+  <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>, <code>AutoBarWindowEnabled</code>, <code>BarWindowMaxSeconds</code>, <code>FreezeAfterLineSeconds</code>, <code>TrendWindowSeconds</code>, <code>BarColorFadeSeconds</code>, <code>DrsScale</code>; strip: <code>SegmentCount</code>, <code>UseSessionReference</code>, <code>AccelLineEnabled</code>.</td></tr>
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>, <code>MinPointSpacingMeters</code>, <code>MinSpeedDropKmh</code>, <code>LeadTimeSeconds</code>, <code>AdaptiveLeadTimeEnabled</code>, <code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>, <code>ShowReactionStats</code>, <code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>.</td></tr>
-  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (when the fuel rows turn orange), <code>TyreFreezeAfterLineSeconds</code>, <code>FuelShowLapsLeft</code>, <code>TyreShowLapsLeft</code>, <code>TyreMinPercent</code>.. <code>TyreLowVsRaceAlpha</code>/<code>TyreCriticalVsRaceAlpha</code>: strength of the low / critical tyre-wear tint</td></tr>
+  <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (when the fuel rows turn orange), <code>TyreFreezeAfterLineSeconds</code>, <code>FuelShowLapsLeft</code>, <code>TyreShowLapsLeft</code>, <code>TyreMinPercent</code>.</td></tr>
   <tr><td><code>[RelativeTiming]</code></td><td><code>VisibleCars</code>, <code>ShowTyre</code>, <code>ShowTyreIcon</code>, <code>ShowGridGain</code>, <code>ShowPitStops</code>, <code>PitTimeMode</code> (0 pit lane time, 1 standing time), <code>ShowPenalties</code>, <code>ShowPenaltyKind</code>, <code>ShowDamage</code>, <code>ShowClass</code>, <code>DimOtherClasses</code>, <code>ShowClassLine</code>, <code>ShowLastFlyingLap</code>, <code>OwnClassOnly</code>, <code>TimeDecimals</code>, <code>ShowCarNumber</code>, <code>ShowPitLaps</code>, <code>ShowGapBox</code>, <code>PositionChangeHoldSeconds</code> (how long a row flashes after a position change), <code>PositionChangeDebounceSeconds</code> (how long a new place must hold before it counts, default 1 s), <code>RaceTrackOrder</code>, <code>TrackRelativeThresholdSeconds</code>.. <code>PositionGainAlpha</code>/<code>PositionLossAlpha</code>: strength of the row flash when a place is gained or lost</td></tr>
-  <tr><td><code>[TyreTemps]</code></td><td>When a corner starts and ends: <code>CornerEnterG</code>/<code>CornerExitG</code> (0.5 / 0.3 g sideways), <code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>, <code>TailSeconds</code> (temperatures still tracked after it), <code>MinCornerSeconds</code> (shorter ones are ignored); colours: <code>BarColdC</code>/<code>BarHotC</code> (70 / 100 &deg;C), <code>BarMinRangeC</code> (the smallest range the bar heights are stretched over); <code>SwapInsideOutside</code> if inside and outside look mirrored. <code>ShowMeans</code> (mean temperature beside each tyre, on by default), <code>ShowCarcass</code>, <code>LiveValues</code>.</td></tr>
+  <tr><td><code>[TyreTemps]</code></td><td>When a corner starts and ends: <code>CornerEnterG</code>/<code>CornerExitG</code> (0.5 / 0.3 g sideways), <code>EnterHoldSeconds</code>/<code>ExitHoldSeconds</code>, <code>TailSeconds</code> (temperatures still tracked after it), <code>MinCornerSeconds</code> (shorter ones are ignored); colours: <code>BarColdC</code>/<code>BarHotC</code> (70 / 100 &deg;C), <code>BarMinRangeC</code> (the smallest range the bar heights are stretched over); <code>SwapInsideOutside</code> if inside and outside look mirrored. <code>ShowMeans</code> (beside each tyre: 0 off, 1 mean, 2 hottest and coolest zone), <code>ShowCarcass</code>, <code>LiveValues</code>.</td></tr>
   <tr><td><code>[FfbLevel]</code></td><td>The strength box: <code>Enabled</code>, <code>Vertical</code> (1 = upright, with the spread of forces; 0 by default).</td></tr>
   <tr><td><code>[FfbGraph]</code></td><td><code>ClipLevel</code> (force counted as clipping, default 99.5%), <code>ClipFadeSeconds</code> (the red line's fade), <code>MinPercent</code>/<code>MaxPercent</code> (vertical scale), <code>BandsPerDecade</code>, <code>Realtime</code>, <code>WindowSeconds</code>, <code>ShowLapAverage</code>.</td></tr>
   <tr><td><code>[Updates]</code></td><td><code>CheckForUpdates</code>.</td></tr>
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code> (the per-box rate and cost labels).</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>.</td></tr>
   <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>: how often the background measurements (frame stats, GPU power, RAM) update, default 2.</td></tr>
-  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>, <code>GridMinorPixels</code>, <code>GridMajorPixels</code>: the snap grid shown in layout mode; <code>NewCarTiled</code> (a new car starts with every box on, side by side).. <code>GridMinorAlpha</code>/<code>GridMajorAlpha</code>/<code>GridCenterAlpha</code>: how visible the grid lines are</td></tr>
+  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>, <code>GridMinorPixels</code>, <code>GridMajorPixels</code>: the grid lines shown in layout mode (a visual guide; boxes do not snap to them); <code>NewCarTiled</code> (a new car starts with every box on, side by side).. <code>GridMinorAlpha</code>/<code>GridMajorAlpha</code>/<code>GridCenterAlpha</code>: how visible the grid lines are</td></tr>
   <tr><td><code>[GForce]</code></td><td><code>Enabled</code>, <code>MaxG</code> (outer ring, 3 g), <code>ShowTrail</code>, <code>TrailSeconds</code>, <code>ShowRingLabels</code>, <code>TrailLine</code>, <code>TrailWidth</code>, <code>GridWidth</code>, <code>SmoothMs</code>, <code>ShowPeakText</code>, <code>ShowAxisLabels</code>, <code>VerticalRangeG</code>, <code>VerticalOffsetG</code>, <code>ShowVertical</code>, <code>PeakHoldSeconds</code>, <code>PeakDecayGPerSecond</code>.</td></tr>
   <tr><td><code>[WearSpread]</code></td><td><code>Enabled</code>.</td></tr>
   <tr><td><code>[SessionMults]</code></td><td><code>Enabled</code> (default 1), <code>CenterXFraction</code> (0.85), <code>CenterYFraction</code> (0.47), <code>Scale</code> (1.0).</td></tr>
   <tr><td><code>[LastLap]</code></td><td><code>Enabled</code>, <code>ShowSeconds</code> (big banner, 4 s), <code>KeepSmall</code>.</td></tr>
   <tr><td><code>[Text]</code></td><td><code>Font</code>, <code>FontWeight</code> (also in the shortcut list), and the text background keys.</td></tr>
-  <tr><td><code>[CoverBox]</code></td><td><code>Count</code>, <code>Grey</code>, <code>Alpha</code>, <code>CornerRadiusPixels</code>.</td></tr>
+  <tr><td><code>[CoverBox]</code></td><td><code>Count</code>, <code>Grey</code>, <code>Alpha</code>.</td></tr>
   <tr><td><code>[DrsCue]</code></td><td><code>GapMs</code> (gap between the DRS beeps), <code>BeepFrequencyHz</code>, <code>BeepDurationMs</code>.</td></tr>
 </table>
 <h3>Learned data per car</h3>
-<p>Best laps, braking points, fuel figures, fuel and tyre profiles, pit limit and shift points are saved per car model
+<p>Best laps, fuel figures, fuel and tyre profiles, pit limit and shift points are saved per car model
 and track (two different GT3 cars no longer share one PB). The car model is the vehicle folder rFactor 2 reports
 through its own web interface on your PC (port 5397); if that is switched off, the car's entry name is used. The first
 time a car has no file, it starts from the older per-class file, which is left untouched. Deleting the PB leaves a
@@ -2378,11 +2340,11 @@ shows. To switch it off, turn off <strong>Update check</strong> in the on/off li
 <code>CheckForUpdates=0</code> under <code>[Updates]</code> in the INI.</p>
 <h3>Layouts per car</h3>
 <p>Which panels are shown, where they sit and how big they are is remembered separately for each car model, whatever its number or livery. The first
-time you drive a new car, every box is switched on, laid out side by side at the largest size that fits, so you can pick the
+time you drive a new car, every box is switched on (the braking-point beep stays as it was), laid out side by side at the largest size that fits, so you can pick the
 ones you want and arrange them in layout mode (<code>[Layout] NewCarTiled=0</code> starts it from your current layout
 instead); after that, getting into a car brings back the layout
 you last used in it. An update of the HUD keeps your layouts: the first time you drive a car after it, a message names any
-boxes that are new since its layout was saved (one still at its built-in place is moved if it lies on another box). The fuel stint length and the tyre-wear target and time are saved with the layout, so each car keeps its own, and so are the cover boxes' count, shade and opacity. The knob setting box, the message box and the wheel menus have their own place and size per car too; quick chat, the shortcut list and the layout mode banner have one place for all cars.</p>
+boxes that are new since its layout was saved (one still at its built-in place is moved if it lies on another box). The fuel stint length and the tyre-wear target and time are saved with the layout, so each car keeps its own, and so are the cover boxes' count, shade and opacity. The knob setting box, the message box and the wheel menus have their own place and size per car too; quick chat, the shortcut list and the layout mode banner have one place for all cars. The last lap notice's on/off and the brake temps columns are the same for all cars too.</p>
 <p>When you get into a car, a message says which layout is in use for 6 s: <em>&lt;car&gt;: saved HUD layout loaded</em>,
 <em>HUD layout loaded. New boxes: ...</em> or, the first time, <em>New car: &lt;car&gt; -- all boxes on, arrange them in
 layout mode</em> (with <code>NewCarTiled=0</code>: <em>New car: &lt;car&gt; -- HUD layout now saved per car</em>).</p>
@@ -2405,8 +2367,7 @@ layout mode</em> (with <code>NewCarTiled=0</code>: <em>New car: &lt;car&gt; -- H
   </svg>
   <figcaption>A car's first layout: everything tiled, ready to be closed or dragged into place.</figcaption>
 </figure>
-<p><strong>HUD layouts window.</strong> Click <em>&gt;&gt; HUD layouts (reset to tiled / use saved)</em> at the bottom
-of the shortcut list (SCREEN group). Layout mode switches on and a window lists:</p>
+<p><strong>HUD layouts window.</strong> Click <em>&gt;&gt; HUD layouts (reset to tiled / use saved)</em> in the shortcut list (the last row of the SCREEN group). Layout mode switches on and a window lists:</p>
 <ul>
   <li><em>Reset to tiled (every box on, side by side)</em>: every box back on, laid out side by side, as for
   a new car. Close what you do not want and drag the rest into place.</li>
@@ -2414,7 +2375,7 @@ of the shortcut list (SCREEN group). Layout mode switches on and a window lists:
   that was only known by its class). <em>(this car)</em> marks the one in use. Click <em>Use</em> and that layout is
   copied onto the car you are in and saved for it; the original stays as it was. Your stint length and tyre targets are not changed.</li>
 </ul>
-<p>A message confirms it: <em>HUD layout reset: every box on, side by side -- close what you do not want</em>, or
+<p>A message confirms it: <em>HUD layout reset: every box on -- close what you do not want</em>, or
 <em>HUD layout of &lt;car&gt; now used for this car</em>.</p>
 <figure style="max-width:480px">
   <svg viewBox="0 0 400 170" role="img" aria-label="The HUD layouts window">
@@ -2442,15 +2403,15 @@ of the shortcut list (SCREEN group). Layout mode switches on and a window lists:
   <tr><td><code>rF2SkrOverlayPublic.ini</code></td><td>All settings and panel positions.</td></tr>
   <tr><td><code>rF2SkrOverlayPublic_Layouts.ini</code></td><td>Each car's own layout: which panels are shown and where they sit, plus its fuel stint length and tyre-wear target.</td></tr>
   <tr><td><code>rF2SkrOverlayPublic_TrackMaps\</code></td><td>Recorded track maps, one per circuit.</td></tr>
-  <tr><td><code>FuelStats\</code></td><td>Learned fuel consumption per car and track.</td></tr>
+  <tr><td><code>FuelStats\</code></td><td>Learned fuel consumption per car and track, and where on the lap the car uses its fuel and wears each tyre.</td></tr>
   <tr><td><code>PitLimits\</code></td><td>Learned pit-lane speed limit per car and track.</td></tr>
   <tr><td><code>PitLaneLimits\</code></td><td>The pit-lane speed limit you set per track (saved once you are out of the car).</td></tr>
-  <tr><td><code>BestLaps\</code></td><td>Your all-time best lap per car and track, for the delta bar, the braking-point beep's points, and your ten fastest out laps (<code>.outlaps</code>).</td></tr>
+  <tr><td><code>BestLaps\</code></td><td>Your all-time best lap per car and track, for the delta bar, and your ten fastest out laps (<code>.outlaps</code>).</td></tr>
   <tr><td><code>ShiftTargets\</code></td><td>Your shift point and the cue's learned timing per gear, one file per car entry.</td></tr>
   <tr><td><code>ShiftPoints\</code></td><td>Older per-class shift points; only read to start a car that has no ShiftTargets file yet.</td></tr>
 </table>
 <p>The log is <code>Bin64\rF2SkrOverlayPublic.log</code>. The previous run's log is kept as
-<code>rF2SkrOverlayPublic.prev.log</code>. Send these if you report a problem.</p>
+<code>rF2SkrOverlayPublic.prev.log</code>. Send these if you report a problem. After three internal errors the HUD switches itself off until you restart the game; the game keeps running, and the log says so.</p>
 <h3>Text font</h3>
 <p>Two rows near the bottom of the shortcut list change the font used for all the overlay's text. Click
 <strong>Text font</strong> to cycle through Auto, Consolas, DejaVu Sans Mono, Lucida Console and Courier New, and
@@ -2459,6 +2420,7 @@ of the shortcut list (SCREEN group). Layout mode switches on and a window lists:
 installed. That is the case when running the game on Linux through Steam (Proton), where Consolas, Lucida Console and
 Courier New are usually missing too, so picking them shows DejaVu Sans Mono instead. If the text looks thin or hard to
 read, try Normal or Bold.</p>
+<p>Accented letters are shown without the accent (&eacute; as e). Letters of other alphabets, such as Cyrillic or Chinese, are left out.</p>
 <h3>Optional diagnostic logging</h3>
 <p>Off by default. Turn these on in the INI only if asked to, because they make the log much larger:</p>
 <ul>
@@ -2474,20 +2436,34 @@ read, try Normal or Bold.</p>
 <h2 id="changes">Changes in this version</h2>
 <h3>Added</h3>
 <ul>
-  <li><strong>Background colour and opacity for every box</strong>: the boxes that had a fixed grey background now have <code>BoxColorR/G/B/A</code>, also under <em>All settings</em> in the box's settings window. The gap box and the PB delta have their own, apart from the standings and the delta bar (see <a href="#settings">Settings</a>).</li>
-  <li><a href="#map"><strong>Track map</strong></a>: <code>NumbersInDots=1</code> puts each car's position inside its dot; your own car is black with a white number.</li>
+  <li><a href="#buttonlog"><strong>Button log</strong></a>: a box with the wheel buttons you just pressed and what rFactor 2 has on each. Off by default.</li>
+  <li><a href="#settings"><strong>HUD layouts window</strong></a>: put every box back side by side, or copy a saved layout onto the car you are in.</li>
 </ul>
 <h3>Changed</h3>
 <ul>
-  <li><a href="#stint"><strong>Tyre wear target</strong></a>: shorter header, never wider than the four tyre boxes.</li>
-  <li><a href="#stint"><strong>Fuel save</strong></a>: the box is much narrower, as wide as its text needs. <em>Stint target</em> and <em>Race left + 1 lap</em> no longer show laps. <em>Fuel for last stop</em> is now <em>Fuel to add</em>.</li>
-  <li><a href="#map"><strong>Track map</strong></a>: the box takes the track's shape, without empty bands above and below.</li>
+  <li><a href="#settings"><strong>Layouts per car</strong></a>: an update keeps your layout, and a message names the boxes that are new. Every box is switched on or off per car, and the knob box, message box and wheel menus are placed per car too. All numbers of a car share one layout. A new car starts with the boxes as large as they fit.</li>
+  <li><a href="#map"><strong>Track map colours</strong></a>: against your personal or session best the map is green and red only. Purple shows only against the session's fastest lap.</li>
+  <li><a href="#delta"><strong>Lap delta</strong></a>: the SB and PB numbers stand still for 5 seconds after the line (was 3), then follow the new lap. If you already have an INI, set <code>[LapDelta] FreezeAfterLineSeconds=5</code>.</li>
+  <li><a href="#relative"><strong>Last flying lap</strong></a>: the countdown in qualifying goes by your fastest saved out lap for that car and track, with 5 seconds taken off while you are in the pits. Before, it was often far too short.</li>
+  <li><a href="#relative"><strong>Standings</strong></a>: the box is only as tall as the cars in it, up to <em>cars shown</em>. The class line above the table is off by default (<code>ShowClassLine</code>).</li>
+  <li><a href="#pedals"><strong>Pedal trace</strong></a>: <code>WindowSeconds</code> is now real seconds, so the lines move faster. Set 14 for the old picture.</li>
+  <li><a href="#controls"><strong>Hotkeys</strong></a>: <code>Ctrl+X</code> in the INI means Ctrl without Shift, and keys only count while rFactor 2 is the window in front.</li>
+  <li><a href="#fueltyre"><strong>Fuel</strong></a>: <em>Laps Left at Line</em> is now <em>Fuel Laps at Line</em>. Fuel save says which rows go by your last lap.</li>
+  <li><strong>Smaller ones</strong>: brake temps show C or F; long messages wrap onto more lines; the knob strip no longer covers the shortcut list; layout mode controls sit on small dark panels in a free spot.</li>
 </ul>
 <h3>Fixed</h3>
 <ul>
-  <li>The settings window did not open for small boxes such as the tyre wear spread: a click on a corner square without dragging opens it now.</li>
-  <li><strong>LAST LAP</strong> came up at a rolling start (seen on an oval) and stayed all race. Nothing is checked now until the green flag.</li>
-  <li><strong>Lap delta</strong> showed wild numbers on the pace laps; it stays empty until the green flag.</li>
+  <li><strong>Lap delta</strong>: the numbers jumped about just after the line; a best lap in which the car had rolled backwards was lost after a restart.</li>
+  <li><strong>Pedal trace</strong>: letting go of the brake was marked as ABS.</li>
+  <li><strong>Standings</strong>: laps left for a lapped car; an empty band at the bottom; missing rows for lapping cars or your class leader in a short table.</li>
+  <li><strong>Fuel</strong>: too many laps to the finish in lap races led by a faster class and in timed races that turned wet. The red of a shortage could turn white. The first lap of a race no longer counts for fuel and tyre averages.</li>
+  <li><strong>Warnings</strong>: fuel and tyre warnings no longer repeat while you sit on the limit; <strong>LAST LAP</strong> now shows for lapped cars and slower classes.</li>
+  <li><strong>Tyres, brakes and engine</strong>: the wear spread dot stood still after the first lap; a lap joined halfway counted as a whole lap in brake temps; the Cupra had another car's brake colours; engine temps could stay amber after a cold start.</li>
+  <li><strong>Track map</strong>: random red and green on fast straights; a map near a screen edge moved after getting back into the car; a track downloaded while the game was running got a recorded map instead of its own layout.</li>
+  <li><strong>Radar</strong>: cars with other body parts, or downloaded while the game was running, got the wrong shape.</li>
+  <li><strong>Weather</strong>: a track with <em>Spain</em> in its name got the weather of Spa; one failed check wiped the forecast.</li>
+  <li><strong>Other boxes</strong>: Tyre lockup and Shift stats vanished when <em>Gear + speed</em> was hidden; the pit limit and the radar road could stay on the previous track's; Quick chat said <em>Sent</em> when nothing was sent; the G-force trail of the last stint stayed.</li>
+  <li><strong>Saving</strong>: a failed save is tried again and no longer stops the others; a slider's value was lost if the shortcut list closed while you dragged it.</li>
 </ul>
 
 <h2 id="licence">Source code and licence</h2>

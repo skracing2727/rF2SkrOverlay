@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 27.01.01.1
 
 ### Added
 - **Button log** (off by default): a box listing the wheel buttons you just pressed and what rFactor 2 has on
@@ -37,6 +37,7 @@
   lines now move faster; set 14 to get the old picture back.
 
 ### Fixed
+- **Guide**: checked line by line against the program; about 70 statements and a dozen pictures corrected, and many missing details added.
 - **Lap delta**: the numbers jumped about just after the line: they did not hold after a lap without a time (cut, pits), and
   shook for a few seconds because the jump from the old lap to the new one was read as time lost or won.
 - **Pedal trace**: letting go of the brake was marked as ABS.
