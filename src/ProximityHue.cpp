@@ -406,6 +406,9 @@ void ProximityHue::Draw(Renderer& renderer, int screenWidth, int screenHeight, c
         BarVerticalShape(cfg, c.forwardM, BarAlpha(cfg, c.lateralM) * c.fade * cfg.sideBarOpacityMultiplier,
                          aTop, aBottom, wTop, wBottom, dimTop, dimBottom);
 
+        if (c.onLeft) renderer.NoteArea(0.0f, 0.0f, barW, screenH, "#sidebar");
+        else renderer.NoteArea(edge - barW, 0.0f, edge, screenH, "#sidebar");
+
         if (tooCloseFlashOn || !cfg.sideBarFadeToGreenEnabled)
         {
             // Flat single colour across the whole bar -- either the alert

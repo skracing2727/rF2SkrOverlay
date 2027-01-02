@@ -767,7 +767,13 @@ void FuelStore::OnScoring(const ScoringInfoV01& info)
     m_wasInPits = inPits;
     m_state.inPits = inPits;
     m_state.inGarage = player->mInGarageStall != 0;
+    if (m_state.inGarage && m_state.fuelLoad > 0.0) m_state.garageFuel = m_state.fuelLoad;
+    // Counted as made once fuel has gone in, not only when the game counts it
+    // (that can be as late as the pit exit).
     m_state.pitStopsDone = player->mNumPitstops;
+    if (player->mInPits && !m_state.inGarage && player->mNumPitstops == m_pitStopsAtEntry
+        && m_state.fuelLoad > m_pitFuelAtEntry + 0.5)
+        ++m_state.pitStopsDone;
 
     // Before the green (gridwalk, formation lap) the stint keeps starting
     // now, so the pre-race minutes do not count towards it (review F3).

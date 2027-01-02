@@ -24,14 +24,15 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 |---|---|---|---|---|
 | B1 | Every box can be dragged and resized in the game, with the corner squares only (the pedal trace also has side handles for its width) | 09-03, 11-22 | `Layout` | built |
 | B2 | A layout per car, by car model, not by class | 11-24, 12-14 | `CarLayout` | built |
-| B2b | All numbers of a car share one layout | 12-30 | `CarLayout` | not built yet |
-| B2a | The knob setting box, the message box and the wheel menu are placed and sized per car too | 12-30 | `CarLayout` | not built yet |
+| B2b | All numbers of a car share one layout | 12-30 | `CarLayout` | built |
+| B2a | The knob setting box, the message box and the wheel menu are placed and sized per car too | 12-30 | `CarLayout` | built |
 | B3 | **An update never resets or moves a saved layout** (was: tiled again after each build, 12-20) | 12-22 | `CarLayout` | built |
 | B4 | A car never seen before: all boxes on, tiled | 12-03, 12-20 | `Layout`, `CarLayout` | built |
 | B5 | Any saved layout can be chosen for the present car | 12-20 | HUD layouts window | built, not driven since 12-22 |
 | B6 | Boxes snap to the edges, never leave the screen, never change size by themselves; nothing moves by itself | 12-01, 12-14 | `Layout` | built |
 | B7 | While dragging, the other boxes are plain shapes without borders | 12-14 | `Layout` | built |
 | B8 | A settings window per box, changes seen at once, no restart | 12-14 | `SettingsBox` | built |
+| B8a | A floating note says what the mouse is on, for every part of the HUD; never while driving | 01-02 | `HoverHelp` | built |
 | B9 | Background colour and opacity per box | 12-16 | `Config::Box` | built |
 | B10 | Layout mode shows only boxes that are on | 11-27 | `Layout` | built |
 | B11 | The INI lists every setting, also in old files | 12-06 | `Config::AddMissingKeys` | built |
@@ -60,7 +61,7 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | D6 | Braking-point beep, off by default, fixed lead of 0.3 s, only for stops that lose 50 km/h or more | 09-03, 10-29 | `BrakeCue` | built |
 | D7 | Brake bias as 55F/45R with one decimal; a change shown for 10 s | 11-29, 12-15 | `FuelTyrePanel` | built |
 | D8 | Lap delta bar: two colours, colour says whether it grows or shrinks | 09-05 | `LapDelta` | built |
-| D10a | SB and PB delta stand still for 5 s after the line with the finished lap's result, then show the new lap | 12-30 | `LapDelta` | in source, not built |
+| D10a | SB and PB delta stand still for 5 s after the line with the finished lap's result, then show the new lap | 12-30 | `LapDelta` | built |
 
 ## E. Standings, radar, map
 
@@ -80,8 +81,8 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 | E12 | Map box has the track's shape; numbers in the dots | 12-17 | `TrackMap` | built; the numbers are off by default |
 | E13 | Stopped cars ahead: under 40 km/h, cars within 150 m are one warning, steady, no beep | 11-23, 11-25 | `TrackAlerts` | built |
 | E14 | LAST LAP notice without a sound; not in a timed race before time is up | 12-03, 12-10 | `LastLap` | built, not driven |
-| E15 | Last flying lap countdown in the last 5 minutes of qualifying; from the garage, by the fastest out lap on record, with a 5 s margin | 12-13, 12-30 | `LastFlyer` | built; the correction of 12-30 not built yet |
-| E16 | Standings only as tall as the cars in it, up to "cars shown"; no class line | 12-30 | `RelativeTiming` | not built yet |
+| E15 | Last flying lap countdown in the last 5 minutes of qualifying; from the garage, by the fastest out lap on record, with a 5 s margin | 12-13, 12-30 | `LastFlyer` | built |
+| E16 | Standings only as tall as the cars in it, up to "cars shown"; no class line | 12-30 | `RelativeTiming` | built |
 
 ## F. Fuel, tyres, weather
 
@@ -89,8 +90,13 @@ State: **built** · **partly** · **not built** · **rule** (a way of working). 
 |---|---|---|---|---|
 | F1 | Fuel green when it lasts the race, amber within one lap, red when short | 11-24 | `FuelTyrePanel` | built |
 | F2 | Fuel target for a stint length, ends at the race end plus one lap | 11-16, 12-12 | `FuelSave` | built |
+| F2a | Advanced fuel box shows the expected total stint length (driven + fuel lasts) | 2027-01-02 | `FuelSave` | built |
+| F2b | Race length to set for practice: race fuel, stops and fuel per stop, starting on the setup's fuel; ignored in a real race | 2027-01-02 | `FuelSave`, `FuelStore` | built |
+| F2c | Planned stops: the setting is the total for the race, start to end, and the box shows the stops remaining; never raised by the HUD; says what to save per lap when it does not fit; 0 = worked out | 2027-01-02 | `FuelSave` | built |
+| F2d | Pit window: between which laps one stop gets you to the end, for fuel (fuel box) and for tyres (tyre wear box), with a tyre mark on the fuel bar; also in practice with a race length | 2027-01-02 | `PitWindow`, `FuelSave`, `TyreSave` | built |
 | F3 | Fuel and tyre targets remembered per car | 11-28 | `CarLayout` | built |
 | F4 | Tyre wear target: minutes and percent | 11-17 | `TyreSave` | built |
+| F4a | Tyre wear target: choice of one box per tyre or one box per value with the tyres in its corners; laps and time remaining on one line, or one of them by choice in the second view; no repeated words; tyre life as a bar with fixed colours (red to 25 %, orange to 50 %, yellow to 80 %, green above) and a white line at the life predicted for the end of the set's time; "Target", not "Max/lap"; last lap as over / under its target | 2027-01-02 | `TyreSave` | built |
 | F5 | Four circles for the tyres, F1 colours for compounds | 11-14, 12-03 | `TyreStore`, `RelativeTiming` | built |
 | F6 | Wear spread as box plots in a box of its own | 12-03 | `WearSpread` | built, one bug (HOW-IT-WORKS 8) |
 | F7 | Wet tyres called at 20 % wetness | 11-18 | `Conditions` | built |

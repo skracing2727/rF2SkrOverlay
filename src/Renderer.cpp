@@ -425,6 +425,7 @@ void Renderer::BeginFrame(ID3D11DeviceContext* context, ID3D11RenderTargetView* 
     m_inserts.clear();
     m_layers.clear();
     m_marks.clear();
+    m_notes.clear();
 
     // A font change from the menu: rebuild the glyph atlas before anything
     // is drawn with it. Keeps the old atlas if the new one fails.
@@ -702,6 +703,7 @@ void Renderer::DropQueued()
     m_inserts.clear();
     m_layers.clear();
     m_marks.clear();
+    m_notes.clear();
 }
 
 void Renderer::FilterCache(Cache& c, const std::function<bool(const void*, float, float)>& keep) const
@@ -737,7 +739,7 @@ void Renderer::FilterCache(Cache& c, const std::function<bool(const void*, float
 
 Renderer::CaptureMark Renderer::BeginCapture() const
 {
-    return { m_vertices.size(), m_textVertices.size(), m_inserts.size(), m_marks.size() };
+    return { m_vertices.size(), m_textVertices.size(), m_inserts.size(), m_marks.size(), m_notes.size() };
 }
 
 void Renderer::EndCapture(const CaptureMark& mark, Cache& outCache) const
@@ -760,6 +762,8 @@ void Renderer::EndCapture(const CaptureMark& mark, Cache& outCache) const
     for (size_t i = mark.markCount; i < m_marks.size(); ++i)
         if (m_marks[i].shape >= mark.shapeCount && m_marks[i].text >= mark.textCount)
             outCache.marks.push_back({ m_marks[i].id, m_marks[i].shape - mark.shapeCount, m_marks[i].text - mark.textCount });
+    if (mark.noteCount <= m_notes.size()) outCache.notes.assign(m_notes.begin() + mark.noteCount, m_notes.end());
+    else outCache.notes.clear();
     outCache.generation = m_generation;
     outCache.valid = true;
 }
@@ -783,6 +787,7 @@ void Renderer::Replay(const Cache& cache)
         m_inserts.push_back({ base + ins.at, ins.batch });
     for (const PanelMark& m : cache.marks)
         m_marks.push_back({ m.id, base + m.shape, m_textVertices.size() + m.text });
+    if (m_notesOn) m_notes.insert(m_notes.end(), cache.notes.begin(), cache.notes.end());
     m_vertices.insert(m_vertices.end(), cache.shapeVerts.begin(), cache.shapeVerts.end());
     m_textVertices.insert(m_textVertices.end(), cache.textVerts.begin(), cache.textVerts.end());
 }
@@ -1626,6 +1631,9 @@ void Renderer::AddText(float x, float y, const char* text, float pixelHeight, fl
     {
         startX = (align == HAlign::Center) ? (x - totalWidthForBg * 0.5f) : (x - totalWidthForBg);
     }
+
+    if (m_notesOn && a > 0.05f && totalWidthForBg > 0.0f)
+        m_notes.push_back({ startX, y, startX + totalWidthForBg, y + pixelHeight, static_cast<int>(m_layers.size()), false, text });
 
     // Plate first, so it is behind this string's own glyphs. Scaled by the
     // text size rather than fixed, so it stays proportionate at any

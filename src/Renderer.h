@@ -1,5 +1,6 @@
 #pragma once
 #include <d3d11.h>
+#include <string>
 #include <vector>
 #include <functional>
 
@@ -124,6 +125,17 @@ public:
     unsigned Generation() const { return m_generation; }
     // A setting changed: every throttled box redraws instead of replaying.
     void InvalidateCaches() { ++m_generation; }
+    // For the floating notes (HoverHelp.cpp): while on, every AddText is noted
+    // with where it stands, and a widget can note an area that has no text of
+    // its own. Off (and empty) while driving. Kept with a throttled box's
+    // cache like its vertices, so it stays right on replayed frames.
+    struct Note { float x0, y0, x1, y1; int layer; bool area; std::string text; };   // pixels; layer 0 = below every BeginTopLayer
+    void SetNotes(bool on) { if (on && !m_notesOn) InvalidateCaches(); m_notesOn = on; }
+    void NoteArea(float left, float top, float right, float bottom, const char* what)
+    {
+        if (m_notesOn) m_notes.push_back({ left, top, right, bottom, static_cast<int>(m_layers.size()), true, what });
+    }
+    const std::vector<Note>& Notes() const { return m_notes; }
     void SetTextBackgroundStyle(float r, float g, float b, float a, float paddingPx, float cornerRadiusPx);
 
 private:
@@ -268,6 +280,8 @@ private:
     // From here on, what is drawn belongs to panel 'id' (Layout::Register).
     struct PanelMark { const void* id; size_t shape; size_t text; };
     std::vector<PanelMark> m_marks;
+    std::vector<Note> m_notes;
+    bool m_notesOn = false;
 
 public:
     // Lets a widget throttled below full frame rate (see the tier notes on
@@ -281,12 +295,13 @@ public:
         std::vector<TextVertex> textVerts;
         std::vector<StaticInsert> inserts;   // static batches drawn in the captured range
         std::vector<PanelMark> marks;        // which panel drew what (MarkPanel)
+        std::vector<Note> notes;             // texts and areas in it (SetNotes)
         bool valid = false;
         unsigned generation = 0;             // Renderer::Generation() when captured
     };
     // insertCount: only inserts added after the mark belong to the capture,
     // not one another widget added exactly at it (review F156).
-    struct CaptureMark { size_t shapeCount; size_t textCount; size_t insertCount; size_t markCount; };
+    struct CaptureMark { size_t shapeCount; size_t textCount; size_t insertCount; size_t markCount; size_t noteCount; };
 
     // Call right before running normal draw logic...
     CaptureMark BeginCapture() const;

@@ -125,8 +125,8 @@ namespace
 "; Red when a car is genuinely beside you: inside BOTH the longitudinal and\n"
 "; the lateral window below, in raw centre-to-centre metres. The exact same\n"
 "; test drives the on-screen side indicator, so the two can never disagree\n"
-"; about whether a car counts. DangerLateralMeters also sets where the side\n"
-"; indicator is fully green, ramping to red as the car closes from there.\n"
+"; about whether a car counts. The side indicator is weakest at\n"
+"; DangerLateralMeters and gets stronger as the car closes from there.\n"
 "DangerColorR=1.0\n"
 "DangerColorG=0.15\n"
 "DangerColorB=0.15\n"
@@ -287,13 +287,6 @@ namespace
 "; bar height and its colour intensity scale with it, so the indicators reach\n"
 "; full size/brightness from a smaller amount of actual slip.\n"
 "SlipIntensityMultiplier=6.0\n"
-"\n"
-"; The whole panel fades out after being both stationary AND off the pedals\n"
-"; for this many seconds (requiring both avoids fading during a normal\n"
-"; lift-and-coast mid-corner), and fades back in over the same duration.\n"
-"IdleFadeSeconds=2.0\n"
-"; 1 = fade out when idle as above, 0 = always shown.\n"
-"IdleFade=1\n"
 "\n"
 "; Width of the pedal lines in pixels at 1440p (1-20), and their smoothing (0 = off,\n"
 "; 8 = very smooth).\n"
@@ -466,8 +459,8 @@ namespace
 "NeutralDeadbandKmh=0.8\n"
 "Alpha=0.95\n"
 "\n"
-"; A thin line along each strip's own bottom edge: GREEN where that\n"
-"; mini-sector was driven under acceleration, RED where the brake was used\n"
+"; A thin line along each strip's own bottom edge: CYAN where that\n"
+"; mini-sector was driven under acceleration, AMBER where the brake was used\n"
 "; (above AccelLineBrakeThreshold, below). Replaces the old\n"
 "; single tick that marked only where braking STARTED -- the line shows the\n"
 "; whole braking zone and its length, which is what is worth comparing lap\n"
@@ -704,11 +697,6 @@ namespace
 "DividerColorR=0.4\n"
 "DividerColorG=0.4\n"
 "DividerColorB=0.4\n"
-"\n"
-"; Whole dashboard (gear + speed + pit box) fades out under the same\n"
-"; condition as the pedal trace -- stationary AND off both pedals -- and\n"
-"; back in as soon as either is no longer true.\n"
-"IdleFadeSeconds=2.0\n"
 "\n"
 "; Rolling \"how am I actually shifting\" readout, below the dashboard --\n"
 "; average and 1st-percentile shift point, both as a percentage of maxRpm.\n"
@@ -956,7 +944,7 @@ namespace
 "; mode and clamped there to 0.5-2.5. Scales text, padding\n"
 "; and gaps together, in proportion.\n"
 "Scale=1.0\n"
-"; Wall-clock time of day, top right, styled to match the frametime stats.\n"
+"; Wall-clock time of day, styled to match the frametime stats.\n"
 "Enabled=1\n"
 "ShowSeconds=0\n"
 "PosXFraction=0.0\n"
@@ -1114,6 +1102,8 @@ namespace
 "GridMinorAlpha=0.10\n"
 "GridMajorAlpha=0.28\n"
 "GridCenterAlpha=0.55\n"
+"; 1 = a floating note explains what the mouse is on, while you are not driving.\n"
+"HoverHelp=1\n"
 "; The mode banner is draggable too -- it sits across the top by default,\n"
 "; which is where some panels want to be.\n"
 "BannerPosXFraction=0.5\n"
@@ -1378,8 +1368,9 @@ namespace
             { "TyreTemps", "LiveValues", "1 = temperatures right now, 0 = from the last completed corner." },
             { "RelativeTiming", "OwnClassOnly", "1 = the standings list only your own class, with class positions." },
             { "RelativeTiming", "TimeDecimals", "Decimals of lap times and gaps in the standings (1-3)." },
-            { "PedalTrace", "IdleFade", "1 = fade out when idle (IdleFadeSeconds), 0 = always shown." },
             { "PedalTrace", "ResultLineThickness", "Width of the thin line where ABS / TC cuts in, in pixels at 1440p (1-20)." },
+            { "FuelSave", "PitWindow", "1 = a bar with the laps between which one stop for fuel gets you to the end." },
+            { "TyreSave", "PitWindow", "1 = a bar with the laps between which a new set of tyres gets you to the end." },
             { "PedalTrace", "FillAlpha", "Shaded area under the pedal lines: opacity at the line, 0 = off, 1 = solid." },
             { "PedalTrace", "LineThickness", "Width of the pedal lines in pixels at 1440p (1-20)." },
             { "PedalTrace", "LineSmoothing", "Smoothing of the pedal lines: 0 = off, 8 = very smooth." },
@@ -1524,6 +1515,39 @@ namespace
 
 const std::vector<Config::Setting>& Config::Settings() { return s_settings; }
 const char* Config::SettingNote(const char* section, const char* key) { return KeyNote(section, key); }
+
+std::string Config::SettingHelp(const char* section, const char* key)
+{
+    if (const char* note = KeyNote(section, key)) return note;
+    // The default INI text has a comment above each setting or group of
+    // settings; an empty line ends the group.
+    std::string current, comment;
+    bool afterKey = false;
+    for (const char* p = kDefaultIni; *p;)
+    {
+        const char* end = strchr(p, '\n');
+        if (!end) end = p + strlen(p);
+        const std::string line(p, end);
+        p = *end ? end + 1 : end;
+        if (line.empty()) { if (afterKey) comment.clear(); afterKey = false; continue; }
+        if (line[0] == '[') { current = line.substr(1, line.find(']') - 1); comment.clear(); afterKey = false; continue; }
+        if (line[0] == ';')
+        {
+            if (afterKey) comment.clear();
+            afterKey = false;
+            size_t from = line.find_first_not_of("; ");
+            if (from == std::string::npos) continue;
+            if (!comment.empty()) comment += ' ';
+            comment += line.substr(from);
+            continue;
+        }
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        afterKey = true;
+        if (_stricmp(current.c_str(), section) == 0 && _stricmp(line.substr(0, eq).c_str(), key) == 0) return comment;
+    }
+    return "";
+}
 
 // Box backing colour and opacity for the boxes that had a fixed one (user, 2026-12-16:
 // "make each box opacity and color also tuneable"). [section] BoxColorR/G/B/A; the
@@ -1686,6 +1710,7 @@ void Config::Load()
 
     LayoutConfig& lay = g_layoutConfig;
     lay.gridEnabled = ReadBool("Layout", "GridEnabled", lay.gridEnabled);
+    lay.hoverHelp = ReadBool("Layout", "HoverHelp", lay.hoverHelp);
     lay.newCarTiled = ReadBool("Layout", "NewCarTiled", lay.newCarTiled);
     lay.gridMinorPx = ReadFloat("Layout", "GridMinorPixels", lay.gridMinorPx);
     lay.gridMajorPx = ReadFloat("Layout", "GridMajorPixels", lay.gridMajorPx);
@@ -1913,7 +1938,6 @@ void Config::Load()
     p.steeringR = ReadFloat("PedalTrace", "SteeringR", p.steeringR);
     p.steeringG = ReadFloat("PedalTrace", "SteeringG", p.steeringG);
     p.steeringB = ReadFloat("PedalTrace", "SteeringB", p.steeringB);
-    p.idleFadeSeconds = ReadFloat("PedalTrace", "IdleFadeSeconds", p.idleFadeSeconds);
     p.pointSpacingPx = ReadFloat("PedalTrace", "PointSpacingPixels", p.pointSpacingPx);
     p.windowSeconds = ReadFloat("PedalTrace", "WindowSeconds", p.windowSeconds);
     p.showElectronicsColour = ReadBool("PedalTrace", "ShowAbsTcColour", p.showElectronicsColour);
@@ -1932,7 +1956,6 @@ void Config::Load()
     p.valueTextSize = ReadFloatClamped("PedalTrace", "ValueTextSize", p.valueTextSize, 0.0f, 100.0f);
     p.resultLineThickness = ReadFloatClamped("PedalTrace", "ResultLineThickness", p.resultLineThickness, 1.0f, 20.0f);
     p.fillAlpha = ReadFloatClamped("PedalTrace", "FillAlpha", p.fillAlpha, 0.0f, 1.0f);
-    p.idleFadeEnabled = ReadBool("PedalTrace", "IdleFade", p.idleFadeEnabled);
 
     BrakeCueConfig& b = g_brakeCueConfig;
     b.enabled = ReadBool("BrakeCue", "Enabled", b.enabled);
@@ -2152,7 +2175,6 @@ void Config::Load()
     gd.absTcFlashG = ReadFloat("GearDisplay", "AbsTcFlashColorG", gd.absTcFlashG);
     gd.absTcFlashB = ReadFloat("GearDisplay", "AbsTcFlashColorB", gd.absTcFlashB);
     gd.absTcThreshold = ReadFloat("GearDisplay", "AbsTcThreshold", gd.absTcThreshold);
-    gd.idleFadeSeconds = ReadFloat("GearDisplay", "IdleFadeSeconds", gd.idleFadeSeconds);
     gd.showShiftStats = ReadBool("GearDisplay", "ShowShiftStats", gd.showShiftStats);
     gd.shiftStatsTextHeightPx = ReadFloat("GearDisplay", "ShiftStatsTextHeightPixels", gd.shiftStatsTextHeightPx);
     gd.shiftStatsGapPx = ReadFloat("GearDisplay", "ShiftStatsGapPixels", gd.shiftStatsGapPx);
@@ -2494,6 +2516,13 @@ void Config::Load()
     fs.requiredStops = ReadInt("FuelSave", "RequiredStops", fs.requiredStops);
     if (fs.requiredStops < 0) fs.requiredStops = 0;
     if (fs.requiredStops > 9) fs.requiredStops = 9;
+    fs.raceMinutes = ReadFloat("FuelSave", "RaceMinutes", fs.raceMinutes);
+    if (!(fs.raceMinutes >= 0.0f)) fs.raceMinutes = 0.0f;
+    if (fs.raceMinutes > 1440.0f) fs.raceMinutes = 1440.0f;
+    fs.raceLaps = ReadInt("FuelSave", "RaceLaps", fs.raceLaps);
+    if (fs.raceLaps < 0) fs.raceLaps = 0;
+    if (fs.raceLaps > 999) fs.raceLaps = 999;
+    fs.pitWindow = ReadBool("FuelSave", "PitWindow", fs.pitWindow);
     fs.reserveLitres = ReadFloat("FuelSave", "ReserveLitres", fs.reserveLitres);
     fs.barWindowLitres = ReadFloat("FuelSave", "BarWindowLitres", fs.barWindowLitres);
     fs.centerXFraction = ReadFloat("FuelSave", "CenterXFraction", fs.centerXFraction);
@@ -2504,6 +2533,9 @@ void Config::Load()
     ts.enabled = ReadBool("TyreSave", "Enabled", ts.enabled);
     ts.targetWearPercent = ReadFloat("TyreSave", "TargetWearPercent", ts.targetWearPercent);
     ts.targetMinutes = ReadFloat("TyreSave", "TargetMinutes", ts.targetMinutes);
+    ts.view = ReadInt("TyreSave", "View", ts.view);
+    ts.pitWindow = ReadBool("TyreSave", "PitWindow", ts.pitWindow);
+    ts.remainIn = ReadInt("TyreSave", "RemainIn", ts.remainIn);
     ts.centerXFraction = ReadFloat("TyreSave", "CenterXFraction", ts.centerXFraction);
     ts.centerYFraction = ReadFloat("TyreSave", "CenterYFraction", ts.centerYFraction);
     ts.scale = ReadFloat("TyreSave", "Scale", ts.scale);

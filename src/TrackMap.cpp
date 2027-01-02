@@ -2127,6 +2127,7 @@ void TrackMap::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.SetTextBackground(false);
         // "N" just left of the disc, upright, so it never sits on the arrow.
         const float np = 22.0f * uiScale;
+        renderer.NoteArea(ax - discR - 5.0f * uiScale - np, ay - discR, ax + discR, ay + discR, "#north");
         renderer.AddText(ax - discR - 5.0f * uiScale, ay - np * 0.5f, "N", np,
                          1.0f, 1.0f, 1.0f, 0.9f, Renderer::HAlign::Right);
         renderer.SetTextBackground(hadBg);

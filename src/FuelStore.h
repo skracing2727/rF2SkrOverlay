@@ -73,6 +73,9 @@ public:
         bool playerFinished = false;     // you have taken the flag (mFinishStatus != 0)
         long telemLapNumber = -1;
         bool inPits = false;
+        // Fuel the car last had in the garage stall: what the setup puts in, so
+        // what a race starts with. -1 = not been in the garage yet.
+        double garageFuel = -1.0;
         bool inGarage = false;           // in the garage stall: the next run is a new stint (user, 2026-11-28)
         char profilePath[MAX_PATH] = ""; // per car+track fuel-use profile file (FuelSave)
         // The same car+track under the old per-class key ("" = same file):

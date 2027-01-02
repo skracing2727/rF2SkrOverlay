@@ -756,6 +756,7 @@ bool MiniSector::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     // segment is coloured against.
     const float currentTopY = stackBottomY - barHeightPx;
 
+    renderer.NoteArea(leftX, currentTopY, leftX + width, stackBottomY, "#strip");
     if (cfg.bgEnabled)
     {
         // Both width AND height now match the delta bar's own box exactly --

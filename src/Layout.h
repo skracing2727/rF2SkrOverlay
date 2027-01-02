@@ -171,12 +171,6 @@ namespace Layout
     // frame of the press; cleared once the button is up (review F124/F132).
     void ClaimPress();
 
-    // True while layout mode is on, for panels that fade themselves out when
-    // idle. A panel you cannot see is a panel you cannot grab, so they hold
-    // at full opacity (and skip their fully-faded early-out) while the mode
-    // is active.
-    bool SuppressFade();
-
     // Layout mode or the shortcut list open: every switched-on panel shows,
     // at full size, with placeholder content where it has no data yet.
     bool Preview();
@@ -218,6 +212,11 @@ namespace Layout
     // stamped with it, so the overlay knows which rectangles belong to which
     // drawn box. -1 = none.
     void SetOwnerTag(int tag);
+    // For the floating notes (HoverHelp): whether a remembered panel is on (drawn
+    // in the last 1.5 s: a throttled box is not registered every frame), and
+    // in layout mode what handle is at a place ("#close", "#resize") or null.
+    bool Shown(int index);
+    const char* HandleAt(float x, float y);
     int OwnerTagOf(int index);
     int RegisteredCount();
     bool GetRegistered(int index, const char** name, float* centerX, float* centerY,

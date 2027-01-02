@@ -187,22 +187,11 @@ void PedalTraceStore::Update(const TelemInfoV01& info)
     if (worstLock > 1.0) worstLock = 1.0;
     if (worstSpin > 1.0) worstSpin = 1.0;
 
-    // "Active" = moving OR a pedal is pressed. Requiring BOTH stationary AND
-    // off-pedals to count as idle means a normal lift-and-coast mid-corner
-    // (moving, no pedal input) never triggers the fade -- only a genuine stop
-    // (pits, off track, back at the menu) does.
-    const double kPedalDeadzone = 0.02;
-    const double kStationarySpeedMs = 0.3;
     const double speed = sqrt(info.mLocalVel.x * info.mLocalVel.x +
                               info.mLocalVel.y * info.mLocalVel.y +
                               info.mLocalVel.z * info.mLocalVel.z);
-    const bool moving = speed > kStationarySpeedMs;
-    const bool pedalPressed = (info.mUnfilteredThrottle > kPedalDeadzone) || (info.mUnfilteredBrake > kPedalDeadzone);
 
     EnterCriticalSection(&m_lock);
-
-    if (moving || pedalPressed)
-        m_lastActiveTime = now;
 
     m_slip.valid = anyWheelMeasured;
     m_slip.worstLock = rawWorstLock;
@@ -430,23 +419,6 @@ PedalTraceStore::SlipState PedalTraceStore::ReadSlip()
     return copy;
 }
 
-double PedalTraceStore::SecondsSinceActive()
-{
-    if (!m_ready)
-        return 1e9; // never initialized -- treat as long since active
-
-    EnterCriticalSection(&m_lock);
-    const LARGE_INTEGER lastActive = m_lastActiveTime;
-    LeaveCriticalSection(&m_lock);
-
-    if (lastActive.QuadPart == 0 || m_freq.QuadPart == 0)
-        return 1e9; // never been active yet
-
-    LARGE_INTEGER now;
-    QueryPerformanceCounter(&now);
-    return static_cast<double>(now.QuadPart - lastActive.QuadPart) / static_cast<double>(m_freq.QuadPart);
-}
-
 void PedalTraceStore::Clear()
 {
     if (!m_ready)
@@ -615,47 +587,6 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             return false;
     }
 
-    // Idle fade: render-thread-local state, advanced by real wall-clock time so
-    // it keeps fading even if Update() stops being called entirely (menu).
-    static float s_displayAlpha = 0.0f;
-    static LARGE_INTEGER s_lastDrawTime = {};
-    static LARGE_INTEGER s_freq = {};
-    if (s_freq.QuadPart == 0)
-        QueryPerformanceFrequency(&s_freq);
-
-    LARGE_INTEGER now;
-    QueryPerformanceCounter(&now);
-    double frameDt = 0.0;
-    if (s_lastDrawTime.QuadPart != 0 && s_freq.QuadPart != 0)
-    {
-        frameDt = static_cast<double>(now.QuadPart - s_lastDrawTime.QuadPart) / static_cast<double>(s_freq.QuadPart);
-        if (frameDt < 0.0 || frameDt > 1.0) frameDt = 0.0; // sanity clamp (pause, first call)
-    }
-    s_lastDrawTime = now;
-
-    // "Currently active" = the most recent sample was moving or on the pedals.
-    // A couple of sample-intervals' worth of tolerance avoids flicker between
-    // the ~144Hz sample ticks.
-    const bool currentlyActive = g_pedalTrace.SecondsSinceActive() < 0.05;
-    // A panel you cannot see is a panel you cannot grab, so the idle fade is
-    // held off entirely while layout mode is on -- and SNAPPED rather than
-    // eased, so it is ready the instant the mode is entered instead of a
-    // second later.
-    const bool suppressFade = Layout::SuppressFade();
-    const float target = (currentlyActive || suppressFade || !cfg.idleFadeEnabled) ? 1.0f : 0.0f;
-    if (suppressFade)
-        s_displayAlpha = 1.0f;
-    const float fadeSeconds = (cfg.idleFadeSeconds > 0.01f) ? cfg.idleFadeSeconds : 0.01f;
-    const float step = static_cast<float>(frameDt) / fadeSeconds;
-
-    if (s_displayAlpha < target)
-        s_displayAlpha = (s_displayAlpha + step < target) ? s_displayAlpha + step : target;
-    else if (s_displayAlpha > target)
-        s_displayAlpha = (s_displayAlpha - step > target) ? s_displayAlpha - step : target;
-
-    if (s_displayAlpha <= 0.004f && !suppressFade)
-        return false; // fully faded -- nothing to draw
-
     // cfg.scale is the layout-mode corner-handle multiplier. Folding it
     // in HERE rather than applying it to the drawn box means every pixel
     // value downstream -- text height, padding, gaps, corner radii --
@@ -707,11 +638,11 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                        &g_pedalConfig.heightFraction, "HeightFraction");
 
     renderer.AddFilledRoundedRect(bgCenterX, bgCenterY, bgHalfW, bgHalfH, bgCornerRadiusPx, 0.0f,
-                                  cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA * s_displayAlpha);
+                                  cfg.bgR, cfg.bgG, cfg.bgB, cfg.bgA);
     if (cfg.borderEnabled && !Layout::Moving())
     {
         renderer.AddRectOutline(bgCenterX, bgCenterY, bgHalfW, bgHalfH, borderThicknessPx,
-                                cfg.borderR, cfg.borderG, cfg.borderB, s_displayAlpha);
+                                cfg.borderR, cfg.borderG, cfg.borderB, 1.0f);
     }
 
     const float dxRaw = w / static_cast<float>(rawCount - 1);
@@ -743,13 +674,13 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             const float halfH = maxBarHalfH * samples[i].lockup;
             renderer.AddFilledRect(x, lockupFloorY - halfH, dx * 0.6f, halfH, 0.0f,
-                                   cfg.absR, cfg.absG, cfg.absB, samples[i].lockup * s_displayAlpha);
+                                   cfg.absR, cfg.absG, cfg.absB, samples[i].lockup);
         }
         if (samples[i].spin > 0.0f)
         {
             const float halfH = maxBarHalfH * samples[i].spin;
             renderer.AddFilledRect(x, spinFloorY - halfH, dx * 0.6f, halfH, 0.0f,
-                                   cfg.tcR, cfg.tcG, cfg.tcB, samples[i].spin * s_displayAlpha);
+                                   cfg.tcR, cfg.tcG, cfg.tcB, samples[i].spin);
         }
     }
 
@@ -815,10 +746,10 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (cfg.fillAlpha > 0.001f)
     {
         DrawFill(renderer, lineX, lineY[0], cfg.showElectronicsColour ? tcOn : nullptr, points, yBottom,
-                 cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * cfg.fillAlpha,
+                 cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, cfg.fillAlpha,
                  cfg.tcR, cfg.tcG, cfg.tcB);
         DrawFill(renderer, lineX, lineY[2], cfg.showElectronicsColour ? absOn : nullptr, points, yBottom,
-                 cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * cfg.fillAlpha,
+                 cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, cfg.fillAlpha,
                  cfg.absR, cfg.absG, cfg.absB);
     }
 
@@ -826,18 +757,18 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (cfg.showElectronicsLine)
     {
         DrawCurve(renderer, lineX, lineY[1], tcOn, points, resultThickness,
-                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha * kResultAlpha,
+                  cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, kResultAlpha,
                   cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, true);
         DrawCurve(renderer, lineX, lineY[3], absOn, points, resultThickness,
-                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha * kResultAlpha,
+                  cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, kResultAlpha,
                   cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, true);
     }
     const bool col = cfg.showElectronicsColour;
     DrawCurve(renderer, lineX, lineY[0], col ? tcOn : nullptr, points, thickness,
-              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha,
+              cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, 1.0f,
               cfg.tcR, cfg.tcG, cfg.tcB, false);
     DrawCurve(renderer, lineX, lineY[2], col ? absOn : nullptr, points, thickness,
-              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha,
+              cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, 1.0f,
               cfg.absR, cfg.absG, cfg.absB, false);
 
     // Current pedal positions, left of the graph: throttle at the top, brake at
@@ -848,14 +779,15 @@ bool PedalTrace::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const PedalTraceStore::Sample& latest = ring[(total - 1) % PedalTraceStore::kHistory];
         const float textH = valueH;
         const float right = floorf(valueLeft ? x0 - textH * 0.3f : x0 + w + valueW);
+        renderer.NoteArea(right - valueW, plotTop, right, yBottom, "#pedalnow");
         char text[8];
         snprintf(text, sizeof(text), "%d%%", static_cast<int>(latest.throttleRaw * 100.0f + 0.5f));
         renderer.AddText(right, floorf(plotTop), text, textH,
-                         cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, s_displayAlpha,
+                         cfg.throttleRawR, cfg.throttleRawG, cfg.throttleRawB, 1.0f,
                          Renderer::HAlign::Right);
         snprintf(text, sizeof(text), "%d%%", static_cast<int>(latest.brakeRaw * 100.0f + 0.5f));
         renderer.AddText(right, floorf(yBottom - textH), text, textH,
-                         cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, s_displayAlpha,
+                         cfg.brakeRawR, cfg.brakeRawG, cfg.brakeRawB, 1.0f,
                          Renderer::HAlign::Right);
     }
 

@@ -8,7 +8,7 @@ class Renderer;
 // first; re-worked at every lap start from the fuel in the tank, the time
 // left and the clean-lap pace. The bar shows, live through the lap, fuel used
 // so far against the target's share for the distance covered (green = under,
-// red = over). Under it a 7-row table: what is left to drive, how long the
+// red = over). Under it a table: what is left to drive, how long the
 // fuel lasts, what is needed, stops, fuel per stop. A simple start/now table
 // can be shown instead (FuelBoxMode=0).
 //

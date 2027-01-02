@@ -1163,41 +1163,6 @@ namespace
         return static_cast<float>(fmod(t / period, 1.0));
     }
 
-    // The idle fade of the gear row and the boxes that belong to it, 0..1.
-    // Shares the pedal trace's own "moving or on the pedals" activity clock,
-    // so they all agree on what counts as idle. Wall-clock driven so it keeps
-    // fading even if telemetry stops (e.g. back at the menu). Any number of
-    // calls a frame.
-    float IdleFade(float idleFadeSeconds)
-    {
-        static float s_displayAlpha = 0.0f;
-        static LARGE_INTEGER s_lastDrawTime = {};
-        static LARGE_INTEGER s_freq = {};
-        if (s_freq.QuadPart == 0)
-            QueryPerformanceFrequency(&s_freq);
-
-        LARGE_INTEGER now;
-        QueryPerformanceCounter(&now);
-        double frameDt = 0.0;
-        if (s_lastDrawTime.QuadPart != 0 && s_freq.QuadPart != 0)
-        {
-            frameDt = static_cast<double>(now.QuadPart - s_lastDrawTime.QuadPart) / static_cast<double>(s_freq.QuadPart);
-            if (frameDt < 0.0 || frameDt > 1.0) frameDt = 0.0;
-        }
-        s_lastDrawTime = now;
-
-        // A panel you cannot see is a panel you cannot grab: held (and snapped,
-        // not eased) at full in layout mode.
-        if (Layout::SuppressFade())
-            return s_displayAlpha = 1.0f;
-        const float target = g_pedalTrace.SecondsSinceActive() < 0.05 ? 1.0f : 0.0f;
-        const float step = static_cast<float>(frameDt) / (idleFadeSeconds > 0.01f ? idleFadeSeconds : 0.01f);
-        if (s_displayAlpha < target)
-            s_displayAlpha = (std::min)(s_displayAlpha + step, target);
-        else
-            s_displayAlpha = (std::max)(s_displayAlpha - step, target);
-        return s_displayAlpha;
-    }
 }
 
 bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
@@ -1255,9 +1220,6 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (!state.valid)
         return false;
 
-    const float fade = IdleFade(cfg.idleFadeSeconds);
-    if (fade <= 0.004f)
-        return false; // fully faded -- nothing to draw
 
     const float phase = TickBlink(cfg.blinkPeriodSeconds);
     const bool blinkOn = phase < 0.5f;
@@ -1519,7 +1481,7 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             // flash means "intervening right now", which isn't true here.
             if (absTcPlaceholder)
                 renderer.AddFilledRoundedRect(absTcCenterX, panelCenterY, absTcPanelW * 0.5f, panelH * 0.5f,
-                                              bgCornerRadiusPx, 0.0f, gearBgR, gearBgG, gearBgB, cfg.bgA * fade);
+                                              bgCornerRadiusPx, 0.0f, gearBgR, gearBgG, gearBgB, cfg.bgA);
             else if (pitBox)
             {
                 // Pit limiter on: green at or under the pit-lane limit, red
@@ -1528,9 +1490,9 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 // Flashes the whole time the limiter is on; twice as fast
                 // while over the limit.
                 const bool fastBlink = TickBlink(cfg.blinkPeriodSeconds * 0.5) < 0.5f;
-                float r = 1.0f, g = 0.65f, b = 0.1f, a = cfg.bgA * fade * (blinkOn ? 1.0f : 0.3f); // amber: limit unknown
+                float r = 1.0f, g = 0.65f, b = 0.1f, a = cfg.bgA * (blinkOn ? 1.0f : 0.3f); // amber: limit unknown
                 if (pitOverSpeed)
-                { r = 0.95f; g = 0.12f; b = 0.10f; a = cfg.bgA * fade * (fastBlink ? 1.0f : 0.25f); }
+                { r = 0.95f; g = 0.12f; b = 0.10f; a = cfg.bgA * (fastBlink ? 1.0f : 0.25f); }
                 else if (pitLimitKmh > 0.0)
                 { r = 0.15f; g = 0.85f; b = 0.25f; }
                 renderer.AddFilledRoundedRect(absTcCenterX, panelCenterY, absTcPanelW * 0.5f, panelH * 0.5f,
@@ -1547,24 +1509,25 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
                 const float g = useAbs ? pc.brakeRawG : pc.throttleRawG;
                 const float b = useAbs ? pc.brakeRawB : pc.throttleRawB;
                 const bool both = absOn && tcOn;
-                const float a = (both || blinkOn ? 1.0f : 0.35f) * cfg.bgA * fade;
+                const float a = (both || blinkOn ? 1.0f : 0.35f) * cfg.bgA;
                 renderer.AddFilledRoundedRect(absTcCenterX, panelCenterY, absTcPanelW * 0.5f, panelH * 0.5f,
                                               bgCornerRadiusPx, 0.0f, r, g, b, a);
             }
         }
+        renderer.NoteArea(absTcCenterX - absTcPanelW * 0.5f, panelCenterY - panelH * 0.5f, absTcCenterX + absTcPanelW * 0.5f, panelCenterY + panelH * 0.5f, "#abstc");
         // Dark text on the lit background: this box only exists while it is
         // saying something, so the whole box lights up rather than just the
         // letters. The layout-mode placeholder dims the text instead, since
         // there is no lit background under it to read dark text against.
         if (absTcPlaceholder)
             renderer.AddText(absTcCenterX, panelCenterY - absTcTextHeightPx * 0.5f, absTcBuf, absTcTextHeightPx,
-                             0.5f, 0.5f, 0.5f, fade, Renderer::HAlign::Center);
+                             0.5f, 0.5f, 0.5f, 1.0f, Renderer::HAlign::Center);
         else if (cfg.backgroundEnabled)
             renderer.AddText(absTcCenterX, panelCenterY - absTcTextHeightPx * 0.5f, absTcBuf, absTcTextHeightPx,
-                             0.05f, 0.05f, 0.05f, fade, Renderer::HAlign::Center);
+                             0.05f, 0.05f, 0.05f, 1.0f, Renderer::HAlign::Center);
         else
             renderer.AddText(absTcCenterX, panelCenterY - absTcTextHeightPx * 0.5f, absTcBuf, absTcTextHeightPx,
-                             litR, litG, litB, fade, Renderer::HAlign::Center);
+                             litR, litG, litB, 1.0f, Renderer::HAlign::Center);
     }
 
     // While the PIT LIMITER bar sits over this row, the gear and speed
@@ -1593,31 +1556,34 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     if (cfg.backgroundEnabled)
     {
         renderer.AddFilledRoundedRect(gearPanelCenterX, panelCenterY, gearPanelW * 0.5f, panelH * 0.5f,
-                                      bgCornerRadiusPx, 0.0f, gearBgR, gearBgG, gearBgB, cfg.bgA * fade);
+                                      bgCornerRadiusPx, 0.0f, gearBgR, gearBgG, gearBgB, cfg.bgA);
         if (cfg.speedEnabled)
         {
             renderer.AddFilledRoundedRect(speedPanelCenterX, panelCenterY, speedPanelW * 0.5f, panelH * 0.5f,
-                                          bgCornerRadiusPx, 0.0f, speedBgR, speedBgG, speedBgB, cfg.bgA * fade);
+                                          bgCornerRadiusPx, 0.0f, speedBgR, speedBgG, speedBgB, cfg.bgA);
         }
     }
     if (cfg.borderEnabled && !Layout::Moving())
     {
         renderer.AddRectOutline(gearPanelCenterX, panelCenterY, gearPanelW * 0.5f, panelH * 0.5f,
-                                borderThicknessPx, cfg.borderR, cfg.borderG, cfg.borderB, fade);
+                                borderThicknessPx, cfg.borderR, cfg.borderG, cfg.borderB, 1.0f);
         if (cfg.speedEnabled)
         {
             renderer.AddRectOutline(speedPanelCenterX, panelCenterY, speedPanelW * 0.5f, panelH * 0.5f,
-                                    borderThicknessPx, cfg.borderR, cfg.borderG, cfg.borderB, fade);
+                                    borderThicknessPx, cfg.borderR, cfg.borderG, cfg.borderB, 1.0f);
         }
     }
 
+    renderer.NoteArea(gearPanelCenterX - gearPanelW * 0.5f, panelCenterY - panelH * 0.5f, gearPanelCenterX + gearPanelW * 0.5f, panelCenterY + panelH * 0.5f, "#gear");
+    if (cfg.speedEnabled)
+        renderer.NoteArea(speedPanelCenterX - speedPanelW * 0.5f, panelCenterY - panelH * 0.5f, speedPanelCenterX + speedPanelW * 0.5f, panelCenterY + panelH * 0.5f, "#speed");
     const float gearY = panelCenterY - gearTextHeightPx * 0.5f;
-    renderer.AddText(gearPanelCenterX, gearY, gearBuf, gearTextHeightPx, cfg.normalR, cfg.normalG, cfg.normalB, fade, Renderer::HAlign::Center);
+    renderer.AddText(gearPanelCenterX, gearY, gearBuf, gearTextHeightPx, cfg.normalR, cfg.normalG, cfg.normalB, 1.0f, Renderer::HAlign::Center);
 
     if (cfg.speedEnabled)
     {
         const float speedY = panelCenterY - speedTextHeightPx * 0.5f;
-        renderer.AddText(speedPanelCenterX, speedY, speedBuf, speedTextHeightPx, cfg.speedR, cfg.speedG, cfg.speedB, fade, Renderer::HAlign::Center);
+        renderer.AddText(speedPanelCenterX, speedY, speedBuf, speedTextHeightPx, cfg.speedR, cfg.speedG, cfg.speedB, 1.0f, Renderer::HAlign::Center);
 
     }
 
@@ -1669,11 +1635,11 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float w = renderer.MeasureText(barBuf, textH);
         if (w > avail && w > 0.0f) textH *= avail / w;
         const bool over = pitSquare && speedKmhNow > limitKmh + 0.5;
-        const float a = (over && !blinkOn) ? 0.4f * fade : fade;
+        const float a = (over && !blinkOn) ? 0.4f : 1.0f;
         renderer.AddFilledRoundedRect(cx, cy, barHalfW, barHalfH,
-                                      bgCornerRadiusPx, 0.0f, 1.0f, 0.32f, 0.05f, pitBarPlaceholder ? 0.5f * fade : a);
+                                      bgCornerRadiusPx, 0.0f, 1.0f, 0.32f, 0.05f, pitBarPlaceholder ? 0.5f : a);
         renderer.AddText(cx, cy - textH * 0.5f, barBuf, textH,
-                         1.0f, 1.0f, 1.0f, fade, Renderer::HAlign::Center);
+                         1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
     }
 
     // Pit limiter: only drawn while actually engaged. Flush against the
@@ -1763,24 +1729,25 @@ bool GearDisplay::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         const float pitCenterX = dashboardRightEdge + gapPx + pitHalfW;
         const float pitCenterY = panelCenterY + screenHeight * plCfg.offsetYFraction;
 
+        renderer.NoteArea(pitCenterX - pitHalfW, pitCenterY - pitHalfH, pitCenterX + pitHalfW, pitCenterY + pitHalfH, "#pitbox");
         renderer.AddFilledRoundedRect(pitCenterX, pitCenterY, pitHalfW, pitHalfH, bgCornerRadiusPx, 0.0f,
-                                      pitFillR, pitFillG, pitFillB, fade);
+                                      pitFillR, pitFillG, pitFillB, 1.0f);
 
         float lineY = pitCenterY - contentH * 0.5f;
         renderer.AddText(pitCenterX, lineY, pitText, plTextHeightPx,
-                         plCfg.textR, plCfg.textG, plCfg.textB, fade, Renderer::HAlign::Center);
+                         plCfg.textR, plCfg.textG, plCfg.textB, 1.0f, Renderer::HAlign::Center);
         if (plCfg.showLimitAndDelta)
         {
             lineY += plTextHeightPx + lineGap;
             renderer.AddText(pitCenterX, lineY, limitBuf, plInfoTextHeightPx,
-                             plCfg.textR, plCfg.textG, plCfg.textB, fade, Renderer::HAlign::Center);
+                             plCfg.textR, plCfg.textG, plCfg.textB, 1.0f, Renderer::HAlign::Center);
             lineY += plInfoTextHeightPx + lineGap;
             // Plain white, deliberately large -- the box's own fill colour
             // already carries the over/under-limit signal (red/green), so
             // coloring the delta the same way just makes it disappear into
             // the box whenever it matches (e.g. green text on a green box).
             renderer.AddText(pitCenterX, lineY, deltaBuf, plDeltaTextHeightPx,
-                             plCfg.textR, plCfg.textG, plCfg.textB, fade, Renderer::HAlign::Center);
+                             plCfg.textR, plCfg.textG, plCfg.textB, 1.0f, Renderer::HAlign::Center);
         }
     }
 
@@ -1835,9 +1802,6 @@ bool GearDisplay::DrawExtras(Renderer& renderer, int screenWidth, int screenHeig
     const GearDisplayStore::State state = g_gearDisplay.Read();
     if (!state.valid)
         return false;
-    const float fade = IdleFade(cfg.idleFadeSeconds);
-    if (fade <= 0.004f)
-        return false; // fully faded -- nothing to draw
 
     const float uiScale = static_cast<float>(screenHeight) / 2160.0f * cfg.scale;
     const float gearTextHeightPx = cfg.gearTextHeightPx * uiScale;
@@ -1919,19 +1883,19 @@ bool GearDisplay::DrawExtras(Renderer& renderer, int screenWidth, int screenHeig
             // Faint fixed outline so the box's position and shape read
             // clearly even at zero slip.
             renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
-                                          bgCornerRadiusPx * 0.5f, 0.0f, 0.12f, 0.12f, 0.12f, 0.55f * fade);
+                                          bgCornerRadiusPx * 0.5f, 0.0f, 0.12f, 0.12f, 0.12f, 0.55f);
             if (intensity > 0.001f)
             {
                 renderer.AddFilledRoundedRect(cellCenters[w][0], cellCenters[w][1], cellW * 0.5f, cellH * 0.5f,
                                               bgCornerRadiusPx * 0.5f, 0.0f,
                                               cfg.tyreLockupR, cfg.tyreLockupG, cfg.tyreLockupB,
-                                              intensity * fade);
+                                              intensity);
             }
 
             char pctBuf[8];
             sprintf_s(pctBuf, "%.0f%%", s_wheelPeak[w] * 100.0);
             renderer.AddText(cellCenters[w][0], cellCenters[w][1] - numTextHeightPx * 0.5f, pctBuf, numTextHeightPx,
-                             1.0f, 1.0f, 1.0f, fade, Renderer::HAlign::Center);
+                             1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
         }
     }
 
@@ -2031,19 +1995,19 @@ bool GearDisplay::DrawExtras(Renderer& renderer, int screenWidth, int screenHeig
         {
             renderer.AddFilledRoundedRect(statsX, statsY, statsHalfW, statsHalfH,
                                           shiftStatsBgCornerRadiusPxScaled, 0.0f,
-                                          cfg.shiftStatsBgR, cfg.shiftStatsBgG, cfg.shiftStatsBgB, cfg.shiftStatsBgA * fade);
+                                          cfg.shiftStatsBgR, cfg.shiftStatsBgG, cfg.shiftStatsBgB, cfg.shiftStatsBgA);
         }
 
         renderer.AddText(statsX - s_statsW * 0.5f, statsY - shiftStatsTextHeightPxScaled * 0.5f, statsBuf,
                          shiftStatsTextHeightPxScaled,
-                         cfg.shiftStatsR, cfg.shiftStatsG, cfg.shiftStatsB, fade, Renderer::HAlign::Left);
+                         cfg.shiftStatsR, cfg.shiftStatsG, cfg.shiftStatsB, 1.0f, Renderer::HAlign::Left);
     }
 
     return true;
 }
 
 // Warning lines above the gear/speed boxes (TrackAlerts.h), drawn on their
-// own so they still show with the Gear panel hidden or idle-faded (review
+// own so they still show with the Gear panel hidden (review
 // F47). The row geometry is worked out the same way as in Draw() above, so
 // the lines sit exactly where they did; keep the two in step.
 // Bottom up: the pit-lane limit (over the speed box), then centred on gear +

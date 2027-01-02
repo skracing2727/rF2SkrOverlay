@@ -61,6 +61,7 @@
 #include "TrackAiw.h"
 #include "Layout.h"
 #include "SettingsBox.h"
+#include "HoverHelp.h"
 #include "Log.h"
 #include "RenderThrottle.h"
 #include <cmath>
@@ -702,7 +703,7 @@ namespace
         if (anyDanger && cfg.dangerFlashEnabled)
         {
             // Wall-clock pulse (not tied to telemetry ticks), same reasoning
-            // as the pedal trace's idle fade and gear display's blink -- it
+            // as the gear display's blink -- it
             // keeps animating smoothly regardless of frame/update rate.
             static float s_flashPhase = 0.0f;
             static LARGE_INTEGER s_flashLastTime = {};
@@ -1698,6 +1699,20 @@ namespace BoxStats
         // draws. Deliberately not a clear -- see the note in Layout.h.
         Layout::BeginFrame(sw, sh);
         SettingsBox::Poll(desc.OutputWindow, sw, sh);
+        {
+            // The floating notes: not while driving, even with the mouse pointer
+            // showing (user, 2027-01-02). The car stands still, or layout
+            // mode or the shortcut list was opened.
+            bool notDriving = !g_inRealtime || Layout::Preview();
+            const bool hudOn = Shortcuts::OverlayEnabled();
+            if (hudOn && !notDriving && Layout::IsCursorVisible())
+            {
+                const CarSnapshot& cars = FrameCars();
+                for (int i = 0; i < cars.count; ++i)
+                    if (cars.cars[i].isPlayer) { notDriving = fabsf(cars.cars[i].speedMps) < 0.5f; break; }
+            }
+            HoverHelp::Begin(g_renderer, desc.OutputWindow, sw, sh, hudOn && notDriving);
+        }
         Layout::DrawBacking(g_renderer);
 
         bool mapControls = false, sideBarControls = false;   // layout mode's own controls, drawn last
@@ -1829,6 +1844,7 @@ namespace BoxStats
             if (Layout::Active()) LayoutSpotNote();
         }
         { PROF("Settings window"); SettingsBox::Draw(g_renderer, sw, sh); }
+        { PROF("Hover help"); HoverHelp::Draw(g_renderer, sw, sh); }
         Layout::ApplyDragView(g_renderer, sw, sh);   // only while a box is being moved
         // Every panel above only queues geometry; this is where it is all
         // uploaded and drawn (timed inside, upload and draw separately).

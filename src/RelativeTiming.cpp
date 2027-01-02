@@ -2559,17 +2559,23 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         {
             renderer.AddText(tx, y, text, textHeightPx, rowR, rowG, rowB, 1.0f, Renderer::HAlign::Left);
         };
+        // What each column is, for the floating notes.
+        auto column = [&](float from, float width, const char* what)
+        { renderer.NoteArea(from - colGap * 0.5f, y, from + width + colGap * 0.5f, y + rowStep, what); };
         float x = leftX;
+        column(x, placeW, "#col.place");
         rowText(x, rt.place);
         x += placeW + colGap;
         if (cfg.showCarNumber)
         {
+            column(x, numW, "#col.number");
             if (rt.carNumber[0])
                 renderer.AddText(x, y, rt.carNumber, textHeightPx, rowR, rowG, rowB, 0.75f, Renderer::HAlign::Left);
             x += numW + colGap;
         }
         if (showClassCol)
         {
+            column(x, classW, "#col.class");
             rowText(x, state.rows[i].vehClass);
             x += classW + colGap;
         }
@@ -2577,6 +2583,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         {
             // Places since the start: green up-triangle gained, red down
             // lost, a grey dash for none.
+            column(x, gridW, "#col.grid");
             const float tri = textHeightPx * 0.32f;
             const float tcx = x + tri, tcy = y + textHeightPx * 0.52f;
             if (rt.haveGrid && rt.gridGain != 0)
@@ -2595,20 +2602,26 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
                 renderer.AddText(x + gridW, y, "-", textHeightPx, rowR, rowG, rowB, 0.4f, Renderer::HAlign::Right);
             x += gridW + colGap;
         }
+        column(x, gainW, "#col.gain");
         if (rt.lapGain[0])
             renderer.AddText(x + gainW, y, rt.lapGain, textHeightPx, rt.lapGainR, rt.lapGainG, rt.lapGainB, 1.0f, Renderer::HAlign::Right);
         x += gainW + colGap;
+        column(x, nameW, "#col.name");
         rowText(x, rt.name);
         x += nameW + colGap;
+        column(x, gapW, gapBox ? "#col.boxgap" : "#col.gap");
         renderer.AddText(x + gapW, y, rt.gap, textHeightPx, rt.gapR, rt.gapG, rt.gapB, 1.0f, Renderer::HAlign::Right);
         x += gapW + colGap;
+        column(x, lapDiffW, "#col.laps");
         if (rt.lapDiff[0])
             renderer.AddText(x + lapDiffW, y, rt.lapDiff, textHeightPx, rowR, rowG, rowB, 1.0f, Renderer::HAlign::Right);
         x += lapDiffW + colGap;
+        column(x, lapW, "#col.lap");
         renderer.AddText(x + lapW, y, rt.lapTime, textHeightPx, rt.lapR, rt.lapG, rt.lapB, 1.0f, Renderer::HAlign::Right);
         if (cfg.showTyre)
         {
             x += lapW + colGap;
+            column(x, tyreW, "#col.tyre");
             if (rt.haveTyre && cfg.showTyreIcon)
             {
                 // Four small circles, one per tyre as on the car (front pair
@@ -2666,6 +2679,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             // on top, centre (the car) empty, side columns half as wide.
             // Index map per TinyPedal: row 1 = 1 0 7, row 2 = 2 . 6, row 3 = 3 4 5.
             static const int kMap[9] = { 1, 0, 7, 2, -1, 6, 3, 4, 5 };
+            column(x, dmgW, "#col.damage");
             const float gap = (std::max)(1.0f, textHeightPx * 0.05f);
             const float h = textHeightPx * 0.72f;
             const float top = y + textHeightPx * 0.52f - h * 0.5f;
@@ -2691,6 +2705,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
         {
             // Greyed while the car is in the pits, or when not known.
             const float a = (rt.inPits || !rt.pitKnown) ? 0.45f : 1.0f;
+            column(x, pitW, "#col.pitlaps");
             renderer.AddText(x + pitW, y, rt.pit, textHeightPx, rowR, rowG, rowB, a, Renderer::HAlign::Right);
             x += pitW + colGap;
         }
@@ -2704,6 +2719,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             const float bcy = y + textHeightPx * 0.52f;
             char sbuf[16];
             const bool timed = rt.pitNow || rt.pitShowLast;
+            column(x, stopsW, "#col.stops");
             if (timed) _snprintf_s(sbuf, _TRUNCATE, "%.1f", rt.pitTime > 999.9f ? 999.9f : rt.pitTime);
             else _snprintf_s(sbuf, _TRUNCATE, "%d", rt.pitStops > 99 ? 99 : rt.pitStops);
             const float tw = renderer.MeasureText(sbuf, textHeightPx);
@@ -2736,6 +2752,7 @@ static bool DrawPanel(Renderer& renderer, int screenWidth, int screenHeight, boo
             else _snprintf_s(pbuf, _TRUNCATE, "%d", rt.penalties > 9 ? 9 : rt.penalties);
             const float bw = rt.penalty[0] ? (renderer.MeasureText(pbuf, textHeightPx) + textHeightPx * 0.3f) * 0.5f : bh;
             const float bcx = x + bw, bcy = y + textHeightPx * 0.52f;
+            column(x, bw * 2.0f, "#col.penalty");
             renderer.AddFilledRect(bcx, bcy, bw, bh, 0.0f, 0.85f, 0.15f, 0.15f, 0.95f);
             renderer.AddText(bcx, y, pbuf, textHeightPx, 1.0f, 1.0f, 1.0f, 1.0f, Renderer::HAlign::Center);
         }

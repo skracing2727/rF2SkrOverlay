@@ -382,7 +382,7 @@ namespace
     // control's function by its NAME: renaming one resets it for everybody.
     enum { kKnobAbs, kKnobBias, kKnobFrontArb, kKnobRearArb,
            kKnobTcLevel, kKnobTcCut, kKnobTcSlip, kKnobMixture, kKnobShiftTarget,
-           kKnobFuelStint, kKnobFuelBox, kKnobRequiredStops, kKnobTyreWear, kKnobTyreTime,
+           kKnobFuelStint, kKnobFuelBox, kKnobRequiredStops, kKnobRaceLength, kKnobTyreWear, kKnobTyreTime,
            kKnobPitLimit, kKnobMapColour, kKnobRadarRange, kKnobPedalWindow, kKnobPitTime, kKnobFuelLaps, kKnobTyreLaps, kKnobLastLap,
            kKnobCoverOpacity, kKnobCoverShade,
            kKnobFov, kKnobSeatX, kKnobSeatY,
@@ -390,7 +390,7 @@ namespace
     const char* const kKnobSettingName[kKnobSettingCount] = {
         "ABS", "Brake bias", "Front anti-roll bar", "Rear anti-roll bar",
         "Traction control", "TC power cut", "TC slip", "Engine mixture", "Shift point",
-        "Fuel stint length", "Fuel box", "Required stops", "Tyre max wear", "Tyre target time",
+        "Fuel stint length", "Fuel box", "Planned stops", "Race length", "Tyre max wear", "Tyre target time",
         "Pit lane limit", "Track map colour", "Radar range", "Pedal trace time", "Pit box time", "Fuel box figure", "Tyre box figure", "Last lap notice",
         "Cover box opacity", "Cover box shade",
         "Field of view", "Seat fore/aft", "Seat height",
@@ -408,7 +408,7 @@ namespace
     const int kKnobGroup[kKnobSettingCount] = {
         kGroupChassis, kGroupChassis, kGroupChassis, kGroupChassis,
         kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine, kGroupEngine,
-        kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy,
+        kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy, kGroupStrategy,
         kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud, kGroupHud,
         kGroupCover, kGroupCover,
         kGroupSeat, kGroupSeat, kGroupSeat,
@@ -446,6 +446,7 @@ namespace
         case kKnobFuelStint: return IcFuel;
         case kKnobFuelBox: return IcFuelBox;
         case kKnobRequiredStops: return IcFuel;
+        case kKnobRaceLength: return IcTyreTime;
         case kKnobTyreWear: return IcTyreWear;
         case kKnobTyreTime: return IcTyreTime;
         case kKnobPitLimit: return IcPitLimit;
@@ -751,7 +752,8 @@ namespace
         {
         case kKnobFuelStint:    return g_fuelSaveConfig.enabled;
         case kKnobFuelBox:      return true;   // the fuel panel's own layout: always offered
-        case kKnobRequiredStops: return g_fuelSaveConfig.enabled;
+        case kKnobRequiredStops:
+        case kKnobRaceLength:   return g_fuelSaveConfig.enabled;
         case kKnobShiftTarget:  return g_entries[Shortcuts::Gear].visible;
         case kKnobTyreWear:
         case kKnobTyreTime:     return g_tyreSaveConfig.enabled;
@@ -787,6 +789,8 @@ namespace
             if (_stricmp(g_shortcutConfig.controlFunction[c], "On/off list") == 0) g_ksFn[c] = kFnNone;
             for (int f = 0; f < kFnCount; ++f)
                 if (_stricmp(g_shortcutConfig.controlFunction[c], FnName(f)) == 0) g_ksFn[c] = f;
+            // Its name until 2027-01-02.
+            if (_stricmp(g_shortcutConfig.controlFunction[c], "Required stops") == 0) g_ksFn[c] = kKnobRequiredStops;
         }
         for (int c = 1; c < kCtlCount; ++c)
             for (int tries = 0; tries < kFnCount; ++tries)
@@ -1131,8 +1135,12 @@ namespace
             break;
         case kKnobFuelBox:      strcpy_s(out, outSize, g_fuelSaveConfig.boxMode == 0 ? "Simple" : "Advanced"); break;
         case kKnobRequiredStops:
-            if (g_fuelSaveConfig.requiredStops <= 0) strcpy_s(out, outSize, "none");
+            if (g_fuelSaveConfig.requiredStops <= 0) strcpy_s(out, outSize, "auto");
             else sprintf_s(out, outSize, "%d", g_fuelSaveConfig.requiredStops);
+            break;
+        case kKnobRaceLength:   // for practice; a race uses the game's own length
+            if (g_fuelSaveConfig.raceMinutes <= 0.0f) strcpy_s(out, outSize, "off");
+            else sprintf_s(out, outSize, "%d min", static_cast<int>(g_fuelSaveConfig.raceMinutes + 0.5f));
             break;
         case kKnobFuelStint:
             if (g_fuelSaveConfig.stintMinutes < 0.0f) strcpy_s(out, outSize, "auto");
@@ -2678,6 +2686,15 @@ void Shortcuts::Poll()
                 char buf[8];
                 sprintf_s(buf, "%d", v);
                 Config::WriteString("FuelSave", "RequiredStops", buf);
+                break;
+            }
+            case kKnobRaceLength:
+            {
+                float v = floorf(g_fuelSaveConfig.raceMinutes + 0.5f) + 5.0f * static_cast<float>(adjSteps);
+                if (v < 0.0f) v = 0.0f;
+                if (v > 1440.0f) v = 1440.0f;
+                g_fuelSaveConfig.raceMinutes = v;
+                Config::WriteFloat("FuelSave", "RaceMinutes", v);
                 break;
             }
             case kKnobFuelBox:

@@ -68,12 +68,14 @@ cl.exe /nologo /EHa /Zi /std:c++17 /LD /O2 /I"%SDKDIR%\." ^
   ..\src\CarLayout.cpp ^
   ..\src\CoverBox.cpp ^
   ..\src\SettingsBox.cpp ^
+  ..\src\HoverHelp.cpp ^
   ..\src\Profiler.cpp ^
   ..\src\RelativeTiming.cpp ^
   ..\src\CarState.cpp ^
   ..\src\FuelStore.cpp ^
   ..\src\FuelTyrePanel.cpp ^
   ..\src\FuelSave.cpp ^
+  ..\src\PitWindow.cpp ^
   ..\src\TyreSave.cpp ^
   ..\src\EngineTemps.cpp ^
   ..\src\BrakeTemps.cpp ^

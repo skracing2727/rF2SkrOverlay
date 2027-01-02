@@ -95,6 +95,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 | `Layout.*`, `LayoutSpot.h` | layout mode: drag, resize, snap, tile |
 | `CarLayout.*` | one saved layout per car |
 | `SettingsBox.*` | the settings window of a box |
+| `HoverHelp.*`, `HoverHelpText.h`, `HoverHelpOwn.h` | floating notes that say what the mouse is on, while not driving; the texts |
 | `Shortcuts.*` | on/off keys, shortcut list, wheel controls and menus, quick chat |
 | `ButtonLog.*` | which wheel buttons were pressed |
 | `CoverBox.*` | plain rectangles that hide parts of the car's own display |
@@ -131,6 +132,7 @@ Every store has its own lock because nobody measured whether rF2 calls the callb
 | File | Role |
 |---|---|
 | `FuelStore.*` | fuel per lap, pace, laps left: the one source for all of it |
+| `PitWindow.*` | the pit window for fuel and for tyres: maths and bar |
 | `FuelTyrePanel.*`, `FuelSave.*` | fuel, tyre and brake bias boxes; fuel target |
 | `TyreWear.*`, `TyreSave.*`, `WearSpread.*` | wear per lap, wear target, box plots |
 | `TyreStore.*`, `TyreTemps.*`, `BrakeTemps.*`, `EngineTemps.*` | compounds, temperatures |

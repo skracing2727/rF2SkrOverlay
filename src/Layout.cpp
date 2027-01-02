@@ -272,11 +272,6 @@ bool Layout::IsCursorVisible()
     return GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
 }
 
-bool Layout::SuppressFade()
-{
-    return Preview();
-}
-
 bool Layout::Preview()
 {
     return g_active || Shortcuts::ListOpen();
@@ -568,6 +563,33 @@ bool Layout::GetRegistered(int index, const char** name, float* centerX, float* 
     *name = p.name; *centerX = cx; *centerY = cy;
     *halfW = p.halfW; *halfH = p.halfH; *seenThisFrame = p.seenThisFrame;
     return true;
+}
+
+bool Layout::Shown(int index)
+{
+    return index >= 0 && index < g_panelCount && PanelOn(g_panels[index]);
+}
+
+const char* Layout::HandleAt(float x, float y)
+{
+    if (!g_active) return nullptr;
+    const float handlePx = 22.0f * (static_cast<float>(g_lastScreenH) / 2160.0f);   // as in Poll
+    for (int i = 0; i < g_panelCount; ++i)
+    {
+        const Panel& p = g_panels[i];
+        if (p.screenW != g_lastScreenW || p.screenH != g_lastScreenH || !PanelOn(p)) continue;
+        float cx, cy;
+        PanelBox(p, g_lastScreenW, g_lastScreenH, cx, cy);
+        if (Shortcuts::CanClosePanel(p.name))
+        {
+            float bx, by, half;
+            CloseButton(p, cx, cy, handlePx, bx, by, half);
+            if (fabsf(x - bx) <= half * 1.2f && fabsf(y - by) <= half * 1.2f) return "#close";
+        }
+        if ((p.scale || p.boxW) && fabsf(fabsf(x - cx) - p.halfW) <= handlePx && fabsf(fabsf(y - cy) - p.halfH) <= handlePx)
+            return "#resize";
+    }
+    return nullptr;
 }
 
 void Layout::ClaimPress()
@@ -1290,7 +1312,7 @@ Layout::ContentScope::ContentScope(Renderer& renderer, int tag, bool deltaStrip)
 
 Layout::ContentScope::~ContentScope()
 {
-    if (slot >= 0) r.EndCapture(Renderer::CaptureMark{ mark[0], mark[1], mark[2], mark[3] }, g_content[slot]);
+    if (slot >= 0) r.EndCapture(Renderer::CaptureMark{ mark[0], mark[1], mark[2], mark[3], r.Notes().size() }, g_content[slot]);
 }
 
 void Layout::ApplyDragView(Renderer& renderer, int screenWidth, int screenHeight)

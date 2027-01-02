@@ -25,6 +25,7 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 2. `Config.cpp`, `Load()`: `c.newField = ReadFloat("Section", "NewKey", c.newField);`. The same variable on both sides: its address is how the settings window finds it. Use `ReadFloatClamped` if a bad value could divide by zero or hide things.
 3. Text: `KeyNote()` gives the short help. If you also put it in `kDefaultIni`, use the same value as in `Config.h`. Old INI files get the key by themselves.
 4. `SettingsBox.cpp`: the row appears by itself, unless the section is shared by several boxes (`[Shortcuts]` for example): then name it in `kSources`. Repeat clamps in `kLimits`; `kChoices` for numbers that are a choice; `kNeedsRestart` if it is only read at start.
+   Also a line in `kSettingHelp` (`HoverHelpText.h`): the floating note for it.
 5. Per car? A row in `CarLayout.cpp`: `kFloats`, `kInts` (before `AbsTrace`, which must stay last) or `kBools`.
 6. On a wheel control or in the shortcut list? `Shortcuts.cpp`: see the comments at `kKnobSettingName` and `kListOrder`.
 
@@ -32,13 +33,14 @@ Each file starts with what it is for, what goes in and out, and on which thread 
 
 1. Settings as above: `enabled`, `centerXFraction`, `centerYFraction`, `scale`; a row in `g_boxStyles` for its colour.
 2. New `.h` and `.cpp` with `Draw(renderer, w, h)`: return if off; `RenderThrottle`; work out the *biggest* size the box can get; `Layout::Register(...)` with it; draw the background at that size. In `Layout::Preview()` draw sample values, or it cannot be placed.
-3. Add the `.cpp` to `build.bat`. No comment lines inside that long command.
-4. `Overlay.cpp`, `PresentBody`: `{ DRAWN("Name"); NewBox::Draw(g_renderer, sw, sh); }`.
-5. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`. If it saves something: a `FlushIfDirty`, called in `PersistPass`.
-6. `CarLayout.cpp`: place and scale in `kFloats`, with the box's name on screen in the X row (without it the box is not announced or moved clear in old layouts), on/off in `kBools`. This is what lets old layouts keep their places.
+3. Its floating notes: in `HoverHelpText.h` one line for the box (empty `match`) and one per label; `Renderer::NoteArea` for parts without text.
+4. Add the `.cpp` to `build.bat`. No comment lines inside that long command.
+5. `Overlay.cpp`, `PresentBody`: `{ DRAWN("Name"); NewBox::Draw(g_renderer, sw, sh); }`.
+6. Data: `Init` in `Startup`; feed it in the right callback; clear it in `EndSession` and `RestartAfterHudOff`. If it saves something: a `FlushIfDirty`, called in `PersistPass`.
+7. `CarLayout.cpp`: place and scale in `kFloats`, with the box's name on screen in the X row (without it the box is not announced or moved clear in old layouts), on/off in `kBools`. This is what lets old layouts keep their places.
 7. `Shortcuts.cpp`: the on/off row: `kListOrder`, the switches that give its label, state, toggle and "off" text, `ListKindFor` and `ListKindBox`, `PanelListCode` (else no close button in layout mode) and `kExtra` in `ShowAllPanels` (else a new car does not switch it on).
-8. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together), but the vertex table (`VertexTally` in `Overlay.cpp`) has 32 places and is full or nearly full: raise it first. The table of box costs has 48, that of all timed parts 64 (`Profiler.cpp`).
-9. "Use a saved layout" copies every per-car value from the other car except the few named in `CarLayout.cpp`, `OnChoose`: add a number there if it should stay with its own car (that loop covers `kFloats` and `kInts`, not `kBools`).
+9. Room for 64 boxes in `Layout.cpp` and `LayoutSpot.h` (raise both together), but the vertex table (`VertexTally` in `Overlay.cpp`) has 32 places and is full or nearly full: raise it first. The table of box costs has 48, that of all timed parts 64 (`Profiler.cpp`).
+10. "Use a saved layout" copies every per-car value from the other car except the few named in `CarLayout.cpp`, `OnChoose`: add a number there if it should stay with its own car (that loop covers `kFloats` and `kInts`, not `kBools`).
 
 ## Build and test
 

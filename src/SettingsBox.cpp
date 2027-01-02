@@ -86,12 +86,12 @@ namespace
         { "FfbGraph.MinPercent", 0.1f, 50 }, { "FfbGraph.MaxPercent", 60, 1000 }, { "CoverBox.Count", 0, 4 },
         { "TrackMap.DeltaColourMode", 0, 3 }, { "TrackMap.DeltaSectorCount", 10, 200 }, { "TrackMap.RotationDegrees", 0, 360 },
         { "RelativeTiming.PitTimeMode", 0, 1 }, { "RelativeTiming.TimeDecimals", 1, 3 }, { "RelativeTiming.VisibleCars", 3, 12 },
-        { "FuelSave.FuelBoxMode", 0, 1 }, { "FuelSave.RequiredStops", 0, 9 }, { "FuelSave.StintMinutes", -1, 240 },
+        { "FuelSave.FuelBoxMode", 0, 1 }, { "FuelSave.RequiredStops", 0, 9 }, { "FuelSave.RaceMinutes", 0, 1440 }, { "FuelSave.RaceLaps", 0, 999 }, { "FuelSave.StintMinutes", -1, 240 },
         { "FuelSave.ReserveLitres", 0, 10 }, { "BrakeCue.MinSpeedDropKmh", 0, 150 }, { "Performance.UpdateHz", 0.2f, 30 },
         { "FuelTyrePanel.TyreMinPercent", 0, 90 }, { "FuelTyrePanel.FuelMarginMinutes", 0, 10 },
         { "FuelTyrePanel.FuelMarginLaps", 0, 10 }, { "MiniSector.SegmentCount", 8, 256 }, { "Shortcuts.ListTextSize", 0, 2 },
         { "GForce.TrailSeconds", 0.5f, 10 }, { "GForce.MaxG", 0.5f, 8 }, { "TyreSave.TargetWearPercent", 5, 100 },
-        { "TyreSave.TargetMinutes", 0, 600 }, { "BrakeCue.BeepFrequencyHz", 100, 4000 }, { "DrsCue.BeepFrequencyHz", 100, 4000 },
+        { "TyreSave.TargetMinutes", 0, 600 }, { "TyreSave.View", 0, 1 }, { "TyreSave.RemainIn", 0, 1 }, { "BrakeCue.BeepFrequencyHz", 100, 4000 }, { "DrsCue.BeepFrequencyHz", 100, 4000 },
         { "BrakeCue.BeepDurationMs", 10, 2000 }, { "DrsCue.BeepDurationMs", 10, 2000 }, { "DrsCue.GapMs", 0, 1000 },
         { "Radar.SideBarTooCloseFlashHzMax", 1.5f, 20 }, { "Radar.SideBarTooCloseMetersMax", 0.5f, 20 },
         { "Radar.FootprintBufferMeters", 0, 3 },
@@ -109,6 +109,8 @@ namespace
         { "TrackMap.DeltaColourMode", { "Off", "My PB", "My SB", "Fastest" } },
         { "RelativeTiming.PitTimeMode", { "Pit lane time", "Standing time" } },
         { "FuelSave.FuelBoxMode", { "Simple", "Advanced" } },
+        { "TyreSave.View", { "By tyre", "By data" } },
+        { "TyreSave.RemainIn", { "Laps", "Time" } },
         { "Shortcuts.ListTextSize", { "Small", "Medium", "Large" } },
     };
 
@@ -156,6 +158,7 @@ namespace
     std::string Pretty(std::string key)
     {
         if (key == "Enabled") return "Switched on";
+        if (key == "RequiredStops") return "Planned stops (0 = auto)";
         if (EndsWith(key, "Enabled")) key.resize(key.size() - 7);
         static const struct { const char* from; const char* to; } kPos[] =
         {
@@ -248,7 +251,7 @@ namespace
         if (ChoiceNames(Id(s))) return true;
         static const char* const kMain[] = { "TextHeight", "TextSize", "VisibleCars", "TimeDecimals", "WindowSeconds", "LineThickness",
                                              "LineSmoothing", "FillAlpha", "BackgroundAlpha", "Range", "MaxG", "SizePixels",
-                                             "StintMinutes", "Target", "RequiredStops", "TrailSeconds", "UpdateHz" };
+                                             "StintMinutes", "Target", "RequiredStops", "RaceMinutes", "RaceLaps", "TrailSeconds", "UpdateHz" };
         for (const char* m : kMain) if (Has(k, m)) return true;
         return EndsWith(k, "Scale") && !EndsWith(k, "FullScale") && !Has(k, "HeightScale");
     }
@@ -340,6 +343,10 @@ namespace
 
     bool g_down = false, g_prevDown = false, g_press = false, g_mine = false;
     float g_mx = 0, g_my = 0;
+
+    // What the mouse is on, for the floating notes (UnderMouse).
+    std::string g_noteLabel, g_noteSection, g_noteKey;
+    void NotePart(const char* key) { g_noteLabel.clear(); g_noteSection.clear(); g_noteKey = key; }
 
     // The wheel: there is no state to poll for it, so while the window is open
     // the game window's own messages are watched (nothing is taken away from
@@ -483,6 +490,13 @@ void SettingsBox::OpenList(const char* title, const std::vector<ListItem>& items
 bool SettingsBox::IsOpenFor(const char* panelName) { return g_open && panelName && g_panel == panelName; }
 bool SettingsBox::OwnsMouse() { return g_open && g_mine; }
 
+bool SettingsBox::UnderMouse(std::string& label, std::string& section, std::string& key)
+{
+    if (!OwnsMouse() || g_noteKey.empty()) return false;
+    label = g_noteLabel; section = g_noteSection; key = g_noteKey;
+    return true;
+}
+
 void SettingsBox::Poll(HWND hwnd, int screenWidth, int screenHeight)
 {
     if (!g_open) return;
@@ -563,10 +577,12 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
     rect(g_x - 2.0f * u, g_y - 2.0f * u, g_w + 4.0f * u, g_h + 4.0f * u, 0.95f, 0.78f, 0.20f, 0.9f, 14.0f * u);
     rect(g_x, g_y, g_w, g_h, 0.055f, 0.065f, 0.085f, 1.0f, 12.0f * u);
 
+    NotePart("");
     // Title and close button.
     text(g_x + pad, g_y, titleH, g_panel.c_str(), 38.0f * u, 1.0f);
     const float cb = 40.0f * u, cbx = g_x + g_w - pad - cb, cby = g_y + (titleH - cb) * 0.5f;
     const bool overClose = in(cbx, cby, cb, cb);
+    if (in(g_x, g_y, g_w, titleH)) NotePart(overClose ? "#set.close" : "#set.title");
     rect(cbx, cby, cb, cb, overClose ? 0.85f : 0.60f, 0.14f, 0.12f, 1.0f, 6.0f * u);
     for (int d = -1; d <= 1; d += 2)
         renderer.AddFilledRect(cbx + cb * 0.5f, cby + cb * 0.5f, cb * 0.32f, (std::max)(1.2f, 2.6f * u), 0.785398f * d, 1, 1, 1, 1);
@@ -589,6 +605,7 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
             const bool on = (t == 1) == all, over = in(tx, ty, tw, th);
             rect(tx + 2.0f * u, ty, tw - 4.0f * u, th, on ? 0.20f : 0.11f, on ? 0.42f : over ? 0.17f : 0.13f, on ? 0.75f : over ? 0.22f : 0.16f, 1.0f, 8.0f * u);
             text(tx + tw * 0.5f, ty, th, t ? "All settings" : "Main settings", textPx, on ? 1.0f : 0.75f, Renderer::HAlign::Center);
+            if (over) NotePart(t ? "#set.all" : "#set.main");
             if (g_press && over && !on) { g_all = t == 1; g_scroll = 0.0f; g_press = false; }
         }
     }
@@ -614,6 +631,8 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         if (held || (g_hot < 0 && !g_moving && !g_scrolling && in(rowL, top, rowR - rowL, rowH - 0.5f)))
         {
             hover = static_cast<int>(i);
+            if (r.kind == Row::Action) NotePart("#set.use");
+            else { g_noteLabel = r.label; g_noteSection = r.s[0]->section; g_noteKey = r.s[0]->key; }
             rect(rowL - 8.0f * u, top + 2.0f * u, rowR - rowL + 12.0f * u, rowH - 4.0f * u, 0.12f, 0.14f, 0.18f, 1.0f, 6.0f * u);
         }
         const float labelW = ctrlL - rowL - 12.0f * u;
@@ -738,6 +757,7 @@ void SettingsBox::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         {
             const float rx = rowR - resetW, rh = 36.0f * u;
             const bool over = in(rx, cy - rh * 0.5f, resetW, rh);
+            if (over) NotePart("#set.reset");
             rect(rx, cy - rh * 0.5f, resetW, rh, over ? 0.30f : 0.17f, over ? 0.32f : 0.19f, over ? 0.38f : 0.23f, 1.0f, 6.0f * u);
             text(rx + resetW * 0.5f, top, rowH, "Reset", textPx * 0.78f, 0.85f, Renderer::HAlign::Center);
             if (g_press && over)

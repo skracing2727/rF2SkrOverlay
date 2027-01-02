@@ -10,13 +10,12 @@
 //   * actual - what the car ended up with after TC (throttle) or ABS (brake)
 // The gap between them is the electronics intervening.
 //
-// This file is also where wheel slip and "is the car in use" are worked out
-// for others: ReadSlip() feeds the speed box colours and the lockup box,
-// SecondsSinceActive() the idle fade of the gear row.
+// This file is also where wheel slip is worked out for others: ReadSlip()
+// feeds the speed box colours and the lockup box.
 // In: the player's telemetry. Nothing on disk; what is learned (brake
 // pressure per pedal level, driven axle) starts again at every Clear().
-// Threads: Update and Clear = game callbacks (telemetry); ReadNew,
-// SecondsSinceActive and Draw = render thread; ReadSlip = both (GearDisplay's
+// Threads: Update and Clear = game callbacks (telemetry); ReadNew
+// and Draw = render thread; ReadSlip = both (GearDisplay's
 // Update on telemetry, its lockup box on render). m_lock guards what is shared.
 class PedalTraceStore
 {
@@ -76,13 +75,6 @@ public:
     };
     SlipState ReadSlip();
 
-    // Wall-clock seconds since the car was last NOT (stationary AND off both
-    // pedals) -- i.e. since it was last actually moving or a pedal was in use.
-    // Deliberately wall-clock rather than tied to telemetry ticks, so this
-    // keeps growing correctly even if Update() stops being called entirely
-    // (e.g. back at the menu).
-    double SecondsSinceActive();
-
     // History length = 20 s, the longest [PedalTrace] WindowSeconds, at the
     // highest sample rate (kSampleIntervalSec in PedalTrace.cpp).
     static const int kHistory = 2880;  // 20 seconds at 144Hz
@@ -108,10 +100,6 @@ private:
     int m_rateSamples = 0;
     float m_rateCandidate = 0.0f;               // a clearly different rate seen in the last 5 s, 0 = none
     LARGE_INTEGER m_freq = {};
-
-    // Updated in Update() whenever the car is moving OR a pedal is pressed;
-    // read (wall-clock, wait-free of new samples) via SecondsSinceActive().
-    LARGE_INTEGER m_lastActiveTime = {};
 
     // When the telemetry callback fires faster than the 144Hz commit rate
     // below (about 700 a second were logged in an in-session replay; normal

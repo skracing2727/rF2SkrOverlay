@@ -36,4 +36,9 @@ namespace SettingsBox
     // react to it. Checked by Layout::CursorPosition.
     bool OwnsMouse();
     void Draw(Renderer& renderer, int screenWidth, int screenHeight);
+    // For the floating notes (HoverHelp): what the mouse was on in the last Draw.
+    // A setting's row: its label, INI section and key. A part of the window:
+    // section empty, key one of "#set.close", "#set.title", "#set.main",
+    // "#set.all", "#set.reset", "#set.use". False: nothing to explain.
+    bool UnderMouse(std::string& label, std::string& section, std::string& key);
 }

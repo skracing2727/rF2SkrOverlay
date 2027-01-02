@@ -610,16 +610,6 @@ struct PedalConfig
     // doubles it.
     float slipBarHeightScale = 2.0f;
 
-    // The whole panel fades out after being both stationary AND off the
-    // pedals for this long -- requiring both avoids fading during a normal
-    // lift-and-coast mid-corner (moving, no pedal input), while still fading
-    // at a stop, in the pits, or back at the menu. Fades back in over the
-    // same duration once either condition is no longer true. Uses wall-clock
-    // time, so it keeps fading even if telemetry stops arriving altogether.
-    // false = the panel stays on screen when idle (IdleFade=0).
-    bool idleFadeEnabled = true;
-    float idleFadeSeconds = 2.0f;
-
     // The traces are thinned to about one point per this many screen pixels
     // of plot width (the 10 s history is more samples than the plot has
     // pixels). Lower = finer and more vertices to upload each frame.
@@ -974,13 +964,6 @@ struct GearDisplayConfig
     // gear change. The brake half (real ABS) is unaffected and never
     // suppressed.
     float tcIgnoreAfterShiftSeconds = 0.35f;
-
-    // Whole dashboard (gear + speed + pit box) fades out under the same
-    // condition as the pedal trace -- stationary AND off both pedals -- and
-    // back in as soon as either is no longer true. Shares the pedal trace's
-    // own activity tracking rather than duplicating it, so the two widgets
-    // always agree on "idle".
-    float idleFadeSeconds = 2.0f;
 
     // Rolling "how am I actually shifting" readout, below the dashboard --
     // average and 1st-percentile shift point, both as a percentage of
@@ -1652,6 +1635,9 @@ struct LayoutConfig
     // the eye counts by, and the screen-centre pair is brightest because
     // "centred" is by far the most commonly wanted alignment.
     bool gridEnabled = true;
+    // Floating notes that explain what the mouse is on, while not driving
+    // (HoverHelp.h). INI [Layout] HoverHelp.
+    bool hoverHelp = true;
     float gridMinorPx = 100.0f;
     float gridMajorPx = 500.0f;
     float gridR = 1.0f, gridG = 1.0f, gridB = 1.0f;
@@ -1985,7 +1971,10 @@ struct FuelSaveConfig
     bool enabled = true;
     float stintMinutes = 0.0f;      // target stint length; 0 = bar off, below 0 = auto (what the fuel at the stint's start allows)
     int boxMode = 1;                // FuelBoxMode: 0 = simple (start/now table, no bar), 1 = advanced (bar + full table)
-    int requiredStops = 0;          // RequiredStops: stops the race rules require (0-9); advanced box splits the fuel over them
+    int requiredStops = 0;          // RequiredStops ("Planned stops" on screen): stops planned for the whole race, start to end (0-9); 0 = worked out from the fuel
+    float raceMinutes = 0.0f;       // RaceMinutes / RaceLaps: length of the race you practise for, 0 = not set.
+    int raceLaps = 0;               //   Outside races only; both set = whichever ends first. A race uses the game's own.
+    bool pitWindow = true;          // PitWindow: when you can stop, under the advanced table (race, or a race length set)
     float reserveLitres = 0.5f;     // left in the tank at the stint's end
     float barWindowLitres = 0.10f;  // delta that fills half the bar
     float centerXFraction = 0.5f;
@@ -1999,6 +1988,9 @@ struct TyreSaveConfig
     bool enabled = true;
     float targetWearPercent = 70.0f;  // max wear (0 = fresh) to reach at the target time
     float targetMinutes = 100.0f;     // how long the set must last; 0 = panel off
+    int view = 0;                     // View: 0 = one box per tyre, 1 = one box per value, tyres in its corners
+    bool pitWindow = true;            // PitWindow: when you can change tyres, under the boxes (race, or a race length set)
+    int remainIn = 0;                 // RemainIn: view 1 shows how long a tyre lasts in 0 = laps, 1 = time
     float centerXFraction = 0.85f;
     float centerYFraction = 0.30f;
     float scale = 1.0f;
@@ -2156,6 +2148,8 @@ namespace Config
     const std::vector<Setting>& Settings();
     // One line saying what a setting does, or null.
     const char* SettingNote(const char* section, const char* key);
+    // The comment the INI file has above a setting, as one line; "" when none.
+    std::string SettingHelp(const char* section, const char* key);
 
     // Reads the INI next to the DLL, writing a default one first if it's
     // missing, and adds the settings an older INI lacks. Call once, from

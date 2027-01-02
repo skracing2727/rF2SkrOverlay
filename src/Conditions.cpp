@@ -184,6 +184,7 @@ bool Conditions::Draw(Renderer& renderer, int screenWidth, int screenHeight)
         renderer.AddText(x1, y, "soaked", tinyPx, 0.6f, 0.6f, 0.6f, 1.0f, Renderer::HAlign::Right);
         y += tinyPx;
         const float bh = textPx * 0.45f, by = y + bh * 0.5f;
+        renderer.NoteArea(x0, y - tinyPx, x1, y + bh, "#wetbar");
         renderer.AddFilledRect(x0 + bw * c0 * 0.5f, by, bw * c0 * 0.5f, bh * 0.5f, 0.0f, 0.25f, 0.26f, 0.28f, 0.9f);
         renderer.AddFilledRect(x0 + bw * (c0 + c1) * 0.5f, by, bw * (c1 - c0) * 0.5f, bh * 0.5f, 0.0f, 0.45f, 0.36f, 0.15f, 0.9f);
         renderer.AddFilledRect(x0 + bw * (c1 + 1.0f) * 0.5f, by, bw * (1.0f - c1) * 0.5f, bh * 0.5f, 0.0f, 0.12f, 0.29f, 0.5f, 0.9f);

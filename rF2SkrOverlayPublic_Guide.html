@@ -59,7 +59,7 @@
 
 <header>
   <h1>rF2SkrOverlayPublic</h1>
-  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 27.01.01.1 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
+  <p class="sub">In-car driving HUD for rFactor 2 &middot; version 27.01.02.4 &middot; by Paul Kiernan, Shamrock Kiernan Racing (SKR)</p>
 </header>
 
 <nav>
@@ -190,7 +190,7 @@ need the mouse cursor on screen. rFactor 2 hides it while you drive and shows it
 empty = no key). The keys only work while rFactor 2 is the window in front. The INI that is created on first run already fills in these keys; the shortcut list shows each
 row's key next to it. The main keys can be changed the same way: <code>List</code> (1), <code>LayoutMode</code> (2),
 <code>MasterToggle</code> (H), <code>ResetSessionBest</code> (5) and
-<code>ResetPersonalBest</code> (6). <code>ListScale</code> sets the shortcut list's size. <code>ListTextSize</code> 0, 1 or 2 is the same as S, M or L. The panels' keys are called <code>Radar</code>, <code>SideBar</code>, <code>PedalTrace</code>, <code>Perf</code>, <code>Gear</code>, <code>LapDelta</code>, <code>BestDelta</code>, <code>MiniSector</code>, <code>RelativeTiming</code>, <code>BrakeCue</code>, <code>Drs</code>, <code>Clock</code>, <code>FuelPanel</code>, <code>TyresPanel</code>, <code>BrakeBiasPanel</code>, <code>TyreLockup</code> and <code>ShiftStats</code>; the keys starting with <code>Show</code> hold whether a panel is on.</p>
+<code>ResetPersonalBest</code> (6). <code>ListScale</code> sets the shortcut list's size. <code>ListTextSize</code> 0, 1 or 2 is the same as S, M or L. The panels' keys are called <code>Radar</code>, <code>SideBar</code>, <code>PedalTrace</code>, <code>Perf</code>, <code>Gear</code>, <code>LapDelta</code>, <code>BestDelta</code>, <code>MiniSector</code>, <code>RelativeTiming</code>, <code>BrakeCue</code>, <code>Drs</code>, <code>Clock</code>, <code>FuelPanel</code>, <code>TyresPanel</code>, <code>BrakeBiasPanel</code>, <code>TyreLockup</code> and <code>ShiftStats</code>; the keys starting with <code>Show</code> hold whether a panel is on (<code>ShowOverlay</code> is the whole HUD).</p>
 <table>
   <tr><th style="width:34%">Ctrl+Shift+</th><th>What it does</th></tr>
   <tr><td><kbd>F1</kbd> / <kbd>S</kbd></td><td>Radar / Side proximity bars</td></tr>
@@ -268,6 +268,30 @@ clearly over the game picture. Each box takes up its biggest possible size (most
   </svg>
 </figure>
 
+<h4 id="notes">Floating notes</h4>
+<p>Rest the mouse pointer on any part of the HUD and a small note says what it is: a label, its value, a bar, a column of the standings, a colour, a whole box,
+ a row of the shortcut list or a wheel menu, or a setting in the settings window. It works while you are not driving: with the car standing still, or whenever layout mode or the
+ shortcut list is open. While you drive nothing pops up, even with the pointer on the screen. To switch the notes off: click the <em>Layout banner</em> and switch off <em>Hover help</em>,
+ or set <code>[Layout] HoverHelp=0</code>.</p>
+<figure>
+  <svg viewBox="0 0 640 200" role="img" aria-label="A floating note explaining the row Stint expected of the fuel box">
+    <rect width="640" height="200" rx="10" fill="#1b2027"/>
+    <rect x="24" y="24" width="270" height="118" rx="8" fill="#101317"/>
+    <g font-family="Consolas, monospace" font-size="14" fill="#eee">
+      <text x="38" y="52">Stint remain</text><text x="280" y="52" text-anchor="end">21:10 (9.4 laps)</text>
+      <text x="38" y="76">Fuel lasts</text><text x="280" y="76" text-anchor="end" fill="#5be06a">24:40 (11.0 laps)</text>
+      <text x="38" y="100">Stint expected</text><text x="280" y="100" text-anchor="end" fill="#5be06a">48:30 (21.6 laps)</text>
+      <text x="38" y="124">Fuel to target</text><text x="280" y="124" text-anchor="end" fill="#5be06a">25.1 L, 4.2 spare</text>
+    </g>
+    <path d="M250 94l0 22 6-5 4 9 4-2-4-9 8 0z" fill="#fff" stroke="#000"/>
+    <rect x="276" y="112" width="346" height="74" rx="6" fill="#0d0f14" stroke="#73b8ff" stroke-width="2"/>
+    <g font-family="Consolas, monospace" font-size="13"><text x="288" y="131" fill="#99d1ff">Stint expected</text>
+      <text x="288" y="150" fill="#f2f2f2" font-size="12">How long this stint will be in all: what you</text>
+      <text x="288" y="166" fill="#f2f2f2" font-size="12">have driven, plus what the fuel still lasts.</text></g>
+  </svg>
+  <figcaption>Rest the pointer on a row: the note says what it means.</figcaption>
+</figure>
+
 <h3>The shortcut list</h3>
 <table>
   <tr><th style="width:34%">Row</th><th>What it does</th></tr>
@@ -299,7 +323,7 @@ row's hotkey and is empty when it has none.</p>
   <tr><td>Moza KS</td><td><em>[ ] Moza KS wheel controls (for that wheel only)</em>: off by default, see <a href="#mozaks">Moza KS wheel</a>. While it is on, the two help lines below it describe the KS controls instead.</td></tr>
   <tr><td>Rotary help</td><td><em>Rotaries: Home/End on/off list, Insert/Delete left setting, PgUp/PgDn right setting</em>, then the wheel buttons you have bound (or the "Bind keys in the INI" reminder).</td></tr>
   <tr><td>Options</td><td><em>[x] ABS indicator (gear box)</em>, <em>[x] TC indicator (gear box)</em>; <em>Track map colour: &lt;mode&gt; (click to change)</em> (or <em>(click, or wheel btn 5/6)</em> when <code>[TrackMap] DeltaPrevButton</code>/<code>DeltaNextButton</code> are set); the slider <em>Track map mini-sectors (80 per lap)</em>; for the current circuit <em>Track map rotation (0 deg, this circuit)</em>, <em>[ ] Track map mirrored</em> and <em>&gt;&gt; Re-record this track map</em> (which reads <em>&gt;&gt; Re-recording map on the next clean lap (click to cancel)</em> once clicked); the slider <em>Brake beep: only stops losing 50+ km/h</em> (or <em>every braking point</em>); <em>Text font: Auto (Consolas) (click to change)</em>; <em>Text weight: Light (click to change)</em>; <em>[ ] Box rate + cost labels (Hz, ms per frame)</em>.</td></tr>
-  <tr><td>Bottom</td><td>The version (<em>ver. 27.01.01.1</em>), the author and thanks lines.</td></tr>
+  <tr><td>Bottom</td><td>The version (<em>ver. 27.01.02.4</em>), the author and thanks lines.</td></tr>
 </table>
 <p><strong>Reset timing tower</strong> clears the standings' gaps and history (for example after they were thrown off
 by a restart); the gaps come back after one lap. In the on/off rotary list this entry shows <em>press to reset</em>
@@ -327,7 +351,7 @@ screen, drag the scroll bar at its side.</p>
     <text x="136" y="156" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">Delta bar (session)</text><text x="36" y="156" fill="#b373ff" font-size="11" font-family="Segoe UI, sans-serif">Ctrl+Shift+F5</text>
     <text x="136" y="173" fill="#cfd2d6" font-size="11" font-family="Segoe UI, sans-serif">&gt;&gt; Reset timing tower (gaps return after one lap)</text>
     <text x="32" y="198" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">...</text>
-    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 27.01.01.1</text>
+    <text x="32" y="222" fill="#9aa0a6" font-size="10" font-family="Segoe UI, sans-serif">ver. 27.01.02.4</text>
     <rect x="292" y="190" width="76" height="42" rx="3" fill="#2a2d33" stroke="#5a606a"/>
     <rect x="300" y="196" width="18" height="10" fill="#e8642a"/>
     <text x="330" y="244" fill="#9aa0a6" font-size="9" text-anchor="middle" font-family="Segoe UI, sans-serif">hover: where it sits</text>
@@ -390,7 +414,7 @@ ElementToggleButton)</em> when there is none), and <em>Buttons 20 / 21 change th
 <span style="color:#ff7373">brakes and chassis</span> (ABS, brake bias, front and rear anti-roll bar),
 <span style="color:#ff9e33">engine and TC</span> (traction control, TC power cut, TC slip, engine mixture, shift
 point),
-<span style="color:#73f280">strategy</span> (fuel stint length, fuel box simple/advanced, required stops, tyre max wear, tyre target time),
+<span style="color:#73f280">strategy</span> (fuel stint length, fuel box simple/advanced, planned stops, race length, tyre max wear, tyre target time),
 <span style="color:#cc99ff">HUD</span> (pit lane limit, track map colour, radar range: 10, 15, 20 or 25 m ahead and behind, pedal trace time,
 pit box time, fuel box figure, tyre box figure, last lap notice),
 <span style="color:#bfbfbf">cover boxes</span> (opacity, shade),
@@ -406,7 +430,8 @@ that press rF2 keys count the steps sent. The on/off list starts with an <strong
   <tr><td>Shift point</td><td>1% of max RPM per click, e.g. <em>96% of max RPM</em>, from 70% to 100%, saved for the car.</td></tr>
   <tr><td>Fuel stint length</td><td>1 minute per click, 0 to 240; <em>off</em> at 0, <em>auto</em> one click below that.</td></tr>
   <tr><td>Fuel box</td><td><em>Simple</em> or <em>Advanced</em>; any click switches.</td></tr>
-  <tr><td>Required stops</td><td>0 to 9 (<em>none</em> at 0).</td></tr>
+  <tr><td>Planned stops</td><td>The stops you plan for the whole race, 0 to 9; at 0 <em>auto</em>: worked out from the fuel.</td></tr>
+  <tr><td>Race length</td><td>5 minutes per click, 0 to 1440; <em>off</em> at 0. The race you practise for; a real race ignores it (see <a href="#stint">Stint targets</a>).</td></tr>
   <tr><td>Tyre max wear</td><td>1% per click, 5% to 100%.</td></tr>
   <tr><td>Tyre target time</td><td>5 minutes per click, 0 to 600; <em>off</em> at 0 (hides the tyre-wear target box).</td></tr>
   <tr><td>Pit lane limit</td><td>1 km/h (or mph) per click; <em>60 km/h (this track)</em>, <em>off (track file 60 km/h)</em>, <em>off (learned ~59 km/h)</em> or <em>off</em>. From off, only a click up turns it on; with no limit known it starts at 60 km/h (40 mph). The highest is 250.</td></tr>
@@ -638,8 +663,8 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       <li><span class="swatch" style="background:#ff7300"></span><strong>Orange background</strong> in first gear
       (on by default; <code>FirstGearWarnEnabled=0</code> turns it off).</li>
     </ul>
-    <p>Speed is in km/h; <code>[GearDisplay] SpeedUnitsKmh=0</code> switches it (and the pit limits) to mph. Like the
-    pedal trace, the whole dashboard fades out over 2 s when you stand still with your feet off the pedals (<code>IdleFadeSeconds</code>), and back in when you move or press a pedal. The shift cue stays off while the pit limiter is on and does not start during wheelspin. Nothing is learned from rFactor 2's automatic upshifts, from the AI driving, or in the pits.</p>
+    <p>Speed is in km/h; <code>[GearDisplay] SpeedUnitsKmh=0</code> switches it (and the pit limits) to mph.
+    The shift cue stays off while the pit limiter is on and does not start during wheelspin. Nothing is learned from rFactor 2's automatic upshifts, from the AI driving, or in the pits.</p>
     <h3>Speed box</h3>
     <p>Tints <span class="swatch" style="background:#ffb300"></span>amber while a wheel locks under braking and
     <span class="swatch" style="background:#26c6da"></span>cyan while a wheel spins under power. Locking is
@@ -854,10 +879,10 @@ per click (see <a href="#warnings">Warnings above the dashboard</a>).</p>
       (<span class="swatch" style="background:#b373ff"></span>violet, the TC colour); the stronger the slip, the taller
       and brighter the mark.</li>
       <li>Left of the graph, your pedals right now as a percentage: throttle at the top, brake at the bottom. They move to the right of it if the box is against the left edge of the screen. <code>ValueTextSize</code> sets their height (30; 0 hides them).</li>
-      <li>The area under each pedal line is shaded in its colour, fading towards the bottom. <code>FillAlpha</code> sets how strong (0.5; 0 = off). <code>IdleFade=0</code> keeps the box on screen when you are standing still.</li>
+      <li>The area under each pedal line is shaded in its colour, fading towards the bottom. <code>FillAlpha</code> sets how strong (0.5; 0 = off).</li>
     </ul>
     <p>The trace covers the last 10 seconds by default, newest on the right (real seconds since version 27.01.01.1; before, 10 showed about 14); set 3 to 20 s with the
-    <strong>Pedal trace time</strong> knob setting or <code>[PedalTrace] WindowSeconds</code>. The whole panel fades out over 2 s when you stand still with your feet off the pedals (<code>[PedalTrace] IdleFadeSeconds</code>), and back in when you move or press a pedal; it never fades in layout mode. How much slip counts is set by <code>SlipDeadzone</code> /
+    <strong>Pedal trace time</strong> knob setting or <code>[PedalTrace] WindowSeconds</code>. How much slip counts is set by <code>SlipDeadzone</code> /
     <code>SlipFullScale</code> (locking) and <code>SpinDeadzone</code> / <code>SpinFullScale</code> (wheelspin).</p>
     <p>The lines are smoothed a little: <code>LineSmoothing</code> goes from 0 (off) to 8 (very smooth), default 2. <code>LineThickness</code> sets their width (1 to 20, default 4). Both sizes are in pixels on a 1440-line screen and scale with yours. In <a href="#controls">layout mode</a> the width and height can be set separately with the handles in the middle of the sides (<code>WidthFraction</code>, <code>HeightFraction</code>).</p>
   </div>
@@ -1335,7 +1360,7 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     lap</em>, <em>FUEL: target set after pit exit</em> (while in the pits) or <em>FUEL: stint time up</em> (half a lap or less of the stint left; near the end of a race <em>FUEL: race end</em>).</li>
   <li>The table under it shows, top to bottom: <strong>Stint remain</strong> (time and laps still to drive in the
     stint), <strong>Fuel lasts</strong> (how long the fuel in the tank, less <code>ReserveLitres</code>, lasts at last lap's use, green if that covers
-    the stint remaining, red if not), <strong>Fuel to target</strong> (the litres needed to reach the end of the stint at
+    the stint remaining, red if not), <strong>Stint expected</strong> (how long this stint will be in all: the time driven so far plus what the fuel still lasts, so it grows as you save fuel; same colours), <strong>Fuel to target</strong> (the litres needed to reach the end of the stint at
     last lap's use plus <code>ReserveLitres</code>, and how much you have spare or are short, e.g. <em>34.1 L, 1.4
     spare</em>: green if the tank covers it, red if not; while these two rows go by your last lap they read
     <strong>Lasts (last lap)</strong> and <strong>Need (last lap)</strong>), <strong>Pit stops remain</strong>, <strong>Fuel per
@@ -1345,20 +1370,38 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
   <li><strong>Near the end of a race:</strong> when the flag comes before the end of the stint you set, the bar's target and the table are worked out to the race end instead, so you are not asked to save fuel you do not need. <em>Stint target</em> then reads <strong>To race end</strong>, and <em>Stint remain</em> reads <strong>Race left</strong>, or in a timed race <strong>Race left + 1 lap</strong> with the extra lap shown apart, e.g. <em>12:30 + 1:32</em>: green when the fuel covers it, red when not. The stint length you set is not changed.</li>
   <li>In races, <strong>Pit stops remain</strong> and <strong>Fuel per stop</strong>: the litres still needed to
     reach the flag with <code>ReserveLitres</code> left, split evenly over the stops, so the stints are about equal and
-    the car is as light as it can be. If the race rules require more stops than the fuel does, set
-    <code>[FuelSave] RequiredStops</code> (or the <strong>Required stops</strong> knob setting); stops already made
-    count against it, and the row shows "(required)". Required stops with enough fuel already on board show
-    "0 L, just stop". It reads <em>18.5 L each</em>. When no stop is needed, outside races, or when the tank size is unknown, the row is called <strong>Fuel to add</strong>: <em>none, 4.2 L spare</em>, <em>-- (race only)</em> or <em>add 40.0 L in all</em>. It is green when the fuel on board reaches the flag, red when not. In a timed
+    the car is as light as it can be. <strong>Planned stops</strong> on the knob
+    (<code>[FuelSave] RequiredStops</code>) is the number of stops you plan for the whole race, start to end. <em>Pit stops remain</em>
+    is then that number less the stops you have made; the box never raises it. If the fuel does not fit in the stops left, the
+    fuel row turns red and says what to save: <em>full, save 0.10/lap</em> (fill the tank and use that much less per lap), or <em>save 0.10 L/lap</em> when no stop
+    is left. A planned stop with enough fuel already on board shows <em>0 L, just stop</em>. At 0 the box works out the stops itself. It reads <em>18.5 L each</em>. When no stop is needed, outside races, or when the tank size is unknown, the row is called <strong>Fuel to add</strong>: <em>none, 4.2 L spare</em>, <em>-- (race only)</em> or <em>add 40.0 L in all</em>. It is green when the fuel on board reaches the flag, red when not. In a timed
     race it counts one lap more than the time left. The table stays up in the pit lane.
     A stint starts again when fuel goes in, or when you go back to the garage.</li>
+  <li><strong>Practising for a race:</strong> set its length with the <strong>Race length</strong> knob setting or <code>[FuelSave] RaceMinutes</code>
+    (or <code>RaceLaps</code> for a race counted in laps; with both set, whichever ends first counts). In practice and qualifying the table then has a row
+    <strong>Race fuel</strong>, e.g. <em>93.5 L (31.0 laps)</em>: the whole race at your pace and usual fuel per lap, one lap extra in a timed race, and
+    <code>ReserveLitres</code>. <strong>Race pit stops</strong> and <strong>Fuel per stop</strong> are worked out for that race, starting on the fuel your
+    setup puts in the car (what it has in the garage) and using your <em>Planned stops</em> if set. They show <em>--</em> until your fuel use and lap time are known.
+    In a real race the setting is ignored: the game gives the length.</li>
+  <li id="pitwindow"><strong>Pit window</strong> (at the bottom of the table, in a race, or in practice with a race length set): between which laps one stop gets you to the end.
+    The bar is the whole race. <span class="swatch" style="background:#2e9e4f"></span>Green starts where a full tank just lasts to the end, and stops where the tank is empty; the lap numbers are under it.
+    The white line is you. An amber line is where your first tyre reaches the wear you allow (<code>[TyreSave] TargetWearPercent</code>), if that is before the tank is empty.
+    <ul>
+      <li>The line above the bar counts down: <em>Pit window opens: in 9 laps, 15:00</em>, then <em>closes</em>, amber for the last laps, then <em>PIT THIS LAP</em> and <em>PIT NOW</em> in red.
+        <em>no stop needed</em>: the fuel on board reaches the end. <em>too tight, save fuel</em>: the stops left only just do not cover the race, so save fuel or plan one more. <em>in the pits</em> while you are there.</li>
+      <li><strong>Stop now: add</strong>: the litres to put in if you stopped on this lap. <em>30.0 L, to the end</em>, in green: that one stop gets you to the flag. Amber with <em>short</em>: even a full tank would not reach the end yet. Anywhere in the window the litres to add are the same; what changes is how full the tank is afterwards.</li>
+      <li><strong>Tyres at target</strong>: the lap on which the first tyre reaches the wear you allow, amber when that comes before the tank is empty. <em>after the end</em>: the tyres outlast the race.</li>
+      <li>With more stops to make, the window is the next stop's: it opens when the stops left together cover the rest of the race. In practice there is no white line and no <em>Stop now</em>: it is the plan from the start of the race.</li>
+      <li>It goes by your usual fuel per lap and clean-lap pace and is worked out once a lap, so the bar stands still in between. Switch: <em>Pit window</em> in the box's settings window, or <code>[FuelSave] PitWindow=0</code>.</li>
+    </ul></li>
   <li>Off until you set a stint length: <code>[FuelSave] StintMinutes=50</code> (for example), or with the knob setting. The stint length, and the tyre-wear target and time below, are remembered per car. <code>ReserveLitres</code>
     is how much should be left at the end (default 0.5), and <code>BarWindowLitres</code> (default 0.10) sets the colour: fully green or red at half this difference.</li>
   <li><em>auto</em> (one click below <em>off</em>, or <code>StintMinutes=-1</code>): the stint is as long as the fuel in the tank at its start lasts, at your usual fuel use and pace. It is worked out once per stint, so saving fuel still shows. It reads <em>auto, learning</em> until your fuel use and lap time are known.</li>
 </ul>
 <figure style="max-width:480px">
-  <svg viewBox="0 0 400 184" role="img" aria-label="Advanced fuel box diagram">
-    <rect width="400" height="184" fill="#3b4048"/>
-    <rect x="20" y="10" width="360" height="164" rx="4" fill="#1e2126" stroke="#3a3f47"/>
+  <svg viewBox="0 0 400 201" role="img" aria-label="Advanced fuel box diagram">
+    <rect width="400" height="201" fill="#3b4048"/>
+    <rect x="20" y="10" width="360" height="181" rx="4" fill="#1e2126" stroke="#3a3f47"/>
     <rect x="40" y="18" width="320" height="22" rx="3" fill="#2a2d33"/>
     <rect x="40" y="18" width="140" height="22" rx="3" fill="#3ccf4e" opacity="0.8"/>
     <line x1="192" y1="18" x2="192" y2="40" stroke="#fff" stroke-width="2.5"/>
@@ -1368,80 +1411,201 @@ stint time left and your clean-lap pace: as soon as you leave the pit lane, and 
     <text x="360" y="60" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">31:10 (12.4 laps)</text>
     <text x="40" y="77" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel lasts</text>
     <text x="360" y="77" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">32:50 (13.1 laps)</text>
-    <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
-    <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
-    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops remain</text>
-    <text x="360" y="111" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
-    <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
-    <text x="360" y="128" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
-    <text x="40" y="145" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel start / now</text>
-    <text x="360" y="145" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">62.0 L / 35.5 L</text>
-    <text x="40" y="162" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint target</text>
-    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00, 2.71 L/lap</text>
+    <text x="40" y="94" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint expected</text>
+    <text x="360" y="94" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">51:40 (20.6 laps)</text>
+    <text x="40" y="111" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel to target</text>
+    <text x="360" y="111" fill="#3ccf4e" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">34.1 L, 1.4 spare</text>
+    <text x="40" y="128" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Pit stops remain</text>
+    <text x="360" y="128" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1</text>
+    <text x="40" y="145" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel per stop</text>
+    <text x="360" y="145" fill="#e53935" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">58.2 L each</text>
+    <text x="40" y="162" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Fuel start / now</text>
+    <text x="360" y="162" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">62.0 L / 35.5 L</text>
+    <text x="40" y="179" fill="#9aa0a6" font-size="11" font-family="Segoe UI, sans-serif">Stint target</text>
+    <text x="360" y="179" fill="#cfd2d6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">50:00, 2.71 L/lap</text>
   </svg>
   <figcaption>Advanced mode: the bar fills with the fuel used this lap and is green here because it is behind the white mark, so under target; the target per lap is on its right; the table explains why. Fuel per stop is red because the fuel on board does not reach the flag.</figcaption>
 </figure>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 128" role="img" aria-label="Pit window: the whole race as a bar, green between lap 21 and lap 40">
+    <rect width="400" height="128" rx="6" fill="#1e2126"/>
+    <g font-family="Segoe UI, sans-serif" font-size="12">
+    <text x="20" y="24" fill="#cfd2d6">Pit window opens</text><text x="380" y="24" fill="#cfd2d6" text-anchor="end">in 9 laps, 15:00</text>
+    <rect x="20" y="36" width="360" height="14" fill="#454a52"/><rect x="144" y="36" width="112" height="14" fill="#2e9e4f"/><rect x="256" y="36" width="124" height="14" fill="#732424"/>
+    <rect x="90" y="32" width="3" height="22" fill="#fff"/><rect x="219" y="32" width="3" height="22" fill="#ffbf26"/>
+    <text x="144" y="68" fill="#5be06a" text-anchor="middle" font-size="11">lap 21</text><text x="256" y="68" fill="#ff8073" text-anchor="middle" font-size="11">lap 40</text>
+    <text x="20" y="92" fill="#cfd2d6">Stop now: add</text><text x="380" y="92" fill="#ffbf26" text-anchor="end">30.0 L, 22.5 short</text>
+    <text x="20" y="114" fill="#cfd2d6">Tyres at target</text><text x="380" y="114" fill="#ffbf26" text-anchor="end">lap 34, 36:40</text></g>
+  </svg>
+  <figcaption>The pit window: white is you on lap 12, green from lap 21 (full tank) to lap 40 (empty tank), amber where the tyres are at their target.</figcaption>
+</figure>
 <h3>Tyre-wear target</h3>
-<p>Set how worn a set of tyres may get, and how long it must last. One small box per tyre shows last lap's wear
-(green when under what that lap needed, red when over) and how much wear per lap each tyre can now afford. Each box is
+<p>Set how worn a set of tyres may get, and how long it must last. For each tyre the box shows how far last lap's wear was
+over or under what that lap needed (red or green) and how much wear per lap each tyre can now afford. Each tyre is
 also tinted live through the lap. The clock starts again whenever fresh tyres go on.</p>
 <ul>
   <li><code>[TyreSave] TargetWearPercent</code>: the most wear allowed, default 70%.</li>
   <li><code>[TyreSave] TargetMinutes</code>: how long the set must last, default 100. Set it to 0 to hide the panel.</li>
+  <li><code>[TyreSave] View</code>: 0 by tyre (default), 1 by data.</li>
+  <li><code>[TyreSave] RemainIn</code>: what <em>By data</em> shows, 0 laps (default) or 1 time.</li>
 </ul>
 <p>What the box shows (<em>Tyre wear target</em> in the shortcut list; <strong>Tyre max wear</strong> and
 <strong>Tyre target time</strong> on the knob):</p>
 <ul>
   <li>The header, e.g. <em>Target 70% wear  |  34:10 / 100:00</em>: the most wear allowed, then how long the set has been driven on track (time in the pits does not count; the oldest tyre's time if only some were changed) against how long it must last.</li>
-  <li>Each tyre has its own box with the same lines, top to bottom: the tyre name and its life remaining in %
-    (<em>FL  Remain 87%</em>), how many more laps it lasts at its average before it reaches the maximum wear
-    (<em>Remain 12 laps</em>, <em>Remain 99+ laps</em> when wear is very low), and that as time at your clean-lap pace
-    (<em>Remain 0h 18m</em>, shown once a pace is known; <em>--</em> before that).</li>
-  <li>Under those: <strong>Last lap</strong> (last lap's wear, e.g. <em>0.42%</em>, green when under what that
-    lap needed, red when over), <strong>Max/lap</strong> (the wear per lap the tyre can still afford to last the time)
-    and <strong>Average</strong> (the average wear per lap on this set, green or red against what is needed now).
-    <strong>Over target</strong>, in place of Max/lap, means the tyre is already past the maximum wear; its box turns red. <em>--</em> means not known
-    yet.</li>
-  <li>The box is amber when the tyre is on plan, green when it uses less and red when it uses more (full colour at 25% off). It is grey while no target is known, also when half a lap or less of the target time is left.</li>
+  <li><strong>Two views</strong>, chosen with <em>View</em> in the box's settings window or <code>[TyreSave] View</code>:
+    <em>By tyre</em> (0, the default) has one box per tyre with all its values; <em>By data</em> (1) has four smaller boxes,
+    <em>Remain</em>, <em>Laps remain</em>, <em>Last lap</em> and <em>Target</em>, each with the four tyres in its corners, front left at the top left.</li>
+  <li><strong>The bar</strong> is the tyre life remaining: full on a new tyre, emptying to the left. Its colours stay in place: red up to 25%, orange to 50%, yellow to 80%, green above, so the green goes first. The white line is the life predicted to be left when the set's time is up, at your average wear per lap; at the left end the tyre will not last that long. It appears after the first clean lap.</li>
+  <li><strong>Laps and time</strong>: how much longer the tyre lasts at its average before it reaches the maximum wear, in laps
+    (<em>99+</em> when wear is very low) and as time at your clean-lap pace (<em>0h 18m</em>, once a pace is known; <em>10h+</em> from ten hours).
+    <em>By tyre</em> shows both on one line. <em>By data</em> shows one, as <em>Laps remain</em> or <em>Time remain</em>: choose it with
+    <em>Remain in</em> in the box's settings window or <code>[TyreSave] RemainIn</code>.</li>
+  <li><strong>Last</strong> / <strong>Last lap</strong>: how far last lap's wear was over (<em>+0.39%</em>, red) or under (<em>-0.24%</em>, green) what that lap could afford.
+    <strong>Avg</strong> (<em>By tyre</em> only): the average wear per lap on this set, green or red against what is needed now.</li>
+  <li><strong>Target</strong>: the wear per lap the tyre can still afford to last the time. <strong>Over</strong> there means the tyre is already past
+    the maximum wear; its colour turns red. <em>--</em> means not known yet.</li>
+  <li>The tyre's box, or its corner in <em>By data</em>, is amber when the tyre is on plan, green when it uses less and red when it uses more (full colour at 25% off). It is grey while no target is known, also when half a lap or less of the target time is left.</li>
+  <li><strong>Tyre window</strong> (under the boxes, in a race, or in practice with a race length set): the same bar as the fuel box's <a href="#pitwindow">pit window</a>, for tyres.
+    Green starts where a new set lasts to the end at the wear you allow, and stops where your first tyre reaches it. It assumes a new set wears like this one and that all four are changed.
+    <em>no stop needed</em>: these tyres reach the end. It shows <em>--</em> until every tyre has done a clean lap. It uses <em>Planned stops</em> if set. Switch: <em>Pit window</em> in the box's settings window, or <code>[TyreSave] PitWindow=0</code>.</li>
   <li>One shaded panel sits behind the whole box, header included, sized for the longest text, so nothing spills outside it.</li>
   <li>Only clean laps count for the average; <em>Last lap</em> also shows in and out laps. Changing only the fronts keeps the rears' history. The set clock keeps running while
     the box is hidden.</li>
 </ul>
 <figure style="max-width:480px">
-  <svg viewBox="0 0 400 262" role="img" aria-label="Tyre-wear target box diagram">
-    <rect width="400" height="262" fill="#3b4048"/>
-    <rect x="38" y="6" width="324" height="250" rx="8" fill="#1c1d20" opacity="0.7"/>
+  <svg viewBox="0 0 400 230" role="img" aria-label="Tyre-wear target box, by tyre">
+    <rect width="400" height="230" fill="#3b4048"/>
+    <rect x="68" y="6" width="264" height="218" rx="8" fill="#1c1d20" opacity="0.7"/>
     <text x="200" y="26" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Target 70% wear  |  34:10 / 100:00</text>
-    <rect x="46" y="36" width="150" height="106" rx="8" fill="#1f5a2a"/>
-    <text x="121" y="54" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FL  Remain 71%</text>
-    <text x="121" y="70" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 18 laps</text>
-    <text x="121" y="86" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 27m</text>
-    <text x="121" y="102" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 1.42%</text>
-    <text x="121" y="118" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.50%</text>
-    <text x="121" y="134" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.66%</text>
-    <rect x="204" y="36" width="150" height="106" rx="8" fill="#6a1f1c"/>
-    <text x="279" y="54" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">FR  Remain 58%</text>
-    <text x="279" y="70" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 7 laps</text>
-    <text x="279" y="86" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 10m</text>
-    <text x="279" y="102" fill="#ff594d" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 2.10%</text>
-    <text x="279" y="118" fill="#ff594d" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.98%</text>
-    <text x="279" y="134" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.71%</text>
-    <rect x="46" y="146" width="150" height="106" rx="8" fill="#1f5a2a"/>
-    <text x="121" y="164" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">RL  Remain 80%</text>
-    <text x="121" y="180" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 29 laps</text>
-    <text x="121" y="196" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 43m</text>
-    <text x="121" y="212" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 1.10%</text>
-    <text x="121" y="228" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.12%</text>
-    <text x="121" y="244" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.80%</text>
-    <rect x="204" y="146" width="150" height="106" rx="8" fill="#1f5a2a"/>
-    <text x="279" y="164" fill="#ffd966" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">RR  Remain 81%</text>
-    <text x="279" y="180" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 31 laps</text>
-    <text x="279" y="196" fill="#e6e6e6" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain 0h 46m</text>
-    <text x="279" y="212" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap 1.05%</text>
-    <text x="279" y="228" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Average 1.08%</text>
-    <text x="279" y="244" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Max/lap 1.82%</text>
+    <rect x="76" y="36" width="122" height="90" rx="8" fill="#1f5a2a"/>
+    <text x="84" y="54" fill="#ffd966" font-size="12" text-anchor="start" font-family="Segoe UI, sans-serif">FL</text>
+    <rect x="106" y="46" width="84" height="8" fill="#0d0d0d"/>
+    <rect x="106" y="46" width="21" height="8" fill="#e6332e"/>
+    <rect x="127" y="46" width="21" height="8" fill="#ff8c1a"/>
+    <rect x="148" y="46" width="17.6" height="8" fill="#ffde33"/>
+    <rect x="133.6" y="44" width="2" height="12" fill="#ffffff"/>
+    <text x="84" y="70" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">27 laps</text>
+    <text x="190" y="70" fill="#e6e6e6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1h 12m</text>
+    <text x="84" y="86" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Last</text>
+    <text x="190" y="86" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">-0.24%</text>
+    <text x="84" y="102" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Avg</text>
+    <text x="190" y="102" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.50%</text>
+    <text x="84" y="118" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Target</text>
+    <text x="190" y="118" fill="#f2f2f2" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.66%</text>
+    <rect x="202" y="36" width="122" height="90" rx="8" fill="#6a1f1c"/>
+    <text x="210" y="54" fill="#ffd966" font-size="12" text-anchor="start" font-family="Segoe UI, sans-serif">FR</text>
+    <rect x="232" y="46" width="84" height="8" fill="#0d0d0d"/>
+    <rect x="232" y="46" width="21" height="8" fill="#e6332e"/>
+    <rect x="253" y="46" width="21" height="8" fill="#ff8c1a"/>
+    <rect x="274" y="46" width="6.7" height="8" fill="#ffde33"/>
+    <rect x="238.6" y="44" width="2" height="12" fill="#ffffff"/>
+    <text x="210" y="70" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">14 laps</text>
+    <text x="316" y="70" fill="#e6e6e6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">0h 37m</text>
+    <text x="210" y="86" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Last</text>
+    <text x="316" y="86" fill="#ff594d" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">+0.90%</text>
+    <text x="210" y="102" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Avg</text>
+    <text x="316" y="102" fill="#ff594d" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.98%</text>
+    <text x="210" y="118" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Target</text>
+    <text x="316" y="118" fill="#f2f2f2" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.13%</text>
+    <rect x="76" y="130" width="122" height="90" rx="8" fill="#1f5a2a"/>
+    <text x="84" y="148" fill="#ffd966" font-size="12" text-anchor="start" font-family="Segoe UI, sans-serif">RL</text>
+    <rect x="106" y="140" width="84" height="8" fill="#0d0d0d"/>
+    <rect x="106" y="140" width="21" height="8" fill="#e6332e"/>
+    <rect x="127" y="140" width="21" height="8" fill="#ff8c1a"/>
+    <rect x="148" y="140" width="25.2" height="8" fill="#ffde33"/>
+    <rect x="148.7" y="138" width="2" height="12" fill="#ffffff"/>
+    <text x="84" y="164" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">44 laps</text>
+    <text x="190" y="164" fill="#e6e6e6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1h 57m</text>
+    <text x="84" y="180" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Last</text>
+    <text x="190" y="180" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">-0.91%</text>
+    <text x="84" y="196" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Avg</text>
+    <text x="190" y="196" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.12%</text>
+    <text x="84" y="212" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Target</text>
+    <text x="190" y="212" fill="#f2f2f2" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">2.02%</text>
+    <rect x="202" y="130" width="122" height="90" rx="8" fill="#1f5a2a"/>
+    <text x="210" y="148" fill="#ffd966" font-size="12" text-anchor="start" font-family="Segoe UI, sans-serif">RR</text>
+    <rect x="232" y="140" width="84" height="8" fill="#0d0d0d"/>
+    <rect x="232" y="140" width="21" height="8" fill="#e6332e"/>
+    <rect x="253" y="140" width="21" height="8" fill="#ff8c1a"/>
+    <rect x="274" y="140" width="25.2" height="8" fill="#ffde33"/>
+    <rect x="299.2" y="140" width="0.8" height="8" fill="#4dd159"/>
+    <rect x="276.4" y="138" width="2" height="12" fill="#ffffff"/>
+    <text x="210" y="164" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">47 laps</text>
+    <text x="316" y="164" fill="#e6e6e6" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">2h 05m</text>
+    <text x="210" y="180" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Last</text>
+    <text x="316" y="180" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">-1.00%</text>
+    <text x="210" y="196" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Avg</text>
+    <text x="316" y="196" fill="#59f266" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">1.08%</text>
+    <text x="210" y="212" fill="#e6e6e6" font-size="11" text-anchor="start" font-family="Segoe UI, sans-serif">Target</text>
+    <text x="316" y="212" fill="#f2f2f2" font-size="11" text-anchor="end" font-family="Segoe UI, sans-serif">2.06%</text>
   </svg>
-  <figcaption>Tyre-wear target: the front right is using more than it can afford (red), the other three less (green).</figcaption>
+  <figcaption><em>By tyre</em>: the front right is using more than it can afford (red): at this rate it has 9% life left when the time is up (white line), less than the 30% asked for.</figcaption>
+</figure>
+<figure style="max-width:480px">
+  <svg viewBox="0 0 400 180" role="img" aria-label="Tyre-wear target box, by data">
+    <rect width="400" height="180" fill="#3b4048"/>
+    <rect x="68" y="6" width="264" height="168" rx="8" fill="#1c1d20" opacity="0.7"/>
+    <text x="200" y="26" fill="#e6e6e6" font-size="12" text-anchor="middle" font-family="Segoe UI, sans-serif">Target 70% wear  |  34:10 / 100:00</text>
+    <rect x="76" y="36" width="122" height="65" rx="8" fill="#26272a"/>
+    <text x="137" y="51" fill="#ffd966" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Remain</text>
+    <rect x="80" y="56" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <rect x="86" y="61" width="44" height="8" fill="#0d0d0d"/>
+    <rect x="86" y="61" width="11" height="8" fill="#e6332e"/>
+    <rect x="97" y="61" width="11" height="8" fill="#ff8c1a"/>
+    <rect x="108" y="61" width="9.2" height="8" fill="#ffde33"/>
+    <rect x="100.0" y="59" width="2" height="12" fill="#ffffff"/>
+    <rect x="138" y="56" width="56" height="19" rx="5" fill="#6a1f1c"/>
+    <rect x="144" y="61" width="44" height="8" fill="#0d0d0d"/>
+    <rect x="144" y="61" width="11" height="8" fill="#e6332e"/>
+    <rect x="155" y="61" width="11" height="8" fill="#ff8c1a"/>
+    <rect x="166" y="61" width="3.5" height="8" fill="#ffde33"/>
+    <rect x="147.0" y="59" width="2" height="12" fill="#ffffff"/>
+    <rect x="80" y="77" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <rect x="86" y="82" width="44" height="8" fill="#0d0d0d"/>
+    <rect x="86" y="82" width="11" height="8" fill="#e6332e"/>
+    <rect x="97" y="82" width="11" height="8" fill="#ff8c1a"/>
+    <rect x="108" y="82" width="13.2" height="8" fill="#ffde33"/>
+    <rect x="107.9" y="80" width="2" height="12" fill="#ffffff"/>
+    <rect x="138" y="77" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <rect x="144" y="82" width="44" height="8" fill="#0d0d0d"/>
+    <rect x="144" y="82" width="11" height="8" fill="#e6332e"/>
+    <rect x="155" y="82" width="11" height="8" fill="#ff8c1a"/>
+    <rect x="166" y="82" width="13.2" height="8" fill="#ffde33"/>
+    <rect x="179.2" y="82" width="0.4" height="8" fill="#4dd159"/>
+    <rect x="166.8" y="80" width="2" height="12" fill="#ffffff"/>
+    <rect x="202" y="36" width="122" height="65" rx="8" fill="#26272a"/>
+    <text x="263" y="51" fill="#ffd966" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Laps remain</text>
+    <rect x="206" y="56" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="234" y="70" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">27</text>
+    <rect x="264" y="56" width="56" height="19" rx="5" fill="#6a1f1c"/>
+    <text x="292" y="70" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">14</text>
+    <rect x="206" y="77" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="234" y="91" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">44</text>
+    <rect x="264" y="77" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="292" y="91" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">47</text>
+    <rect x="76" y="105" width="122" height="65" rx="8" fill="#26272a"/>
+    <text x="137" y="120" fill="#ffd966" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Last lap</text>
+    <rect x="80" y="125" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="108" y="139" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">-0.24%</text>
+    <rect x="138" y="125" width="56" height="19" rx="5" fill="#6a1f1c"/>
+    <text x="166" y="139" fill="#ff594d" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">+0.90%</text>
+    <rect x="80" y="146" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="108" y="160" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">-0.91%</text>
+    <rect x="138" y="146" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="166" y="160" fill="#59f266" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">-1.00%</text>
+    <rect x="202" y="105" width="122" height="65" rx="8" fill="#26272a"/>
+    <text x="263" y="120" fill="#ffd966" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">Target</text>
+    <rect x="206" y="125" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="234" y="139" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">1.66%</text>
+    <rect x="264" y="125" width="56" height="19" rx="5" fill="#6a1f1c"/>
+    <text x="292" y="139" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">1.13%</text>
+    <rect x="206" y="146" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="234" y="160" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">2.02%</text>
+    <rect x="264" y="146" width="56" height="19" rx="5" fill="#1f5a2a"/>
+    <text x="292" y="160" fill="#f2f2f2" font-size="11" text-anchor="middle" font-family="Segoe UI, sans-serif">2.06%</text>
+  </svg>
+  <figcaption><em>By data</em>: the same tyres with one box per value, in car order.</figcaption>
 </figure>
 
 <!-- ============================================================ -->
@@ -2301,9 +2465,9 @@ is normally worked out per car. If a setting cannot be saved, a one-off warning 
   <tr><td><code>[TrackMap]</code></td><td><code>ShowLabels</code>, <code>NumbersInDots</code>, <code>ShowNorth</code>, <code>ShowSectors</code>, <code>PlayerOwnColor</code>, <code>BackgroundAlpha</code>, <code>DeltaColourMode</code>, <code>DeltaSectorCount</code>, <code>DeltaAheadStrength</code>, <code>RotationDegrees</code>, <code>Mirror</code>, <code>LateralEnabled</code> (cars side by side where they are side by side on the road; 0 = all on the middle line), <code>LateralFlip</code> (1 swaps the sides if they look mirrored), <code>UseTrackAiw</code> (map from the track's AI path), <code>ShowPitLane</code>.</td></tr>
   <tr><td><code>[FrameLatency]</code></td><td>Which stats the frame-time box shows: <code>ShowFps</code>, <code>ShowFpsRange</code>, <code>ShowFrameTime</code>, <code>ShowCpuFrameTime</code>, <code>ShowGpuFrameTime</code>, <code>ShowDisplayLatency</code>, <code>ShowInputLagEstimate</code>, <code>ShowGpuPower</code>, <code>ShowPluginRam</code>, <code>ShowProcessRam</code>, <code>ShowPcRam</code>, <code>ShowVram</code>, <code>ShowReplay</code>; where it sits: <code>AlignTop</code>, <code>AlignBottomRightCorner</code>.</td></tr>
   <tr><td><code>[Radar]</code></td><td><code>Enabled</code>, <code>RangeForwardMeters</code>/<code>RangeRearMeters</code>/<code>RangeSideMeters</code>, <code>DangerAheadMeters</code>/<code>DangerBehindMeters</code>/<code>DangerLateralMeters</code> (when a car turns red and lights a side bar), <code>UseCarModel</code>, <code>CarOutline</code>, <code>UseRealCarSize</code>, <code>CarHalfWidthMeters</code>/<code>CarHalfLengthMeters</code>, <code>FootprintBufferMeters</code>, <code>DangerFlashEnabled</code>, <code>SideBarMaxClosingSpeedMps</code>, <code>SideBarFadeInSeconds</code>/<code>SideBarFadeOutSeconds</code>, <code>SideBarFadeToGreenEnabled</code>, <code>SideBarTooCloseFlashEnabled</code>/<code>SideBarTooCloseMeters</code>/<code>SideBarTooCloseFlashHz</code>, <code>ShowRoad</code>, <code>RoadAlpha</code>, <code>RoadEdgeAlpha</code>.. Fine shading: <code>SideBarTooCloseMetersMax</code>/<code>SideBarTooCloseFlashHzMax</code> (the highest values the too-close sliders in layout mode can reach), <code>DangerFlashPeriodSeconds</code>/<code>DangerFlashMaxAlpha</code> (speed and strength of the danger flash), <code>SideBarOpacityMultiplier</code>, <code>SideBarInnerEdgeAlpha</code>, <code>SideBarVerticalEndFade</code>, <code>SideBarVerticalFadeGamma</code>, <code>SideBarWidthEndTaper</code> (how the side bars fade), <code>CarCornerRadiusMeters</code> (rounding of the drawn cars)</td></tr>
-  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>AbsDetection</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (how early the shift cue fires: learned from you, or fixed), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>IdleFadeSeconds</code>, <code>ShowShiftStats</code>, <code>RevLimiterRpmFraction</code> (the shift point before you set one, default 96% of max RPM), <code>AbsTcThreshold</code> (how far below your pedal the car's brake or throttle must be cut before ABS or TC lights, default 5%), <code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code> (how long a lock or spin must last before the speed box tints, and the least time the tint stays), <code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code> (which shift reactions count), <code>SpeedEnabled</code> (0 hides the speed box), <code>ShowPenaltyKind</code> (penalty kind and reason from the replay).</td></tr>
+  <tr><td><code>[GearDisplay]</code></td><td><code>SpeedUnitsKmh</code> (0 = mph), <code>SlipFeedbackEnabled</code>, <code>LockSlipThreshold</code>/<code>SpinSlipThreshold</code>, <code>SlipFeedbackBrakeInput</code>, <code>AbsTcBoxEnabled</code>, <code>AbsDetection</code>, <code>TyreLockupBoxEnabled</code>/<code>TyreLockupFullScale</code>, <code>TrueLimiterWarnFraction</code>, <code>NeutralWarnEnabled</code>, <code>FirstGearWarnEnabled</code>, <code>ShiftReactionAdaptiveEnabled</code>/<code>ShiftReactionDefaultSeconds</code> (how early the shift cue fires: learned from you, or fixed), <code>ShiftCueMinThrottle</code>, <code>GearLearnMinThrottle</code>, <code>ShiftLearnOutlierBand</code>, <code>BlinkPeriodSeconds</code>, <code>ShowShiftStats</code>, <code>RevLimiterRpmFraction</code> (the shift point before you set one, default 96% of max RPM), <code>AbsTcThreshold</code> (how far below your pedal the car's brake or throttle must be cut before ABS or TC lights, default 5%), <code>SlipFeedbackDwellSeconds</code>/<code>SlipFeedbackHoldSeconds</code> (how long a lock or spin must last before the speed box tints, and the least time the tint stays), <code>ShiftReactionMinSeconds</code>/<code>ShiftReactionMaxSeconds</code>/<code>ShiftReactionTimeoutSeconds</code> (which shift reactions count), <code>SpeedEnabled</code> (0 hides the speed box), <code>ShowPenaltyKind</code> (penalty kind and reason from the replay).</td></tr>
   <tr><td><code>[PitLimiter]</code></td><td><code>Enabled</code> (the optional PIT box), <code>SpeedLimitKmh</code>, <code>OverLimitFarKmh</code>, <code>ShowLimitAndDelta</code>.. <code>OverLimitFlashPeriodSeconds</code>: how fast it flashes when over the limit</td></tr>
-  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>, <code>SpinDeadzone</code>/<code>SpinFullScale</code>, <code>SpinAxle</code>, <code>SlipIntensityMultiplier</code>, <code>IdleFadeSeconds</code>, <code>WindowSeconds</code> (3 to 20), <code>ShowAbsTcColour</code>, <code>ShowAbsTcLine</code>, <code>AbsTcMinGap</code>, <code>LineThickness</code>, <code>LineSmoothing</code>, <code>ResultLineThickness</code>, <code>FillAlpha</code>, <code>IdleFade</code>, <code>ValueTextSize</code>, <code>WidthFraction</code>/<code>HeightFraction</code>, <code>MinSpeedMetersPerSec</code> (no slip marks below this speed, 2 m/s).. <code>PointSpacingPixels</code>: how far apart the lock and spin marks are (smaller = more detail)</td></tr>
+  <tr><td><code>[PedalTrace]</code></td><td><code>SlipDeadzone</code>/<code>SlipFullScale</code>, <code>SpinDeadzone</code>/<code>SpinFullScale</code>, <code>SpinAxle</code>, <code>SlipIntensityMultiplier</code>, <code>WindowSeconds</code> (3 to 20), <code>ShowAbsTcColour</code>, <code>ShowAbsTcLine</code>, <code>AbsTcMinGap</code>, <code>LineThickness</code>, <code>LineSmoothing</code>, <code>ResultLineThickness</code>, <code>FillAlpha</code>, <code>ValueTextSize</code>, <code>WidthFraction</code>/<code>HeightFraction</code>, <code>MinSpeedMetersPerSec</code> (no slip marks below this speed, 2 m/s).. <code>PointSpacingPixels</code>: how far apart the lock and spin marks are (smaller = more detail)</td></tr>
   <tr><td><code>[LapDelta]</code> / <code>[MiniSector]</code></td><td><code>MaxBarSeconds</code>, <code>AutoBarWindowEnabled</code>, <code>BarWindowMaxSeconds</code>, <code>FreezeAfterLineSeconds</code>, <code>TrendWindowSeconds</code>, <code>BarColorFadeSeconds</code>, <code>DrsScale</code>; strip: <code>SegmentCount</code>, <code>UseSessionReference</code>, <code>AccelLineEnabled</code>.</td></tr>
   <tr><td><code>[BrakeCue]</code></td><td><code>BrakeThreshold</code>, <code>MinPointSpacingMeters</code>, <code>MinSpeedDropKmh</code>, <code>LeadTimeSeconds</code>, <code>AdaptiveLeadTimeEnabled</code>, <code>ReactionThreshold</code>/<code>ReactionTimeoutSeconds</code>, <code>ShowReactionStats</code>, <code>BeepFrequencyHz</code>/<code>BeepDurationMs</code>.</td></tr>
   <tr><td><code>[FuelTyrePanel]</code></td><td><code>FuelMarginMinutes</code>, <code>FuelMarginLaps</code> (when the fuel rows turn orange), <code>TyreFreezeAfterLineSeconds</code>, <code>FuelShowLapsLeft</code>, <code>TyreShowLapsLeft</code>, <code>TyreMinPercent</code>.</td></tr>
@@ -2315,7 +2479,7 @@ is normally worked out per car. If a setting cannot be saved, a one-off warning 
   <tr><td><code>[DllCost]</code></td><td><code>ShowBoxStats</code> (the per-box rate and cost labels).</td></tr>
   <tr><td><code>[Clock]</code></td><td><code>ShowSeconds</code>.</td></tr>
   <tr><td><code>[Performance]</code></td><td><code>UpdateHz</code>: how often the background measurements (frame stats, GPU power, RAM) update, default 2.</td></tr>
-  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>, <code>GridMinorPixels</code>, <code>GridMajorPixels</code>: the grid lines shown in layout mode (a visual guide; boxes do not snap to them); <code>NewCarTiled</code> (a new car starts with every box on, side by side).. <code>GridMinorAlpha</code>/<code>GridMajorAlpha</code>/<code>GridCenterAlpha</code>: how visible the grid lines are</td></tr>
+  <tr><td><code>[Layout]</code></td><td><code>GridEnabled</code>, <code>GridMinorPixels</code>, <code>GridMajorPixels</code>: the grid lines shown in layout mode (a visual guide; boxes do not snap to them); <code>HoverHelp</code> (the floating notes, 1 by default); <code>NewCarTiled</code> (a new car starts with every box on, side by side).. <code>GridMinorAlpha</code>/<code>GridMajorAlpha</code>/<code>GridCenterAlpha</code>: how visible the grid lines are</td></tr>
   <tr><td><code>[GForce]</code></td><td><code>Enabled</code>, <code>MaxG</code> (outer ring, 3 g), <code>ShowTrail</code>, <code>TrailSeconds</code>, <code>ShowRingLabels</code>, <code>TrailLine</code>, <code>TrailWidth</code>, <code>GridWidth</code>, <code>SmoothMs</code>, <code>ShowPeakText</code>, <code>ShowAxisLabels</code>, <code>VerticalRangeG</code>, <code>VerticalOffsetG</code>, <code>ShowVertical</code>, <code>PeakHoldSeconds</code>, <code>PeakDecayGPerSecond</code>.</td></tr>
   <tr><td><code>[WearSpread]</code></td><td><code>Enabled</code>.</td></tr>
   <tr><td><code>[SessionMults]</code></td><td><code>Enabled</code> (default 1), <code>CenterXFraction</code> (0.85), <code>CenterYFraction</code> (0.47), <code>Scale</code> (1.0).</td></tr>
@@ -2436,10 +2600,28 @@ read, try Normal or Bold.</p>
 <h2 id="changes">Changes in this version</h2>
 <h3>Added</h3>
 <ul>
+  <li><a href="#pitwindow"><strong>Pit window</strong></a>: a bar in the advanced fuel box with the laps between which one stop gets you to the end, and the same for tyres in the tyre wear box.</li>
+  <li><a href="#notes"><strong>Floating notes</strong></a>: rest the mouse pointer on any part of the HUD, while you are not driving, and a note says what it is.</li>
+  <li><strong>Race length for practice</strong>: the advanced fuel box works out the race fuel, the stops and the fuel per stop before the race.</li>
+  <li><strong>Fuel box</strong>: the advanced table has a new row, <em>Stint expected</em>, the total stint length your fuel allows.</li>
+  <li><strong>Tyre wear target</strong>: a second view with one box per value and the tyres in its corners (<em>View</em> in its settings window), a choice of laps or time remaining, fewer words, and the tyre life as a bar.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+  <li><strong>Planned stops</strong> (was <em>Required stops</em>): the stops you plan for the whole race. The fuel box keeps to your number, and <em>Pit stops remain</em> counts down from it.</li>
+  <li><strong>Gear, speed and pedal trace</strong> stay on screen when you stand still. They used to fade away.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+  <li><strong>Fuel box</strong>: after refuelling in the pits it still counted the old stint. The new stint now shows as soon as fuel goes in.</li>
+</ul>
+<h3>Already in 27.01.01.1</h3>
+<p><strong>Added</strong></p>
+<ul>
   <li><a href="#buttonlog"><strong>Button log</strong></a>: a box with the wheel buttons you just pressed and what rFactor 2 has on each. Off by default.</li>
   <li><a href="#settings"><strong>HUD layouts window</strong></a>: put every box back side by side, or copy a saved layout onto the car you are in.</li>
 </ul>
-<h3>Changed</h3>
+<p><strong>Changed</strong></p>
 <ul>
   <li><a href="#settings"><strong>Layouts per car</strong></a>: an update keeps your layout, and a message names the boxes that are new. Every box is switched on or off per car, and the knob box, message box and wheel menus are placed per car too. All numbers of a car share one layout. A new car starts with the boxes as large as they fit.</li>
   <li><a href="#map"><strong>Track map colours</strong></a>: against your personal or session best the map is green and red only. Purple shows only against the session's fastest lap.</li>
@@ -2451,7 +2633,7 @@ read, try Normal or Bold.</p>
   <li><a href="#fueltyre"><strong>Fuel</strong></a>: <em>Laps Left at Line</em> is now <em>Fuel Laps at Line</em>. Fuel save says which rows go by your last lap.</li>
   <li><strong>Smaller ones</strong>: brake temps show C or F; long messages wrap onto more lines; the knob strip no longer covers the shortcut list; layout mode controls sit on small dark panels in a free spot.</li>
 </ul>
-<h3>Fixed</h3>
+<p><strong>Fixed</strong></p>
 <ul>
   <li><strong>Lap delta</strong>: the numbers jumped about just after the line; a best lap in which the car had rolled backwards was lost after a restart.</li>
   <li><strong>Pedal trace</strong>: letting go of the brake was marked as ABS.</li>

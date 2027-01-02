@@ -1,5 +1,38 @@
 # Changelog
 
+## 27.01.02.4
+
+### Added
+- **Pit window** in the advanced fuel box: the race as a bar, green from the lap where a full tank lasts to the end to the lap where the tank is
+  empty, with a countdown, the litres to add if you stopped now, and a mark where the tyres reach their target wear. The tyre wear box has
+  the same bar for tyres. In a race, or in practice with a race length set. Switches: `PitWindow` in `[FuelSave]` and `[TyreSave]`.
+- **Floating notes**: rest the mouse pointer on any part of the HUD and a note says what it is: labels, values, bars, colours,
+  columns, whole boxes, the rows of the shortcut list and the settings window. Only while you are not driving (the car stands still, or layout
+  mode or the shortcut list is open). Switch: *Hover help* in the Layout banner's settings, or `[Layout] HoverHelp=0`.
+- **Tyre wear target, by data**: a second view with four smaller boxes (remain, laps remain, last lap, target), each
+  with the four tyres in its corners. Choose it with *View* in the box's settings window, or `[TyreSave] View=1`.
+- **Tyre wear target, laps or time**: choose whether *By data* shows how long each tyre lasts in laps or in time
+  (*Remain in* in its settings window, or `[TyreSave] RemainIn`, 0 laps, 1 time).
+- **Race length for practice**: set the length of the race you are preparing for (*Race length* on the knob, or
+  `[FuelSave] RaceMinutes` / `RaceLaps`) and the advanced fuel box shows, in practice and qualifying, the fuel that race
+  needs, the pit stops and the fuel per stop, starting on the fuel in your setup. A real race uses the game's own length.
+- **Planned stops** (was *Required stops*; `[FuelSave] RequiredStops` keeps its name): the number of stops you plan for the
+  whole race, start to end. The fuel box sticks to it instead of raising it when the fuel is a few litres over, and
+  *Pit stops remain* counts down from it. If the plan does not quite fit, it says how much to save per lap. 0 = worked out from the fuel, as before.
+- **Fuel box (advanced), Stint expected**: how long this stint will be in all, the time driven plus what the fuel in
+  the tank still lasts. Green when it reaches your stint target (or the race end), red when not.
+
+### Fixed
+- **Fuel box**: in the pits with the fuel already in, it still counted the old stint (*stint time up*). The new stint now
+  shows as soon as fuel goes in.
+
+### Changed
+- **Gear, speed and pedal trace** stay on screen when you stand still; they used to fade away. `IdleFade` and
+  `IdleFadeSeconds` in the INI do nothing any more.
+- **Tyre wear target**: the words that were repeated on every line are gone, the tyre life is a bar instead of a number
+  (red up to 25%, orange to 50%, yellow to 80%, green above; the white line is the life predicted to be left when the set's time is up), *Max/lap* is now called *Target*,
+  and the last lap shows how far over (+) or under (-) its target it was instead of the wear itself.
+
 ## 27.01.01.1
 
 ### Added
